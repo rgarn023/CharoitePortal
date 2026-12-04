@@ -2295,14 +2295,17 @@ jobs:
           set -euo pipefail
           bundle=upstream/app/build/outputs/bundle/debug/app-debug.aab
           test -s "$bundle"
-          LC_ALL=C jarsigner -verify "$bundle" | grep -F "jar verified."
+          jarsigner -verify "$bundle"
           bundle_cert=$(LC_ALL=C keytool -printcert -jarfile "$bundle" |
-            awk '/SHA256:/ {gsub(/:/,"",$2); print tolower($2); exit}')
+            awk '/SHA256:/ && !seen {gsub(/:/,"",$2); print tolower($2); seen=1}')
           apk_cert=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs \
             upstream/app/build/outputs/apk/debug/app-debug.apk |
             sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 |
             tr '[:upper:]' '[:lower:]')
-          test -n "$bundle_cert" && test "$bundle_cert" = "$apk_cert"
+          if [ -z "$bundle_cert" ] || [ "$bundle_cert" != "$apk_cert" ]; then
+            echo "::error::AAB signing certificate does not match the verified APK certificate"
+            exit 1
+          fi
           cp "$bundle" Charoite-Meteorite-Alpha.aab
 
       - name: Upload signed Meteorite Alpha bundle

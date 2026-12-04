@@ -1,3 +1,9 @@
+## 2026-12-04 ET — Build 1231 Galaxy window test reproduces gralloc lock failure
+
+Meteorite Alpha build 1231 (`com.charoitx`, Android API 37) exited 16. Wine matched the Windows client pixel. Screen readback failed and the report records no posted Android frame. The 360×220 child buffer was dequeued with stride 384, format 5, usage 307 and fence -1. Legacy gralloc lock returned EINVAL (-22) repeatedly and Wine canceled each buffer. As in v26, the buffer already carries the requested CPU usage flags. The log does not establish whether handle registration, format, or the legacy lock API accounts for EINVAL.
+
+The [build 1231 workflow](https://github.com/rgarn023/CharoitePortal/actions/runs/47427841530) signed and uploaded the APK and AAB with matching certificates and published the in-app update. Overall v1.0 readiness remains approximately 40%. Preserve this completed test and its scratch. For the next display candidate, trace handle ownership and registration across the Java host and evaluate a GDI lock/post path through the owning Android surface. Keep both Windows pixel checks and Android frame verification. No Galaxy retest pending.
+
 ## 2026-11-27 ET — Galaxy v26 confirms usage flags reached the buffer; gralloc lock still fails
 
 Build 1224 (`com.charoitx`, API 37) completed the v26 x64 window test with exit 16. Windows client pixel matched; screen readback did not, and the report shows no posted Android frame. The 360×220 buffer advertised usage 307 after SET_USAGE 307, but the legacy gralloc lock still returned EINVAL (-22) and the buffer was canceled. This rules out the missing CPU usage flags as the sole cause.

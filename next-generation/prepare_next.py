@@ -23,6 +23,10 @@ source_dir = Path(__file__).resolve().parent
 gradle = root / "app/build.gradle"
 app = root / "app/src/main"
 assert app.is_dir()
+# Bundle the LGPL text before APK assembly so System can display it offline.
+license_assets = app / "assets/licenses"
+license_assets.mkdir(parents=True, exist_ok=True)
+shutil.copy2(root / "LICENSE", license_assets / "Winlator-LGPL-2.1.txt")
 text = gradle.read_text(encoding="utf-8")
 assert text.count("applicationId 'com.charoite'") == 1
 text = text.replace("applicationId 'com.charoite'",
@@ -4010,6 +4014,55 @@ ui = ui.replace(anchor, anchor + """
                 android.net.Uri.parse("https://github.com/rgarn023/CharoitePortal/blob/main/docs/CURRENT_HANDOFF.md"))));
         rpcssAction.addView(rpcssHandoff);
         nextCoreCard.addView(rpcssAction);
+
+        android.widget.Button openSourceLicenses = new android.widget.Button(this);
+        openSourceLicenses.setText("Open-source licenses");
+        openSourceLicenses.setAllCaps(false);
+        openSourceLicenses.setOnClickListener(v -> {
+            String license;
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(getAssets().open("licenses/Winlator-LGPL-2.1.txt"),
+                            java.nio.charset.StandardCharsets.UTF_8))) {
+                StringBuilder text = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) text.append(line).append('\\n');
+                license = text.toString();
+            } catch (java.io.IOException unavailable) {
+                license = "The bundled LGPL text could not be opened. See the release source archive.";
+            }
+
+            final long versionCode;
+            try {
+                versionCode = getPackageManager().getPackageInfo(getPackageName(), 0)
+                        .getLongVersionCode();
+            } catch (android.content.pm.PackageManager.NameNotFoundException unavailable) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Open-source licenses")
+                        .setMessage("The installed build number could not be determined.")
+                        .setPositiveButton("Close", null).show();
+                return;
+            }
+            String sourceUrl = "https://github.com/rgarn023/CharoitePortal/releases/download/"
+                    + "charoite-next-vc" + versionCode + "/Charoite-Next-LGPL-Sources.zip";
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Open-source licenses")
+                    .setMessage("Charoite Core includes a modified version of Wine.\\n"
+                            + "Copyright (c) 1993-2025 the Wine project authors (see AUTHORS).\\n"
+                            + "Wine is licensed under LGPL version 2.1 or later.\\n\\n"
+                            + "Corresponding source for build " + versionCode + ":\\n"
+                            + sourceUrl + "\\n\\n" + license)
+                    .setNeutralButton("Open source archive", (dialog, which) -> {
+                        try {
+                            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(sourceUrl)));
+                        } catch (android.content.ActivityNotFoundException unavailable) {
+                            android.widget.Toast.makeText(this, "No app can open the source link.",
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .setPositiveButton("Close", null).show();
+        });
+        nextCoreCard.addView(openSourceLicenses);
 
         // Dedicated app-update control; no silent install or data reset.
         LinearLayout nextUpdatesAction = card();

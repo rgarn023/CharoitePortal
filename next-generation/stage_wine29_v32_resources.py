@@ -8,13 +8,13 @@ from zipfile import ZipFile
 import pefile
 
 ARCHIVES = (
-    ("a311363f3dfa442742b817b8b5d74a3256a8d844a23f5c2ea09beb69826e082a", {
+    ("cff87012c61e2e2b937bc873d934b1537136c43edf9d5718e75d2c24df3f8fe4", {
         "mscms.dll": "srgb color space profile.icm",
         "winebth.sys": "winebth.inf",
         "winebus.sys": "winebus.inf",
         "wineusb.sys": "wineusb.inf",
     }),
-    ("3d666572de99fa0d0c0cf9c51ad4ef8318ce18dcdcd51e13e603db7db54915a8", {
+    ("420bf51d03e11753aaffa396ecdb222a57857d0511c06ac78bf1f721da40de1b", {
         "hidclass.sys": "input.inf",
         "mouhid.sys": "mouhid.inf",
         "winehid.sys": "winehid.inf",

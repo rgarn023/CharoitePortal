@@ -2293,8 +2293,12 @@ jobs:
       - name: Verify and upload signed Meteorite Alpha bundle
         run: |
           set -euo pipefail
-          bundle=upstream/app/build/outputs/bundle/debug/app-debug.aab
-          test -s "$bundle"
+          unsigned_bundle=upstream/app/build/outputs/bundle/debug/app-debug.aab
+          test -s "$unsigned_bundle"
+          bundle=Charoite-Meteorite-Alpha.aab
+          jarsigner -keystore "$HOME/.android/charoite-next.keystore" \
+            -storepass android -keypass android -digestalg SHA-256 -sigalg SHA256withRSA \
+            -signedjar "$bundle" "$unsigned_bundle" androiddebugkey
           jarsigner -verify "$bundle"
           bundle_cert=$(LC_ALL=C keytool -printcert -jarfile "$bundle" |
             awk '/SHA256:/ && !seen {gsub(/:/,"",$2); print tolower($2); seen=1}')
@@ -2306,7 +2310,6 @@ jobs:
             echo "::error::AAB signing certificate does not match the verified APK certificate"
             exit 1
           fi
-          cp "$bundle" Charoite-Meteorite-Alpha.aab
 
       - name: Upload signed Meteorite Alpha bundle
         uses: actions/upload-artifact@v4

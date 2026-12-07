@@ -45,8 +45,8 @@ class V18DisplayEvidence(unittest.TestCase):
     def test_desktop_verified_fixture_zip_and_inner_pe_are_pinned(self):
         # The artifact is from strict desktop Wine fixture run 45095286821 (SUCCESS).
         self.assertIn("actions/artifacts/16054477578/zip", WORKFLOW)
-        self.assertIn("05f4d80c56312ef9fdd567cce61c3c939e21b047a5bf9a3ec469c6c6545e08c8", WORKFLOW)
-        self.assertIn("80c1df49ed02b61aa4bf479b7fc6805a258a24e1559cf7e0408a19c1a72eb670", WORKFLOW)
+        self.assertIn("afe3f2c8ef27d6e0786b2ef20216936041436cc25096c8a8f6ee0c40d640557b", WORKFLOW)
+        self.assertIn("fe99728ecee3edf3f8aad05666e5af02cd50b41670f04244d0bac498df001009", WORKFLOW)
         self.assertIn('(cd "$assets" && sha256sum -c x64-window.sha256)', WORKFLOW)
         self.assertNotIn("actions/artifacts/14756991971/zip", WORKFLOW)
 

@@ -1,3 +1,9 @@
+## 2026-12-07 ET — Owner-side Wine29 display candidate merged and compiling
+
+[PR #82](https://github.com/rgarn023/CharoitePortal/pull/82) merged at `8cf4bc7b2eaacadd4c92454800d102ef35c67f57`. The candidate sends Wine-rendered GDI pixels to the Android surface owner for lock and post. The source audit and historical CopyFiles checks passed. The [native build](https://github.com/rgarn023/CharoitePortal/actions/runs/47758621933) reached the ARM64 toolchain step. Its result and artifacts are pending.
+
+Before triggering Android packaging, verify the new source-matched Java host, display and Explorer artifacts, pin them with their checksums, and use a fresh display test directory. Build 1231 remains the last tested build. Galaxy display milestone 75%, overall v1.0 readiness approximately 40%. No phone retest pending.
+
 ## 2026-12-06 ET — Wine29 display transport review
 
 The pinned WineAndroid `device.c` locks a reconstructed client-side native buffer handle in `NATIVE_WINDOW_LOCK`. Its existing Win32 shared-memory route instead copies in `queueBuffer_ioctl`, where the owner still invokes legacy gralloc. That route caches mappings by buffer slot and creates the client mapping only on a new registration. Switching modes after a lock failure would therefore also require new mapping negotiation and cleanup.

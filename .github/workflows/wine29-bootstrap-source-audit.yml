@@ -37,9 +37,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/wine29-archive"
-          gh run download 41749167248 --repo "$GITHUB_REPOSITORY" \
+          if ! gh run download 41749167248 --repo "$GITHUB_REPOSITORY" \
             --name Charoite-Wine29-Coherent-27-APISet-NLS-Experimental \
-            --dir "$RUNNER_TEMP/wine29-archive"
+            --dir "$RUNNER_TEMP/wine29-archive"; then
+            curl --fail --location --silent --show-error --retry 3 \
+              --connect-timeout 15 --max-time 180 \
+              'https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc157/Charoite-Next-Android.apk' \
+              -o "$RUNNER_TEMP/wine29-source-input.apk"
+            echo "53d932487dd3f08b7bd664a8c24f42c72a8b4da5e5f952b41d7dc9ab907d6eda  $RUNNER_TEMP/wine29-source-input.apk" | sha256sum --check
+            unzip -p "$RUNNER_TEMP/wine29-source-input.apk" \
+              assets/charoite-next/wine29-native07/wine29-source-matched.bundle \
+              > "$RUNNER_TEMP/wine29-archive/charoite-wine-bootstrap-bundle.tar.gz"
+          fi
+          echo "66068032bd2203c8e53fddc92ce46b84086eb293306b2bd12bb741bf9a5e035e  $RUNNER_TEMP/wine29-archive/charoite-wine-bootstrap-bundle.tar.gz" | sha256sum --check
 
       - name: Confirm pinned bootstrap control flow
         run: |

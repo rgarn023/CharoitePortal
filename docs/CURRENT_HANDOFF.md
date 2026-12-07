@@ -1,3 +1,11 @@
+## 2026-12-07 ET — Build 1238 posts the Android frame; Win32 screen readback remains open
+
+The Galaxy report for Meteorite Alpha build 1238 (`com.charoitx`, API 37) verified a purple RGB frame from the 360 × 220 Wine window. The Win32 client pixel matched and the independent screen-DC pixel missed (exit 16). [PR #84](https://github.com/rgarn023/CharoitePortal/pull/84) already refreshes both DCs after painting. Preserve the completed v29 test directory and prior reports. No phone retest is pending. Overall v1.0 readiness remains approximately 40% (unaudited).
+
+In the pinned Wine tree (`c74acb09d51b447f5d5ac56c87608d3ec565a767`), `dlls/win32u/painting.c` dispatches screen `GetPixel` through the DC driver chain. `dlls/win32u/bitblt.c` falls back to `pGetImage` when the DC reaches the null driver's pixel handler. The Android graphics driver supplies neither `pGetPixel` nor `pGetImage`, and the null driver's image handler returns `ERROR_NOT_SUPPORTED`. This is a concrete backend gap. The phone report gives the probe exit code but does not distinguish clipping, an invalid color, or a different decoded color.
+
+Implement screen readback from the visible desktop composition through the Android display backend. The readback must respect clipping, window order, and screen coordinates, and handle unavailable frames. A pixel read from the application's client DC would leave desktop composition untested. Validate the source path before building a fresh experimental candidate with the two independent Win32 checks and Android frame verification.
+
 ## 2026-12-07 ET — Owner-side Wine29 display candidate merged and compiling
 
 [PR #82](https://github.com/rgarn023/CharoitePortal/pull/82) merged at `8cf4bc7b2eaacadd4c92454800d102ef35c67f57`. The candidate sends Wine-rendered GDI pixels to the Android surface owner for lock and post. The source audit and historical CopyFiles checks passed. The [native build](https://github.com/rgarn023/CharoitePortal/actions/runs/47758621933) reached the ARM64 toolchain step. Its result and artifacts are pending.

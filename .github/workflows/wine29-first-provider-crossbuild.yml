@@ -1,6 +1,11 @@
 name: Wine29 Missing Provider ARM64 PE Cross-Build (No APK)
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'
+      - '.github/workflows/wine29-first-provider-crossbuild.yml'
   # Build only when inputs change or manually dispatched; no hourly duplicate rebuilds.
   push:
     branches: [main]
@@ -18,6 +23,7 @@ on:
       - 'analysis/wine29_bootstrap/patch_android_visible_dummy_swp_gate.py'
       - 'analysis/wine29_bootstrap/patch_android_monitor_publish.py'
       - 'analysis/wine29_bootstrap/patch_android_gdi_buffer_usage.py'
+      - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'
       - 'analysis/wine29_bootstrap/tests/test_android_surface_replay_patch.py'
       - 'analysis/wine29_bootstrap/tests/test_android_surface_rearm_patch.py'
       - 'analysis/wine29_bootstrap/tests/test_android_scaled_surface_target_patch.py'
@@ -39,6 +45,7 @@ concurrency:
 # No Wine process, Android app, device, prefix, historical scratch, or APK.
 jobs:
   mouhid-arm64-pe:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 58
     steps:
@@ -1643,6 +1650,7 @@ jobs:
             "$build/../dlls/wineandroid.drv/init.c"
           # Allocate CPU-mappable GDI buffers for the Android texture consumer.
           python3 analysis/wine29_bootstrap/patch_android_gdi_buffer_usage.py "$build/../dlls/wineandroid.drv/device.c"
+          python3 analysis/wine29_bootstrap/patch_android_screen_pixel.py "$build/../dlls/win32u"
           # Window updates still call this hook in builds without a Vulkan loader.
           python3 - "$build/../dlls/win32u/vulkan.c" <<'PY'
           import pathlib

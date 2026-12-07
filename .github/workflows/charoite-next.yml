@@ -1090,8 +1090,8 @@ jobs:
           python3 -m unittest discover -s next-generation/tests -p 'test_wine29_v27_mapped_inf_contract.py' -v
           grep -Fq 'charoite-next-wine29-entry-v27' next-generation/CharoiteWine29V27MappedInfProbe.java
           grep -Fq 'final boolean showArchivedWine29V26Execution = false;' next-generation/prepare_next.py
-          echo WINE29_V28_MAPPED_C_INF_SOURCE_GATE=PASS
-          echo WINE29_V28_PHONE_EXECUTION=NOT_ATTEMPTED_IN_CI
+          echo WINE29_V27_MAPPED_C_INF_SOURCE_GATE=PASS
+          echo WINE29_V27_PHONE_EXECUTION=NOT_ATTEMPTED_IN_CI
 
       # Historical v0.124 APK: versionCode='155' versionName='11.2-next.0.124'
       # Historical v0.123 APK: versionCode='154' versionName='11.2-next.0.123'

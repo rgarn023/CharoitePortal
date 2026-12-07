@@ -63,21 +63,9 @@ void fixture_entry(void)
 
     POINT sample = {16, 16};
 
-    HDC screen = GetDC(NULL);
-    if (!screen)
-        ExitProcess(14);
-
-    /* Read the actual HWND's client DC as well as the composited desktop.
-     * A GUI may paint its client surface correctly even when a platform
-     * driver does not expose that result through GetPixel(screen). */
-    HDC client_dc = GetDC(window);
-    if (!client_dc) {
-        ReleaseDC(NULL, screen);
-        ExitProcess(14);
-    }
-
     COLORREF pixel = CLR_INVALID;
     COLORREF client_pixel = CLR_INVALID;
+    BOOL sampled_screen = FALSE;
     for (unsigned attempt = 0; attempt < 100; ++attempt) {
         MSG message;
         while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
@@ -97,15 +85,33 @@ void fixture_entry(void)
             if (attempt == 0 || attempt == 20 || attempt == 60)
                 repaint_client_dc(window);
             GdiFlush();
-            client_pixel = GetPixel(client_dc, 16, 16);
-            pixel = GetPixel(screen, sample.x, sample.y);
+            HDC client_dc = GetDC(window);
+            if (client_dc) {
+                client_pixel = GetPixel(client_dc, 16, 16);
+                ReleaseDC(window, client_dc);
+            } else {
+                client_pixel = CLR_INVALID;
+            }
+
+            /* Acquire the desktop DC after repaint so the probe samples the
+             * current desktop geometry and visible region on each retry. */
+            HDC screen = GetDC(NULL);
+            if (screen) {
+                sampled_screen = TRUE;
+                pixel = GetPixel(screen, sample.x, sample.y);
+                ReleaseDC(NULL, screen);
+            } else {
+                pixel = CLR_INVALID;
+            }
             if (pixel == paint_color && client_pixel == paint_color)
                 break;
         }
         Sleep(50);
     }
-    ReleaseDC(window, client_dc);
-    ReleaseDC(NULL, screen);
+    if (!sampled_screen) {
+        DestroyWindow(window);
+        ExitProcess(14);
+    }
     if (pixel != paint_color || client_pixel != paint_color || !IsWindowVisible(window)) {
         /* Distinguish client painting from desktop readback; never count
          * either one alone as a passed Windows display test.

@@ -1,6 +1,10 @@
 name: Wine29 x64 window fixture
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'next-generation/charoite-wine/fixtures/x64-window.c'
+      - '.github/workflows/wine29-x64-window-fixture.yml'
   push:
     branches: [main]
     paths:

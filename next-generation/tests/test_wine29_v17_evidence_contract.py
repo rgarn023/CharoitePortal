@@ -36,15 +36,15 @@ class V18DisplayEvidence(unittest.TestCase):
         self.assertIn("if (pixel == paint_color && client_pixel == paint_color)", FIXTURE)
 
     def test_v19_private_one_shot_and_last_log_fallback(self):
-        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v28"', PROBE)
+        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v29"', PROBE)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
-        self.assertIn("for (int version = 28; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 29; version >= 1; version--)", HOST)
         self.assertIn("new java.io.RandomAccessFile(log, \"r\")", HOST)
         self.assertIn("Math.min(size, 16384L)", HOST)
 
     def test_desktop_verified_fixture_zip_and_inner_pe_are_pinned(self):
         # The artifact is from strict desktop Wine fixture run 45095286821 (SUCCESS).
-        self.assertIn("actions/artifacts/14782543540/zip", WORKFLOW)
+        self.assertIn("actions/artifacts/16054477578/zip", WORKFLOW)
         self.assertIn("05f4d80c56312ef9fdd567cce61c3c939e21b047a5bf9a3ec469c6c6545e08c8", WORKFLOW)
         self.assertIn("80c1df49ed02b61aa4bf479b7fc6805a258a24e1559cf7e0408a19c1a72eb670", WORKFLOW)
         self.assertIn('(cd "$assets" && sha256sum -c x64-window.sha256)', WORKFLOW)

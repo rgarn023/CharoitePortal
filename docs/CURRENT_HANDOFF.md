@@ -1,3 +1,9 @@
+## 2026-12-06 ET — Wine29 display transport review
+
+The pinned WineAndroid `device.c` locks a reconstructed client-side native buffer handle in `NATIVE_WINDOW_LOCK`. Its existing Win32 shared-memory route instead copies in `queueBuffer_ioctl`, where the owner still invokes legacy gralloc. That route caches mappings by buffer slot and creates the client mapping only on a new registration. Switching modes after a lock failure would therefore also require new mapping negotiation and cleanup.
+
+For an owner-side surface candidate, use a dedicated GDI frame transport with generation checks and one owner-side lock/post transaction. Preserve the OpenGL dequeue path. Verify dimensions, stride, and pixel format before copying Wine pixels, and require a genuine Android frame plus both Windows pixel checks. Build 1231 remains the last Galaxy evidence and is already consumed. Overall readiness remains approximately 40%.
+
 ## 2026-12-04 ET — Build 1231 Galaxy window test reproduces gralloc lock failure
 
 Meteorite Alpha build 1231 (`com.charoitx`, Android API 37) exited 16. Wine matched the Windows client pixel. Screen readback failed and the report records no posted Android frame. The 360×220 child buffer was dequeued with stride 384, format 5, usage 307 and fence -1. Legacy gralloc lock returned EINVAL (-22) repeatedly and Wine canceled each buffer. As in v26, the buffer already carries the requested CPU usage flags. The log does not establish whether handle registration, format, or the legacy lock API accounts for EINVAL.

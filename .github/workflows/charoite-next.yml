@@ -1272,13 +1272,52 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --user --break-system-packages 'pefile==2024.8.26'
-          for id in 15888347401 15888447320; do
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$id.zip"
-          done
-          python3 next-generation/stage_wine29_v32_resources.py \
-            "$RUNNER_TEMP/15888347401.zip" "$RUNNER_TEMP/15888447320.zip" \
-            upstream/app/src/main/assets/charoite-next/wine29-v23-setup/wine.inf \
-            upstream/app/src/main/assets/wine29-v32
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15888347401" --silent &&
+             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15888447320" --silent; then
+            for id in 15888347401 15888447320; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$id.zip"
+            done
+            python3 next-generation/stage_wine29_v32_resources.py \
+              "$RUNNER_TEMP/15888347401.zip" "$RUNNER_TEMP/15888447320.zip" \
+              upstream/app/src/main/assets/charoite-next/wine29-v23-setup/wine.inf \
+              upstream/app/src/main/assets/wine29-v32
+          else
+            apk="$RUNNER_TEMP/charoite-next-vc1238.apk"
+            if [ ! -f "$apk" ]; then
+              curl --fail --silent --show-error --location --retry 3 \
+                'https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1238/Charoite-Next-Android.apk' \
+                --output "$apk"
+            fi
+            echo "e4c039184513de38eaab3d8f930586f54b3c8c64fa769491151ee80a520a24b1  $apk" | sha256sum --check
+            python3 - "$apk" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          from zipfile import ZipFile
+
+          prefix = "assets/wine29-v32/"
+          output = Path("upstream/app/src/main/assets/wine29-v32")
+          expected = {
+              "charoite-v32.inf", "winebth.sys", "winebus.sys", "wineusb.sys",
+              "hidclass.sys", "mouhid.sys", "winehid.sys", "winexinput.sys",
+          }
+          with ZipFile(sys.argv[1]) as apk:
+              manifest = apk.read(prefix + "manifest.json")
+              checksums = json.loads(manifest)
+              if set(checksums) != expected:
+                  raise ValueError("Released Wine29 setup resource list differs from expected")
+              files = {name: apk.read(prefix + name) for name in expected}
+          for name, payload in files.items():
+              if hashlib.sha256(payload).hexdigest() != checksums[name]:
+                  raise ValueError("Released Wine29 setup resource hash mismatch: " + name)
+          output.mkdir(parents=True, exist_ok=False)
+          for name, payload in files.items():
+              (output / name).write_bytes(payload)
+          (output / "manifest.json").write_bytes(manifest)
+          print("WINE29_SETUP_RESOURCES_RESTORED_FROM_PINNED_SIGNED_APK=PASS")
+          PY
+          fi
 
       # V35 uses the V32 runtime staging baseline and its verified setup media.
       - name: Stage pinned FEX and x64 smoke assets

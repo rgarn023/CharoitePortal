@@ -511,15 +511,89 @@ jobs:
         run: |
           set -euo pipefail
           API="repos/$GITHUB_REPOSITORY/actions/artifacts/13580905064"
-          test "$(gh api "$API" --jq '.workflow_run.head_sha')" = "c069cd0f857823c8177d1237ee42d43d691f72c6"
-          test "$(gh api "$API" --jq '.digest')" = "sha256:2111491b9040c85c8c08c3a55f81f682f95057bb9b6e5a9ad848c2d8b6299d19"
-          test "$(gh api "$API" --jq '.expired')" = "false"
-          mkdir "$RUNNER_TEMP/charoite-wine29-v6-source"
-          gh run download 42387905132 --repo "$GITHUB_REPOSITORY" \
-            --name Wine29-V6-Native-Child-Loader-Candidate-NOT-APK \
-            --dir "$RUNNER_TEMP/charoite-wine29-v6-source"
-          python3 next-generation/stage_wine29_v6_native.py \
-            "$RUNNER_TEMP/charoite-wine29-v6-source" "$GITHUB_WORKSPACE/upstream"
+          if gh api "$API" --silent; then
+            test "$(gh api "$API" --jq '.workflow_run.head_sha')" = "c069cd0f857823c8177d1237ee42d43d691f72c6"
+            test "$(gh api "$API" --jq '.digest')" = "sha256:2111491b9040c85c8c08c3a55f81f682f95057bb9b6e5a9ad848c2d8b6299d19"
+            test "$(gh api "$API" --jq '.expired')" = "false"
+            mkdir "$RUNNER_TEMP/charoite-wine29-v6-source"
+            gh run download 42387905132 --repo "$GITHUB_REPOSITORY" \
+              --name Wine29-V6-Native-Child-Loader-Candidate-NOT-APK \
+              --dir "$RUNNER_TEMP/charoite-wine29-v6-source"
+            python3 next-generation/stage_wine29_v6_native.py \
+              "$RUNNER_TEMP/charoite-wine29-v6-source" "$GITHUB_WORKSPACE/upstream"
+          else
+            # The published Next APK preserves the verified v6 index and exact ELF bytes.
+            apk="$RUNNER_TEMP/charoite-next-vc1238.apk"
+            curl --fail --silent --show-error --location --retry 3 \
+              'https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1238/Charoite-Next-Android.apk' \
+              --output "$apk"
+            echo "e4c039184513de38eaab3d8f930586f54b3c8c64fa769491151ee80a520a24b1  $apk" | sha256sum --check
+            python3 - "$apk" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          from zipfile import ZipFile
+
+          sys.path.insert(0, "next-generation")
+          import stage_wine29_v6_native as v6
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          app = Path("upstream/app/src/main")
+          assets = app / "assets"
+          libdir = app / "jniLibs/arm64-v8a"
+          gradle = app.parents[1] / "build.gradle"
+          config = gradle.read_text()
+          existing = libdir / "libcharoite_wine29_loader.so"
+          sealed = assets / "charoite-next/wine29-sealed012/wine29-sealed012-index.json"
+          require(json.loads(sealed.read_text())["wine_source_commit"] == v6.SOURCE_REV,
+                  "Wine29 sealed baseline source mismatch")
+          index_path = assets / v6.INDEX
+          with ZipFile(sys.argv[1]) as apk:
+              index_data = apk.read("assets/" + v6.INDEX)
+              index = json.loads(index_data)
+              expected = {
+                  "package": "com.charoitx",
+                  "schema_version": 1,
+                  "native_source_revision": v6.SOURCE_REV,
+                  "source_commit": v6.SOURCE_SHA,
+                  "source_run": v6.SOURCE_RUN,
+                  "source_artifact_id": v6.SOURCE_ARTIFACT_ID,
+                  "source_artifact_digest": v6.SOURCE_ARTIFACT_DIGEST,
+                  "pinned_original_wine29_sha256": v6.digest(existing.read_bytes()),
+                  "preflight_verified": True,
+              }
+              require(all(index.get(k) == v for k, v in expected.items()),
+                      "Released v6 index provenance mismatch")
+              require(set(index["native_files"]) == set(v6.FILES),
+                      "Released v6 ELF inventory mismatch")
+              binaries = {}
+              for component, name in v6.FILES.items():
+                  entry = index["native_files"][component]
+                  data = apk.read("lib/arm64-v8a/" + name)
+                  require(entry["filename"] == name and entry["size"] == len(data)
+                          and hashlib.sha256(data).hexdigest() == entry["sha256"]
+                          and entry["min_load_alignment"] >= 16384
+                          and data[:6] == b"\x7fELF\x02\x01",
+                          "Released v6 ELF verification failed: " + name)
+                  require(not (libdir / name).exists() and name not in config,
+                          "Refusing to overwrite staged Wine29 v6 files")
+                  binaries[name] = data
+          index_path.parent.mkdir(parents=True, exist_ok=False)
+          for name, data in binaries.items():
+              target = libdir / name
+              with target.open("xb") as output:
+                  output.write(data)
+              target.chmod(0o755)
+          index_path.write_bytes(index_data)
+          rules = "".join(f'        doNotStrip "**/{name}"\n' for name in binaries)
+          gradle.write_text(config + "\nandroid {\n    packagingOptions {\n" + rules + "    }\n}\n")
+          print("WINE29_V6_RESTORED_FROM_PINNED_SIGNED_APK=PASS")
+          PY
+          fi
           test -s upstream/app/src/main/assets/charoite-next/wine29-v6/wine29-v6-native-index.json
           for component in loader ntdll wineserver; do
             test -s "upstream/app/src/main/jniLibs/arm64-v8a/libcharoite_wine29_v6_$component.so"

@@ -18,18 +18,18 @@ class V28NativeCohortContract(unittest.TestCase):
 
     def test_immutable_artifacts_share_exact_provider_source(self):
         for expected in (
-            "actions/runs/47758621933/artifacts?per_page=100",
-            "8cf4bc7b2eaacadd4c92454800d102ef35c67f57",
-            'origin["id"] == 47758621933',
+            "actions/runs/49640000756/artifacts?per_page=100",
+            "e2c2b6a250fc9f0815e0ef2adf01bed25a750d40",
+            'origin["id"] == 49640000756',
             'origin["head_sha"]',
             'assert not artifact["expired"]',
-            "WINE29_V28_PROVIDER_COHORT=SOURCE_MATCH",
-            "16033557838",
-            "16032898853",
-            "16033950169",
-            "8f12fa7d6ad0d24485ddbbabe5941d472a821d696bf878b43537bd8d9f0fb061",
-            "0e81187372348fc390d767d30c8e8055b52eb5ab8c5d4104bf1c234c78c98bbb",
-            "4c7d2120883eae55db53cb9d0c9a0bf229f4a3be34789d73d821fe628b15bd4f",
+            "WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH",
+            "16928590063",
+            "16928585055",
+            "16926924633",
+            "0d1cfc3e8dd8610fedeba692ce4f3dd77973cfb62f0dbcfd124d8d39f8effc31",
+            "ee637bd48909c164c6d9adebfa2e960e6c55f32cc73fd0ae6401a70f470b8e16",
+            "a37aea49d46d0a18831796e1f3453759906bde162f58d09d4295bb3b47ee2707",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, self.stage)
@@ -39,9 +39,9 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertIn("(cd \"$assets\" && sha256sum -c SHA256SUMS)", self.stage)
         self.assertIn("(cd \"$assets\" && sha256sum -c explorer.sha256)", self.stage)
         self.assertIn('unzip -p \"$display\" \"$file\" | cmp - \"$assets/$file\"', self.stage)
-        self.assertIn("WINE29_V28_NATIVE_HOST_DISPLAY_COHORT=MATCH", self.stage)
-        self.assertLess(self.stage.index("WINE29_V28_PROVIDER_COHORT=SOURCE_MATCH"),
-                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/16033557838/zip\"'))
+        self.assertIn("WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH", self.stage)
+        self.assertLess(self.stage.index("WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH"),
+                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/16928590063/zip\"'))
         for old in ("14786954701", "14787417115", "14786854846",
                     "WINE29_V19_NATIVE_HOST_DISPLAY_COHORT",
                     "14965418391", "14965018928", "14965827499"):

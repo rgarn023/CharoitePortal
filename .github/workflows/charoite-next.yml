@@ -545,7 +545,7 @@ jobs:
           app = Path("upstream/app/src/main")
           assets = app / "assets"
           libdir = app / "jniLibs/arm64-v8a"
-          gradle = app.parent / "build.gradle"
+          gradle = app.parents[1] / "build.gradle"
           config = gradle.read_text()
           existing = libdir / "libcharoite_wine29_loader.so"
           sealed = assets / "charoite-next/wine29-sealed012/wine29-sealed012-index.json"

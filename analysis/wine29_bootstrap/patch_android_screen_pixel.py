@@ -50,7 +50,12 @@ extern COLORREF android_get_screen_pixel( DC *dc, INT x, INT y );
 """
 
 DISPATCH = """#ifdef __ANDROID__
-    if (ret == CLR_INVALID) ret = android_get_screen_pixel( dc, x, y );
+    /* The desktop backing bitmap can return a valid but stale color.
+     * Prefer a real visible opaque window sample when available. */
+    {
+        COLORREF surface_pixel = android_get_screen_pixel( dc, x, y );
+        if (surface_pixel != CLR_INVALID) ret = surface_pixel;
+    }
 #endif
 """
 

@@ -45,12 +45,30 @@ COLORREF android_get_screen_pixel( DC *dc, INT x, INT y )
 """
 
 DECLARATION = """#ifdef __ANDROID__
+WINE_DECLARE_DEBUG_CHANNEL(android);
 extern COLORREF android_get_screen_pixel( DC *dc, INT x, INT y );
 #endif
 """
 
 DISPATCH = """#ifdef __ANDROID__
-    if (ret == CLR_INVALID) ret = android_get_screen_pixel( dc, x, y );
+    if (TRACE_ON(android) && dc->dce)
+    {
+        static unsigned int sample_count;
+        unsigned int sample = __atomic_add_fetch( &sample_count, 1, __ATOMIC_RELAXED );
+        COLORREF raw = ret;
+        BOOL attempted = raw == CLR_INVALID;
+
+        if (attempted) ret = android_get_screen_pixel( dc, x, y );
+        /* The one-shot fixture samples two DCs on each of up to 100 tries.
+         * Include the final retries so the bounded report retains evidence. */
+        if (sample <= 8 || (sample >= 185 && sample <= 208))
+            TRACE_(android)( "Wine29 GetPixel sample %u hwnd %p desktop %u point (%d,%d) "
+                             "raw %#08x fallback %s result %#08x\\n", sample,
+                             dc->dce->hwnd, dc->dce->hwnd == get_desktop_window(), x, y,
+                             (unsigned int)raw, attempted ? "called" : "skipped",
+                             (unsigned int)ret );
+    }
+    else if (ret == CLR_INVALID) ret = android_get_screen_pixel( dc, x, y );
 #endif
 """
 

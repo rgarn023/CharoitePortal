@@ -1329,15 +1329,29 @@ jobs:
           set -euo pipefail
           assets=upstream/app/src/main/assets/wine29-x64
           mkdir -p "$assets"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14668483509/zip" > "$RUNNER_TEMP/fex-candidate.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14667817019/zip" > "$RUNNER_TEMP/x64-fixture.zip"
-          echo "81fe6982ce33299f65ff739026346368711ff355110d0f33b953b26931f736cf  $RUNNER_TEMP/fex-candidate.zip" | sha256sum -c -
-          echo "d0dee40e52c5715403f03d1dda3d37b9b914375e92529b27886d3565b0178946  $RUNNER_TEMP/x64-fixture.zip" | sha256sum -c -
-          unzip -p "$RUNNER_TEMP/fex-candidate.zip" libarm64ecfex.dll > "$assets/libarm64ecfex.dll"
-          unzip -p "$RUNNER_TEMP/x64-fixture.zip" standalone-x64.exe > "$assets/standalone-x64.exe"
-          for name in fex-candidate x64-fixture; do
-            unzip -p "$RUNNER_TEMP/$name.zip" SHA256SUMS
-          done > "$assets/SHA256SUMS"
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14668483509" --silent &&
+             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14667817019" --silent; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14668483509/zip" > "$RUNNER_TEMP/fex-candidate.zip"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14667817019/zip" > "$RUNNER_TEMP/x64-fixture.zip"
+            echo "81fe6982ce33299f65ff739026346368711ff355110d0f33b953b26931f736cf  $RUNNER_TEMP/fex-candidate.zip" | sha256sum -c -
+            echo "d0dee40e52c5715403f03d1dda3d37b9b914375e92529b27886d3565b0178946  $RUNNER_TEMP/x64-fixture.zip" | sha256sum -c -
+            unzip -p "$RUNNER_TEMP/fex-candidate.zip" libarm64ecfex.dll > "$assets/libarm64ecfex.dll"
+            unzip -p "$RUNNER_TEMP/x64-fixture.zip" standalone-x64.exe > "$assets/standalone-x64.exe"
+            for name in fex-candidate x64-fixture; do
+              unzip -p "$RUNNER_TEMP/$name.zip" SHA256SUMS
+            done > "$assets/SHA256SUMS"
+          else
+            apk="$RUNNER_TEMP/charoite-next-vc1238.apk"
+            if [ ! -f "$apk" ]; then
+              curl --fail --silent --show-error --location --retry 3 \
+                'https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1238/Charoite-Next-Android.apk' \
+                --output "$apk"
+            fi
+            echo "e4c039184513de38eaab3d8f930586f54b3c8c64fa769491151ee80a520a24b1  $apk" | sha256sum --check
+            for name in libarm64ecfex.dll standalone-x64.exe SHA256SUMS; do
+              unzip -p "$apk" "assets/wine29-x64/$name" > "$assets/$name"
+            done
+          fi
           (cd "$assets" && sha256sum -c SHA256SUMS)
           curl -fsSL --retry 3 https://raw.githubusercontent.com/FEX-Emu/FEX/bce85d9941b2d37755f3b44a4f6e178617d94fba/LICENSE > "$assets/FEX-LICENSE.txt"
 
@@ -1392,9 +1406,20 @@ jobs:
           echo "WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH"
 
           fixture="$RUNNER_TEMP/wine29-x64-window.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16054477578/zip" > "$fixture"
-          echo "afe3f2c8ef27d6e0786b2ef20216936041436cc25096c8a8f6ee0c40d640557b  $fixture" | sha256sum -c -
-          unzip -p "$fixture" x64-window.exe > "$assets/x64-window.exe"
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16054477578" --silent; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16054477578/zip" > "$fixture"
+            echo "afe3f2c8ef27d6e0786b2ef20216936041436cc25096c8a8f6ee0c40d640557b  $fixture" | sha256sum -c -
+            unzip -p "$fixture" x64-window.exe > "$assets/x64-window.exe"
+          else
+            apk="$RUNNER_TEMP/charoite-next-vc1238.apk"
+            if [ ! -f "$apk" ]; then
+              curl --fail --silent --show-error --location --retry 3 \
+                'https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1238/Charoite-Next-Android.apk' \
+                --output "$apk"
+            fi
+            echo "e4c039184513de38eaab3d8f930586f54b3c8c64fa769491151ee80a520a24b1  $apk" | sha256sum --check
+            unzip -p "$apk" "assets/wine29-java-host/x64-window.exe" > "$assets/x64-window.exe"
+          fi
           echo "fe99728ecee3edf3f8aad05666e5af02cd50b41670f04244d0bac498df001009  x64-window.exe" > "$assets/x64-window.sha256"
           (cd "$assets" && sha256sum -c x64-window.sha256)
 

@@ -16,7 +16,7 @@ class V16DisplayArtifacts(unittest.TestCase):
         # are published by GitHub and checked again when staging the APK.
         self.assertIn("actions/artifacts/16932524496/zip", WORKFLOW)
         self.assertIn(
-            "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d7fac7d45ba",
+            "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d5b7fac7d45ba",
             WORKFLOW
         )
         self.assertIn("actions/artifacts/16933541381/zip", WORKFLOW)

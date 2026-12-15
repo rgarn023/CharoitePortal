@@ -1,4 +1,4 @@
-"""Isolated v30 x64 graphics one-shot: consumed v1-v29 remain immutable."""
+"""Isolated v31 x64 graphics one-shot: consumed v1-v30 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v30"', selection)
-        for version in range(1, 30):
+        self.assertIn('"charoite-next-wine29-x64-window-v31"', selection)
+        for version in range(1, 31):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 30; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 31; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 

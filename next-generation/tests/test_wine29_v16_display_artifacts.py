@@ -1,4 +1,4 @@
-"""Source-only immutable provenance checks for the current isolated Wine29 v30 display test."""
+"""Source-only immutable provenance checks for the current isolated Wine29 v31 display test."""
 from pathlib import Path
 import unittest
 
@@ -14,14 +14,14 @@ class V16DisplayArtifacts(unittest.TestCase):
     def test_exact_verified_native_host_and_explorer_zip_digests(self):
         # GitHub Actions source-only provider run 47422146371; artifact digests
         # are published by GitHub and checked again when staging the APK.
-        self.assertIn("actions/artifacts/16928590063/zip", WORKFLOW)
+        self.assertIn("actions/artifacts/16932524496/zip", WORKFLOW)
         self.assertIn(
-            "0d1cfc3e8dd8610fedeba692ce4f3dd77973cfb62f0dbcfd124d8d39f8effc31",
+            "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d7fac7d45ba",
             WORKFLOW
         )
-        self.assertIn("actions/artifacts/16926924633/zip", WORKFLOW)
+        self.assertIn("actions/artifacts/16933541381/zip", WORKFLOW)
         self.assertIn(
-            "a37aea49d46d0a18831796e1f3453759906bde162f58d09d4295bb3b47ee2707",
+            "b92b9c21ae0c8c0431cf608bbfa110013bdf9a3049e59d39f7a5cee2fe452081",
             WORKFLOW
         )
         self.assertIn('(cd "$assets" && sha256sum -c SHA256SUMS)', WORKFLOW)
@@ -30,9 +30,9 @@ class V16DisplayArtifacts(unittest.TestCase):
             self.assertNotIn(old, WORKFLOW)
 
     def test_strict_purple_fixture_and_fresh_prefix_survive(self):
-        self.assertIn("charoite-next-wine29-x64-window-v30", PROBE)
+        self.assertIn("charoite-next-wine29-x64-window-v31", PROBE)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
-        self.assertIn("for (int version = 30; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 31; version >= 1; version--)", HOST)
         self.assertIn("wine29-x64-window.zip", WORKFLOW)
         self.assertIn("x64-window.sha256", WORKFLOW)
         self.assertIn('if (pixel != paint_color || client_pixel != paint_color || !IsWindowVisible(window))',

@@ -20,7 +20,22 @@ class FirstProviderWorkflowContract(unittest.TestCase):
         self.assertRegex(source, r"(?m)^  push:\s*$")
         self.assertIn("branches: [main]", source)
         self.assertIn("\'.github/workflows/wine29-first-provider-crossbuild.yml\'", source)
-        self.assertNotRegex(source, r"(?m)^  (?:pull_request|workflow_run):")
+        self.assertIn(
+            "  pull_request:\n"
+            "    branches: [main]\n"
+            "    paths:\n"
+            "      - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'\n"
+            "      - '.github/workflows/wine29-first-provider-crossbuild.yml'\n"
+            "  #",
+            source,
+        )
+        self.assertIn(
+            "    if: github.event_name != 'pull_request' || "
+            "github.event.pull_request.head.repo.full_name == github.repository\n"
+            "    runs-on:",
+            source,
+        )
+        self.assertNotRegex(source, r"(?m)^  (?:pull_request_target|workflow_run):")
         self.assertNotRegex(source, r"(?m)^  schedule:")
         self.assertIn("contents: read", source)
         self.assertIn("persist-credentials: false", source)

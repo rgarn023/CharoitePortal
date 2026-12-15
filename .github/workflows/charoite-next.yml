@@ -1298,10 +1298,12 @@ jobs:
 
           prefix = "assets/wine29-v32/"
           output = Path("upstream/app/src/main/assets/wine29-v32")
-          expected = {
-              "charoite-v32.inf", "winebth.sys", "winebus.sys", "wineusb.sys",
-              "hidclass.sys", "mouhid.sys", "winehid.sys", "winexinput.sys",
-          }
+          sys.path.insert(0, "next-generation")
+          from stage_wine29_v32_resources import ARCHIVES
+
+          expected = {"charoite-v32.inf"}
+          for _, providers in ARCHIVES:
+              expected.update(providers.values())
           with ZipFile(sys.argv[1]) as apk:
               manifest = apk.read(prefix + "manifest.json")
               checksums = json.loads(manifest)

@@ -1,3 +1,11 @@
+## 2026-12-16 ET — Meteorite Alpha 1252 published, v32 Galaxy test pending
+
+Galaxy API 37 build 1251 v31 returned 16. Android purple presentation and client pixel passed. Screen pixel failed. Preserve that run. The repeated successful posts did not identify which screen lookup failed.
+
+[Native build](https://github.com/rgarn023/CharoitePortal/actions/runs/49930317335) 79a65492bf32b288354a4f8df9961a0bafe36cf5 resolves desktop reads using virtual screen bounds and visible same-process window geometry. [Signed experimental 1252](https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1252/Charoite-Next-Android.apk) at 5bc46dd8cf1d4a0d7913d31d12799f30f7ffbca3 passed [packaging and release](https://github.com/rgarn023/CharoitePortal/actions/runs/49931504350), including the v32 binary marker and byte comparison.
+
+Run the Wine29 x64 window test once on com.charoitx 1252, then copy the report. Confirm v32, recorded build 1252, Android presentation VERIFIED and exit 42 together before advancing the graphics milestone. If 16 persists inspect Wine29 screen v32 stage and coordinates. If absent check runtime library selection and trace routing. Overall readiness remains estimated at 40%. Never clear storage, uninstall or modify stable Portal, existing prefixes, games, saves or rootfs.
+
 ## 2026-12-16 ET — Meteorite Alpha 1251 published, Galaxy v31 test pending
 
 [Build 1251](https://github.com/rgarn023/CharoitePortal/actions/runs/49810239190) at 2214201850d6462fddddbb32afb34e3f6842ed83 passed display asset staging, compilation, packaged Wine29 checks, signing and release publication. [Experimental APK](https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1251/Charoite-Next-Android.apk) for com.charoitx only. Build 1250 failed regression tests. The test-only correction did not trigger Android packaging.

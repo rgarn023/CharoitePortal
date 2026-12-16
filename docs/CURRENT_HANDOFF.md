@@ -1,3 +1,9 @@
+## 2026-12-16 ET — Meteorite Alpha 1251 published, Galaxy v31 test pending
+
+[Build 1251](https://github.com/rgarn023/CharoitePortal/actions/runs/49810239190) at 2214201850d6462fddddbb32afb34e3f6842ed83 passed display asset staging, compilation, packaged Wine29 checks, signing and release publication. [Experimental APK](https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1251/Charoite-Next-Android.apk) for com.charoitx only. Build 1250 failed regression tests. The test-only correction did not trigger Android packaging.
+
+Build 1249 on API 37 verified Android purple presentation and client pixel, with failed screen readback (16). Build 1251 includes the screen pixel provider from run 49652530900 and labels recorded and installed versions separately. Use “Run Wine29 x64 window test” once in the new v31 directory. Collect “Copy last Wine29 test report” after reopening. Verify v31 and recorded build 1251, Android presentation VERIFIED and exit 42 together before advancing the graphics milestone. Overall readiness remains estimated at 40% pending device evidence. Keep stable Portal, games, saves, existing prefixes and rootfs untouched. Never clear storage or uninstall.
+
 ## 2026-12-07 ET — Owner-side Wine29 display candidate merged and compiling
 
 [PR #82](https://github.com/rgarn023/CharoitePortal/pull/82) merged at `8cf4bc7b2eaacadd4c92454800d102ef35c67f57`. The candidate sends Wine-rendered GDI pixels to the Android surface owner for lock and post. The source audit and historical CopyFiles checks passed. The [native build](https://github.com/rgarn023/CharoitePortal/actions/runs/47758621933) reached the ARM64 toolchain step. Its result and artifacts are pending.

@@ -4,40 +4,60 @@ from pathlib import Path
 import sys
 
 HELPER = r"""#ifdef __ANDROID__
-/* Android presents these opaque GDI surfaces separately. Resolve the screen
- * point by Wine's window order and read the visible window surface. */
+WINE_DECLARE_DEBUG_CHANNEL(android);
+
+/* Android presents top-level windows separately. A desktop backing store
+ * can be a dummy surface even when the virtual display is full size. */
 COLORREF android_get_screen_pixel( DC *dc, INT x, INT y )
 {
-    POINT point = {x, y}, origin;
-    RECT sample;
+    POINT point = {x, y};
+    struct window_rects rects;
+    RECT bounds;
     INT hit;
     HWND hwnd;
     HDC window_dc;
     COLORREF pixel = CLR_INVALID;
+    UINT dpi;
+    BOOL client;
+    const char *stage = "clip";
 
     if (!dc->dce || dc->dce->hwnd != get_desktop_window()) return CLR_INVALID;
     lp_to_dp( dc, &point, 1 );
-    SetRect( &sample, point.x, point.y, point.x + 1, point.y + 1 );
-    if (!clip_visrect( dc, &sample, &sample )) return CLR_INVALID;
-    if (!NtGdiGetDCPoint( dc->hSelf, NtGdiGetDCOrg, &origin )) return CLR_INVALID;
-    point.x += origin.x;
-    point.y += origin.y;
-
+    /* Preserve explicit clipping. Let the server resolve actual occlusion
+     * instead of clipping separately presented windows to a dummy bitmap. */
+    if (dc->dce->clip_rgn || (dc->dce->flags & DCX_CLIPCHILDREN) ||
+        (dc->hClipRgn && !NtGdiPtInRegion( dc->hClipRgn, point.x, point.y )) ||
+        (dc->hMetaRgn && !NtGdiPtInRegion( dc->hMetaRgn, point.x, point.y ))) goto done;
+    dpi = get_thread_dpi();
+    point.x += dc->attr->vis_rect.left;
+    point.y += dc->attr->vis_rect.top;
+    bounds = get_virtual_screen_rect( dpi, MDT_DEFAULT );
+    stage = "bounds";
+    if (!PtInRect( &bounds, point )) goto done;
+    stage = "hit";
     hwnd = window_from_point( dc->dce->hwnd, point, &hit, FALSE );
     if (!hwnd || hwnd == dc->dce->hwnd || !is_current_process_window( hwnd ) ||
-        get_window_long( hwnd, GWL_EXSTYLE ) & (WS_EX_LAYERED | WS_EX_TRANSPARENT))
-        return CLR_INVALID;
-
-    window_dc = NtUserGetDCEx( hwnd, 0, DCX_WINDOW | DCX_CACHE | DCX_CLIPSIBLINGS );
-    if (!window_dc) return CLR_INVALID;
-    if (NtGdiGetDCPoint( window_dc, NtGdiGetDCOrg, &origin ))
+        get_window_long( hwnd, GWL_EXSTYLE ) & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) goto done;
+    stage = "geometry";
+    if (!get_window_rects( hwnd, COORDS_SCREEN, &rects, dpi ) ||
+        !PtInRect( &rects.window, point )) goto done;
+    client = PtInRect( &rects.client, point );
+    stage = client ? "client-dc" : "frame-dc";
+    window_dc = NtUserGetDCEx( hwnd, 0, DCX_CACHE | DCX_CLIPSIBLINGS |
+                              (client ? DCX_CLIPCHILDREN : DCX_WINDOW) );
+    if (!window_dc) goto done;
+    x = point.x - (client ? rects.client.left : rects.window.left);
+    y = point.y - (client ? rects.client.top : rects.window.top);
+    stage = "visibility";
+    if (NtGdiPtVisible( window_dc, x, y ))
     {
-        x = point.x - origin.x;
-        y = point.y - origin.y;
-        if (NtGdiPtVisible( window_dc, x, y ))
-            pixel = NtGdiGetPixel( window_dc, x, y );
+        stage = client ? "client-read" : "frame-read";
+        pixel = NtGdiGetPixel( window_dc, x, y );
     }
     NtUserReleaseDC( hwnd, window_dc );
+done:
+    TRACE_(android)( "Wine29 screen v32 stage=%s point=%d,%d valid=%d\n",
+                     stage, (int)point.x, (int)point.y, pixel != CLR_INVALID );
     return pixel;
 }
 #endif

@@ -87,7 +87,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v31, recorded build ");
+            history.append("Window test v32, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -224,7 +224,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 31; version >= 1; version--) {
+        for (int version = 32; version >= 1; version--) {
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
             if (log.exists()) {
@@ -245,6 +245,24 @@ public final class WineActivity extends Activity {
                     String detail = new String(tail, StandardCharsets.UTF_8)
                             .replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
                             .replaceAll("/[^\\s'\"]+", "[path]").trim();
+                    // Keep one example per repeated successful post or screen trace.
+                    // Preserve all failures and the complete original file on disk.
+                    java.util.HashSet<String> seen = new java.util.HashSet<>();
+                    StringBuilder summary = new StringBuilder();
+                    int repeats = 0;
+                    for (String line : detail.split("\n")) {
+                        if ((line.contains("UNLOCK_AND_POST ret 0") ||
+                                line.contains("Wine29 native GDI buffer posted HWND") ||
+                                line.contains("Wine29 screen v32 stage=")) && !seen.add(line)) {
+                            repeats++;
+                            continue;
+                        }
+                        summary.append(line).append('\n');
+                    }
+                    if (repeats > 0) {
+                        summary.append("Repeated trace lines omitted: ").append(repeats);
+                        detail = summary.toString();
+                    }
                     report = detail.isEmpty() ? "The preserved Wine log is empty." : detail;
                 }
             }
@@ -315,7 +333,8 @@ public final class WineActivity extends Activity {
         }
         report.append("Android API: ").append(Build.VERSION.SDK_INT).append("\n\n");
         report.append("Display result and Android frame checkpoints:\n");
-        if (!displayResult.contains("Window test v31, recorded build ")) {
+        if (!displayResult.contains("Window test v32, recorded build ") &&
+                !displayResult.contains("Window test v31, recorded build ")) {
             report.append("Test build unknown. The latest available log may belong to another run.\n");
         }
         report.append(displayResult).append("\n\n");

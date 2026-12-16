@@ -18,18 +18,18 @@ class V28NativeCohortContract(unittest.TestCase):
 
     def test_immutable_artifacts_share_exact_provider_source(self):
         for expected in (
-            "actions/runs/49652530900/artifacts?per_page=100",
-            "57d26d980e6acdaf623300eb35fc2cfc2b0b5a23",
-            'origin["id"] == 49652530900',
+            "actions/runs/49930317335/artifacts?per_page=100",
+            "79a65492bf32b288354a4f8df9961a0bafe36cf5",
+            'origin["id"] == 49930317335',
             'origin["head_sha"]',
             'assert not artifact["expired"]',
             "WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH",
-            "16932524496",
-            "16933841174",
-            "16933541381",
-            "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d5b7fac7d45ba",
-            "9e9cab2871bcb808ba26cd903b04a6f094795162a12f2954b68f9388d4dabde5",
-            "b92b9c21ae0c8c0431cf608bbfa110013bdf9a3049e59d39f7a5cee2fe452081",
+            "17060092019",
+            "17059967265",
+            "17059268000",
+            "f2410ca25401ccf73fb3c076e6d0930aefdbcb35ab30ef7cdea4337c06075b2e",
+            "9f0769742388fdc101c7faf9a13041281ad470139ea7f8bd6b7ef66d6543cc99",
+            "57f1bc92a7d68bb12df3933c85bdc11b67487bea170fc6cfc6d6e84494a5872e",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, self.stage)
@@ -41,7 +41,7 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertIn('unzip -p \"$display\" \"$file\" | cmp - \"$assets/$file\"', self.stage)
         self.assertIn("WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH", self.stage)
         self.assertLess(self.stage.index("WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH"),
-                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/16932524496/zip\"'))
+                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/17060092019/zip\"'))
         for old in ("14786954701", "14787417115", "14786854846",
                     "WINE29_V19_NATIVE_HOST_DISPLAY_COHORT",
                     "14965418391", "14965018928", "14965827499"):

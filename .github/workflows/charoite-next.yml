@@ -1363,7 +1363,7 @@ jobs:
           set -euo pipefail
           # Immutable screen-pixel WineAndroid provider provenance gate, checked before staging.
           # Every binary must be from the same source commit and source-pinned run.
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49652530900/artifacts?per_page=100" > "$RUNNER_TEMP/wine29-screen-pixel-provider-cohort.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49930317335/artifacts?per_page=100" > "$RUNNER_TEMP/wine29-screen-pixel-provider-cohort.json"
           python3 - "$RUNNER_TEMP/wine29-screen-pixel-provider-cohort.json" <<'PY'
           import json
           import sys
@@ -1371,9 +1371,9 @@ jobs:
           with open(sys.argv[1], encoding="utf-8") as src:
               artifacts = {a["id"]: a for a in json.load(src)["artifacts"]}
           expected = {
-              16932524496: ("Wine29-Android-Java-Host-Inputs", "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d5b7fac7d45ba"),
-              16933841174: ("Wine29-Android-Display-Candidate", "9e9cab2871bcb808ba26cd903b04a6f094795162a12f2954b68f9388d4dabde5"),
-              16933541381: ("Wine29-Android-Explorer-Candidate", "b92b9c21ae0c8c0431cf608bbfa110013bdf9a3049e59d39f7a5cee2fe452081"),
+              17060092019: ("Wine29-Android-Java-Host-Inputs", "f2410ca25401ccf73fb3c076e6d0930aefdbcb35ab30ef7cdea4337c06075b2e"),
+              17059967265: ("Wine29-Android-Display-Candidate", "9f0769742388fdc101c7faf9a13041281ad470139ea7f8bd6b7ef66d6543cc99"),
+              17059268000: ("Wine29-Android-Explorer-Candidate", "57f1bc92a7d68bb12df3933c85bdc11b67487bea170fc6cfc6d6e84494a5872e"),
           }
           for artifact_id, (name, digest) in expected.items():
               artifact = artifacts.get(artifact_id)
@@ -1381,13 +1381,13 @@ jobs:
               assert artifact["name"] == name and artifact["digest"] == f"sha256:{digest}", f"Artifact identity/digest mismatch: {artifact_id}"
               assert not artifact["expired"], f"Artifact expired: {artifact_id}"
               origin = artifact["workflow_run"]
-              assert origin["id"] == 49652530900 and origin["head_sha"] == "57d26d980e6acdaf623300eb35fc2cfc2b0b5a23", f"Cross-source artifact: {artifact_id}"
+              assert origin["id"] == 49930317335 and origin["head_sha"] == "79a65492bf32b288354a4f8df9961a0bafe36cf5", f"Cross-source artifact: {artifact_id}"
           print("WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH")
           PY
           archive="$RUNNER_TEMP/wine29-java-host.zip"
           assets=upstream/app/src/main/assets/wine29-java-host
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16932524496/zip" > "$archive"
-          echo "9e29d4e66c486fe52b4e3c7ab7a58f6dc1720f621f53b68e0b5d5b7fac7d45ba  $archive" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17060092019/zip" > "$archive"
+          echo "f2410ca25401ccf73fb3c076e6d0930aefdbcb35ab30ef7cdea4337c06075b2e  $archive" | sha256sum -c -
           mkdir -p "$assets"
           for file in ntdll.dll ntdll.so wineandroid.drv wineandroid.so win32u.dll win32u.so SHA256SUMS; do
             unzip -p "$archive" "$file" > "$assets/$file"
@@ -1398,11 +1398,12 @@ jobs:
           # source-pinned provider run. Reject a mixed/stale Java-host bundle.
           # No runtime execution, user prefix access, or device interaction.
           display="$RUNNER_TEMP/wine29-android-display.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16933841174/zip" > "$display"
-          echo "9e9cab2871bcb808ba26cd903b04a6f094795162a12f2954b68f9388d4dabde5  $display" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17059967265/zip" > "$display"
+          echo "9f0769742388fdc101c7faf9a13041281ad470139ea7f8bd6b7ef66d6543cc99  $display" | sha256sum -c -
           for file in win32u.dll win32u.so wineandroid.drv wineandroid.so; do
             unzip -p "$display" "$file" | cmp - "$assets/$file"
           done
+          grep -aFq 'Wine29 screen v32 stage=' "$assets/win32u.so"
           echo "WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH"
 
           fixture="$RUNNER_TEMP/wine29-x64-window.zip"
@@ -1424,8 +1425,8 @@ jobs:
           (cd "$assets" && sha256sum -c x64-window.sha256)
 
           explorer="$RUNNER_TEMP/wine29-android-explorer.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16933541381/zip" > "$explorer"
-          echo "b92b9c21ae0c8c0431cf608bbfa110013bdf9a3049e59d39f7a5cee2fe452081  $explorer" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17059268000/zip" > "$explorer"
+          echo "57f1bc92a7d68bb12df3933c85bdc11b67487bea170fc6cfc6d6e84494a5872e  $explorer" | sha256sum -c -
           for file in explorer.exe ntoskrnl.exe hal.dll; do
             unzip -p "$explorer" "$file" > "$assets/$file"
           done
@@ -2533,7 +2534,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Packages the FEX ARM64EC and x64 console test assets for experimental Wine29." \
+              --notes "Experimental Wine29 v32 window test with visible-window screen readback and isolated test storage." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

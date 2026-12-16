@@ -87,6 +87,13 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
+            history.append("Window test v31, recorded build ");
+            try {
+                history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
+            } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
+                history.append("unavailable");
+            }
+            history.append('\n');
             for (String event : windowStageHistory) history.append(event).append('\n');
             record(this, history.toString());
         } catch (IOException failure) {
@@ -216,10 +223,14 @@ public final class WineActivity extends Activity {
     // Bounded, read-only native evidence. Never read an entire historical Wine log.
     private static String readWindowLog(Activity portal) {
         File log = portal.getNoBackupFilesDir();
+        int logVersion = 0;
         for (int version = 31; version >= 1; version--) {
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
-            if (log.exists()) break;
+            if (log.exists()) {
+                logVersion = version;
+                break;
+            }
         }
         String report;
         try {
@@ -240,7 +251,7 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        return report;
+        return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
     public static void showWindowLog(Activity portal) {
@@ -298,12 +309,15 @@ public final class WineActivity extends Activity {
         try {
             long build = portal.getPackageManager().getPackageInfo(
                     portal.getPackageName(), 0).getLongVersionCode();
-            report.append("Build: ").append(build).append('\n');
+            report.append("Installed build: ").append(build).append('\n');
         } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
-            report.append("Build: unavailable\n");
+            report.append("Installed build: unavailable\n");
         }
         report.append("Android API: ").append(Build.VERSION.SDK_INT).append("\n\n");
         report.append("Display result and Android frame checkpoints:\n");
+        if (!displayResult.contains("Window test v31, recorded build ")) {
+            report.append("Test build unknown. The latest available log may belong to another run.\n");
+        }
         report.append(displayResult).append("\n\n");
         report.append("Bounded native Wine29 window log (last 16 KiB, paths redacted):\n");
         report.append(readWindowLog(portal));

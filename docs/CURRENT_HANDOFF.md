@@ -1,3 +1,9 @@
+## Meteorite Alpha 1257 — v36 capture test awaiting Galaxy verification
+
+Build 1256 v35 on API 37 passed graphics and the empty cursor guard ran without the previous exception. WineAndroid recorded BUTTONDOWN and BUTTONUP inside the target. Status 44 means the Windows test received no complete click. The precise failure point remains unknown.
+
+[Signed build 1257](https://github.com/rgarn023/CharoitePortal/actions/runs/50158189063) enables DPI awareness and bounded Win32 mouse capture in the interactive fixture. One tap on purple within 20 seconds. Require status 43 plus Android teal verification. A pass proves the captured single-window case only. Status 44 indicates no buttons with capture, 45 repaint failure, 46–47 capture unavailable or lost, 48–49 out-of-bounds, 50–51 one edge missing, 52 unpaired messages. Preserve existing test data, stable Portal, games, saves, prefixes and rootfs. Never uninstall or clear storage. Overall estimate remains 41%.
+
 ## Meteorite Alpha 1256 — v35 click test pending
 
 Build 1255 on API 37 recorded v34, purple Android presentation and both pointer events forwarded. Wine logged BUTTONDOWN at (227,158) for the test window. Thread 00c4 logged setCursor_ioctl size 0 followed by an invalid exception frame and process exit 1. No successful release or teal response confirmed. The unknown-build warning was a stale version check.

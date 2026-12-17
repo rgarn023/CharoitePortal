@@ -245,6 +245,10 @@ public final class WineActivity extends Activity {
                     String detail = new String(tail, StandardCharsets.UTF_8)
                             .replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
                             .replaceAll("/[^\\s'\"]+", "[path]").trim();
+                    // The bounded tail can start inside a trace line.
+                    if (size > tail.length && detail.indexOf('\n') >= 0) {
+                        detail = detail.substring(detail.indexOf('\n') + 1);
+                    }
                     // Keep one example per repeated successful post or screen trace.
                     // Preserve all failures and the complete original file on disk.
                     java.util.HashSet<String> seen = new java.util.HashSet<>();

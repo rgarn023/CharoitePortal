@@ -30,10 +30,10 @@ class NativeCohortV28(unittest.TestCase):
         ):
             self.assertNotIn(stale, WORKFLOW)
 
-    def test_one_shot_only_new_private_v33_and_strict_wine_gate(self):
-        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v33"', PROBE)
+    def test_one_shot_only_new_private_v34_and_strict_wine_gate(self):
+        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v34"', PROBE)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
-        self.assertIn("for (int version = 33; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 34; version >= 1; version--)", HOST)
         self.assertIn("actions/artifacts/16054477578/zip", WORKFLOW)
         self.assertIn('(cd "$assets" && sha256sum -c x64-window.sha256)', WORKFLOW)
         self.assertNotIn('adb install', WORKFLOW)

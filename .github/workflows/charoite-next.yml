@@ -1423,6 +1423,16 @@ jobs:
           fi
           echo "fe99728ecee3edf3f8aad05666e5af02cd50b41670f04244d0bac498df001009  x64-window.exe" > "$assets/x64-window.sha256"
           (cd "$assets" && sha256sum -c x64-window.sha256)
+          # Preserve the pinned v33 baseline. Compile the interactive variant separately.
+          tools="$RUNNER_TEMP/charoite-legacy-pe-readobj/bin"
+          input="$assets/x64-input.exe"
+          "$tools/x86_64-w64-mingw32-clang" -DCHAROITE_INPUT -Os -nostdlib -fno-stack-protector \
+            -Wl,--entry,fixture_entry,--subsystem,windows,--no-insert-timestamp \
+            next-generation/charoite-wine/fixtures/x64-window.c -luser32 -lgdi32 -lkernel32 -o "$input"
+          "$tools/llvm-readobj" --file-headers "$input" | grep -F 'IMAGE_FILE_MACHINE_AMD64'
+          test "$(stat -c %s "$input")" -le 65536
+          (cd "$assets" && sha256sum x64-input.exe > x64-input.sha256)
+          cp next-generation/charoite-wine/fixtures/x64-window.c "$RUNNER_TEMP/x64-input-source.c"
 
           explorer="$RUNNER_TEMP/wine29-android-explorer.zip"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17068536057/zip" > "$explorer"
@@ -2329,6 +2339,7 @@ jobs:
           cp next-generation/CharoiteWine29V8UserenvProbe.java legal-bundle/CharoiteWine29V8UserenvProbe.java
           cp next-generation/CharoiteWine29V8ReadOnlyForensics.java legal-bundle/CharoiteWine29V8ReadOnlyForensics.java
           cp next-generation/CharoiteWine29V9ReadOnlyForensics.java legal-bundle/CharoiteWine29V9ReadOnlyForensics.java
+          if test -f "$RUNNER_TEMP/x64-input-source.c"; then cp "$RUNNER_TEMP/x64-input-source.c" legal-bundle/; fi
           cp next-generation/stage_wine29_v8_userenv.py legal-bundle/stage_wine29_v8_userenv.py
           cp next-generation/CharoiteWine29V9ScmProbe.java legal-bundle/CharoiteWine29V9ScmProbe.java
           cp next-generation/CharoiteWine29V10EntryProbe.java legal-bundle/CharoiteWine29V10EntryProbe.java
@@ -2534,7 +2545,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Experimental Wine29 v33 window test with Z-order lookup for missing desktop hits and isolated test storage." \
+              --notes "Wine29 v34 input test. Tap or left-click the purple window once and watch for teal." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

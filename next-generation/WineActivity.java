@@ -49,6 +49,10 @@ public final class WineActivity extends Activity {
     private int desktopHwnd;
     // Only a posted Android frame (not a Win32 screen-DC readback) can prove presentation.
     private boolean presentedPurpleWindow;
+    private boolean presentedTeal;
+    private int inputWindow;
+    private boolean inputHeld;
+    private boolean inputReleased;
     private boolean sampledWindowFrame;
     private long lastFrameReadbackAt;
     private boolean recordedDrawableWindow;
@@ -87,7 +91,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v33, recorded build ");
+            history.append("Window test v34, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -108,6 +112,36 @@ public final class WineActivity extends Activity {
     private void addWindow(int hwnd, boolean opengl, int width, int height) {
         if (desktop == null || isFinishing() || isDestroyed() || windows.get(hwnd) != null) return;
         TextureView view = new TextureView(this);
+        // Only the window that actually presented the purple test frame may accept input.
+        view.setOnTouchListener((target, event) -> {
+            if (hwnd != inputWindow || hwnd == desktopHwnd || !presentedPurpleWindow ||
+                    presentedTeal || isFinishing() || isDestroyed()) return false;
+            int action = event.getActionMasked();
+            int x = target.getLeft() + (int) event.getX();
+            int y = target.getTop() + (int) event.getY();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                if (event.getButtonState() != 0 && (event.getButtonState() & 1) == 0) return false;
+                inputHeld = wine_motion_event(hwnd, action, x, y, 1, 0);
+                if (!inputReleased) recordWindowStage(inputHeld ?
+                        "Pointer down forwarded to Wine." : "Wine rejected pointer down.");
+                return inputHeld;
+            }
+            if (!inputHeld) return false;
+            if (action == android.view.MotionEvent.ACTION_MOVE && event.getPointerCount() == 1) {
+                wine_motion_event(hwnd, action, x, y, 1, 0);
+                return true;
+            }
+            inputHeld = false;
+            boolean up = action == android.view.MotionEvent.ACTION_UP;
+            // Wine maps CANCEL to left-up. Release outside the target to avoid a click.
+            lastFrameReadbackAt = 0;
+            boolean sent = wine_motion_event(hwnd, up ? action : android.view.MotionEvent.ACTION_CANCEL,
+                    up ? x : 0, up ? y : 0, 0, 0);
+            if (!inputReleased) recordWindowStage(!up ? "Pointer gesture cancelled." :
+                    sent ? "Pointer up forwarded to Wine." : "Wine rejected pointer up.");
+            inputReleased |= sent && up;
+            return true;
+        });
         view.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             private Surface surface;
 
@@ -145,7 +179,7 @@ public final class WineActivity extends Activity {
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
                 // The desktop can have its own SurfaceTexture. Only sample
                 // an actual, sized child window after Android posts a frame.
-                if (hwnd == desktopHwnd || presentedPurpleWindow || isFinishing()
+                if (hwnd == desktopHwnd || presentedTeal || (presentedPurpleWindow && (!inputReleased || hwnd != inputWindow)) || isFinishing()
                         || isDestroyed() || !view.isAvailable()
                         || view.getWidth() < 16 || view.getHeight() < 16) return;
                 // Frame callbacks may arrive rapidly; avoid repeated blocking GPU
@@ -159,10 +193,22 @@ public final class WineActivity extends Activity {
                     frame = view.getBitmap(64, 64);
                     if (frame == null) return;
                     int pixel = frame.getPixel(8, 8) & 0x00ffffff;
+                    if (inputReleased && hwnd == inputWindow &&
+                            Math.abs(((pixel >> 16) & 255) - 16) <= 8 &&
+                            Math.abs(((pixel >> 8) & 255) - 192) <= 8 &&
+                            Math.abs((pixel & 255) - 160) <= 8) {
+                        presentedTeal = true;
+                        recordWindowStage("Android input response VERIFIED: teal frame after release.");
+                        return;
+                    }
+                    if (presentedPurpleWindow) return;
                     if (Math.abs(((pixel >> 16) & 255) - 124) <= 8
                             && Math.abs(((pixel >> 8) & 255) - 64) <= 8
                             && Math.abs((pixel & 255) - 192) <= 8) {
+                        inputWindow = hwnd;
                         presentedPurpleWindow = true;
+                        android.widget.Toast.makeText(WineActivity.this,
+                                "Tap or left-click the purple window once", android.widget.Toast.LENGTH_LONG).show();
                         recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
                                 + "window posted a purple RGB frame. "
                                 + "Win32 screen-DC readback is a separate gate.");
@@ -224,7 +270,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 33; version >= 1; version--) {
+        for (int version = 34; version >= 1; version--) {
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
             if (log.exists()) {
@@ -478,6 +524,9 @@ public final class WineActivity extends Activity {
                         case 15: return report + "\nNeither Windows client nor screen pixel matched.";
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
+                        case 43: return report + "\nWindows received a click and both pixels changed to teal. Check Android input response separately.";
+                        case 44: return report + "\nGraphics passed. No complete Windows click within 20 seconds.";
+                        case 45: return report + "\nWindows received a click but the teal pixel checks failed.";
                         case 42: return report + "\nWindows dual-pixel fixture passed; Android visible frame still separate.";
                         default: break;
                     }

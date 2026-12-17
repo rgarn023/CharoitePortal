@@ -3,14 +3,36 @@
 
 static const COLORREF paint_color = RGB(124, 64, 192);
 
+#ifdef CHAROITE_INPUT
+static BOOL pressed, clicked;
+static const COLORREF response_color = RGB(16, 192, 160);
+#endif
+
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
+#ifdef CHAROITE_INPUT
+    if (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP) {
+        RECT bounds;
+        POINT p = {(short)LOWORD(lparam), (short)HIWORD(lparam)};
+        BOOL inside = GetClientRect(window, &bounds) && PtInRect(&bounds, p);
+        if (message == WM_LBUTTONDOWN) pressed = inside;
+        else {
+            if (pressed && inside) clicked = TRUE;
+            pressed = FALSE;
+        }
+        return 0;
+    }
+#endif
     if (message == WM_PAINT) {
         PAINTSTRUCT paint;
         HDC dc = BeginPaint(window, &paint);
         RECT client;
         GetClientRect(window, &client);
+#ifdef CHAROITE_INPUT
+        HBRUSH brush = CreateSolidBrush(clicked ? response_color : paint_color);
+#else
         HBRUSH brush = CreateSolidBrush(paint_color);
+#endif
         if (brush) {
             FillRect(dc, &client, brush);
             DeleteObject(brush);
@@ -122,7 +144,36 @@ void fixture_entry(void)
         ExitProcess(code);
     }
 
+#ifdef CHAROITE_INPUT
+    for (unsigned tick = 0; tick < 500; ++tick) {
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        if (clicked) {
+            InvalidateRect(window, NULL, FALSE);
+            UpdateWindow(window);
+            GdiFlush();
+            HDC client = GetDC(window);
+            COLORREF result = client ? GetPixel(client, 16, 16) : CLR_INVALID;
+            if (client) ReleaseDC(window, client);
+            HDC desktop = GetDC(NULL);
+            COLORREF visible = desktop ? GetPixel(desktop, sample.x, sample.y) : CLR_INVALID;
+            if (desktop) ReleaseDC(NULL, desktop);
+            if (result == response_color && visible == response_color && IsWindowVisible(window)) {
+                Sleep(1200);
+                DestroyWindow(window);
+                ExitProcess(43);
+            }
+        }
+        Sleep(40);
+    }
+    DestroyWindow(window);
+    ExitProcess(clicked ? 45 : 44);
+#else
     Sleep(1500);
     DestroyWindow(window);
     ExitProcess(42);
+#endif
 }

@@ -946,11 +946,11 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     destination.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
 
-        String executable = "x64-window.exe";
-        String executableManifest = new String(readStandaloneAsset(context, root + "x64-window.sha256", 512),
+        String executable = "x64-input.exe";
+        String executableManifest = new String(readStandaloneAsset(context, root + "x64-input.sha256", 512),
                                                java.nio.charset.StandardCharsets.US_ASCII);
         byte[] bytes = readStandaloneAsset(context, root + executable, 65536);
-        stageV28SetupModule(bytes, child(host, executable),
+        stageV28SetupModule(bytes, child(host, "x64-window.exe"),
                            verifyX64Asset(executableManifest, executable, bytes));
     }
 
@@ -1125,7 +1125,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             File privateBase = context.getNoBackupFilesDir().getCanonicalFile();
             File staged = child(privateBase, STAGE_ROOT);
             if (!staged.isDirectory()) throw new SecurityException("Wine29 stage absent");
-            String scratchName = prepareWindow ? "charoite-next-wine29-x64-window-v33"
+            String scratchName = prepareWindow ? "charoite-next-wine29-x64-window-v34"
                 : testX64 ? "charoite-next-wine29-x64-smoke-v2"
                 : verifyRunning ? "charoite-next-wine29-entry-v35" : SCRATCH;
             File newScratch = child(privateBase, scratchName);

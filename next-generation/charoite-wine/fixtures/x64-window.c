@@ -105,7 +105,11 @@ void fixture_entry(void)
 {
 #ifdef CHAROITE_INPUT
     /* Match Android physical pixels throughout the input and paint checks. */
-    if (!SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+    typedef HANDLE (WINAPI *set_dpi_fn)(HANDLE);
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    set_dpi_fn set_thread_dpi = user32 ?
+        (set_dpi_fn)GetProcAddress(user32, "SetThreadDpiAwarenessContext") : NULL;
+    if (!set_thread_dpi || !set_thread_dpi(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
         SetProcessDPIAware();
 #endif
     HINSTANCE instance = GetModuleHandleW(NULL);

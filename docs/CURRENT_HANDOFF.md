@@ -1,3 +1,11 @@
+## Meteorite Alpha 1254 — Galaxy v33 single-window GDI test passed
+
+Device report for com.charoitx, Android API 37, installed and recorded build 1254. Android verified the purple frame from the 360×220 x64 test window on a 1440×2581 desktop. Screen point (96,96) initially failed visibility, then reached client-read valid=1 after the native GDI surface attached. Exit 42 confirms matching Windows client and screen samples plus visible HWND. The Android frame checkpoint supplies independent presentation evidence. The screen implementation samples the visible window surface, so this does not establish general desktop composition or accelerated rendering. No repeat v33 run needed.
+
+Overall v1.0 readiness is now roughly 41% by engineering judgment, up from 40% for completing this single graphics milestone. No measured percentage or proof of game compatibility. Vulkan is absent in this build. Explorer and WineAndroid startup warnings remain open.
+
+Next milestone is interactive input in a fresh isolated test. WineActivity declares motion and keyboard JNI methods but the host does not dispatch those events yet. Keep v33 as a regression baseline. Require a real tap or click delivered through Wine to a Windows control and a visible response, then verify keyboard handling separately. Preserve stable Portal, games, saves, prefixes, rootfs and earlier scratch directories. Never uninstall or clear storage.
+
 ## Meteorite Alpha 1254 released — v33 Galaxy test pending
 
 Galaxy API 37 build 1252 v32 verified Android presentation and client pixel but exited 16. Screen trace stage=hit point=96,96 valid=0. This group of checks did not distinguish empty/desktop hits from foreign or nonopaque windows.

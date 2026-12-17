@@ -28,9 +28,73 @@ static void save_coords(void)
 static const COLORREF response_color = RGB(16, 192, 160);
 #endif
 
+
+#ifdef CHAROITE_FORM
+static HWND field, verify;
+static HFONT font;
+static BOOL saw_digit, saw_release, button_command, button_down, button_up;
+static BOOL correct_text(void)
+{
+    WCHAR text[4];
+    return field && GetWindowTextW(field, text, 4) == 2 && text[0] == '4' && text[1] == '2';
+}
+
+static void create_form(HWND parent, HINSTANCE module)
+{
+    field = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_CENTER | ES_AUTOHSCROLL,
+            40, 104, 560, 102, parent, (HMENU)101, module, NULL);
+    verify = CreateWindowExW(0, L"BUTTON", L"Verify",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            40, 240, 560, 130, parent, (HMENU)102, module, NULL);
+    if (!field || !verify) ExitProcess(54);
+    font = CreateFontW(-48, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                       OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, L"Arial");
+    if (font) {
+        SendMessageW(field, WM_SETFONT, (WPARAM)font, TRUE);
+        SendMessageW(verify, WM_SETFONT, (WPARAM)font, TRUE);
+    }
+    SendMessageW(field, EM_SETLIMITTEXT, 2, 0);
+    SetFocus(field);
+    RedrawWindow(parent, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+}
+
+static void observe_input(const MSG *msg)
+{
+    if (msg->hwnd == field && msg->wParam >= '0' && msg->wParam <= '9') {
+        if (msg->message == WM_KEYDOWN) saw_digit = TRUE;
+        if (msg->message == WM_KEYUP && saw_digit) saw_release = TRUE;
+    }
+    if (msg->hwnd == verify && (msg->message == WM_LBUTTONDOWN || msg->message == WM_LBUTTONUP)) {
+        RECT bounds = {0};
+        POINT p = {(short)LOWORD(msg->lParam), (short)HIWORD(msg->lParam)};
+        BOOL inside = GetClientRect(verify, &bounds) && PtInRect(&bounds, p);
+        coords.client = bounds;
+        coords.origin = (POINT){0, 0};
+        ClientToScreen(verify, &coords.origin);
+        if (msg->message == WM_LBUTTONDOWN) {
+            coords.down = p;
+            button_down = inside;
+            button_up = FALSE;
+        } else {
+            coords.up = p;
+            button_up = button_down && inside;
+        }
+    }
+}
+#endif
+
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-#ifdef CHAROITE_INPUT
+#ifdef CHAROITE_FORM
+    if (message == WM_COMMAND && verify && (HWND)lparam == verify &&
+            LOWORD(wparam) == 102 && HIWORD(wparam) == BN_CLICKED) {
+        button_command = TRUE;
+        if (saw_digit && saw_release && button_up && correct_text()) clicked = TRUE;
+        else SetFocus(field);
+        return 0;
+    }
+#elif defined(CHAROITE_INPUT)
     if (message == WM_CAPTURECHANGED || message == WM_CANCELMODE) {
         pressed = FALSE;
         lost_capture = TRUE;
@@ -70,6 +134,14 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             FillRect(dc, &client, brush);
             DeleteObject(brush);
         }
+#ifdef CHAROITE_FORM
+        RECT title = {110, 0, 530, 96};
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(255,255,255));
+        HGDIOBJ old = font ? SelectObject(dc, font) : NULL;
+        DrawTextW(dc, clicked ? L"42 verified" : L"Enter 42", -1, &title, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        if (old) SelectObject(dc, old);
+#endif
         EndPaint(window, &paint);
         return 0;
     }
@@ -119,7 +191,11 @@ void fixture_entry(void)
 
     HWND window = CreateWindowExW(0, window_class.lpszClassName,
         L"Charoite Portal x64 window test", WS_POPUP,
+#ifdef CHAROITE_FORM
+        40, 40, 640, 410, NULL, NULL, instance, NULL);
+#else
         80, 80, 360, 220, NULL, NULL, instance, NULL);
+#endif
     if (!window)
         ExitProcess(12);
 
@@ -197,11 +273,30 @@ void fixture_entry(void)
     if (ClipCursor(NULL)) coords.flags |= 2;
     if (GetClipCursor(&coords.after)) coords.flags |= 4;
     if (ClientToScreen(window, &coords.origin)) coords.flags |= 8;
+#ifdef CHAROITE_FORM
+    SetWindowLongW(window, GWL_STYLE, GetWindowLongW(window, GWL_STYLE) | WS_CLIPCHILDREN);
+    create_form(window, instance);
+#else
     SetCapture(window);
     BOOL captured = GetCapture() == window;
-    for (unsigned tick = 0; tick < 500; ++tick) {
+#endif
+    DWORD deadline_start = GetTickCount();
+#ifdef CHAROITE_FORM
+    const DWORD timeout = 30000;
+#else
+    const DWORD timeout = 20000;
+#endif
+    while (GetTickCount() - deadline_start < timeout) {
+#ifdef CHAROITE_FORM
+        /* Keep keyboard focus in EDIT. Capture directs real pointer events
+         * to BUTTON only after text entry, even on a sparse Wine desktop. */
+        if (correct_text() && GetCapture() != verify && !clicked) SetCapture(verify);
+#endif
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
+#ifdef CHAROITE_FORM
+            observe_input(&msg);
+#endif
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -237,12 +332,26 @@ void fixture_entry(void)
                     MsgWaitForMultipleObjectsEx(0, NULL, 20, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 }
                 DestroyWindow(window);
+#ifdef CHAROITE_FORM
+                if (font) DeleteObject(font);
+                ExitProcess(53);
+#else
                 ExitProcess(43);
+#endif
             }
         }
         Sleep(40);
     }
     save_coords();
+#ifdef CHAROITE_FORM
+    unsigned outcome = clicked ? 45 : !saw_digit ? 55 : !saw_release ? 56 :
+                       !correct_text() ? 57 : !button_down ? 58 : !button_up ? 59 :
+                       !button_command ? 60 : 61;
+    if (GetCapture() == verify) ReleaseCapture();
+    DestroyWindow(window);
+    if (font) DeleteObject(font);
+    ExitProcess(outcome);
+#else
     BOOL lost = lost_capture || GetCapture() != window;
     if (GetCapture() == window) ReleaseCapture();
     DestroyWindow(window);
@@ -256,6 +365,7 @@ void fixture_entry(void)
         if (saw_down || saw_up) ExitProcess(52);
     }
     ExitProcess(clicked ? 45 : 44);
+#endif
 #else
     Sleep(1500);
     DestroyWindow(window);

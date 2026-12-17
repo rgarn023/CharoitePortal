@@ -92,7 +92,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v38, recorded build ");
+            history.append("Window test v39, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -192,6 +192,71 @@ public final class WineActivity extends Activity {
         desktop.addView(view, new FrameLayout.LayoutParams(width, height));
     }
 
+    // Only the isolated form can receive edits. The Windows EDIT and BUTTON
+    // decide the result independently of this Android input adapter.
+    private void showFormKeyboard(TextureView view, int hwnd) {
+        if (isFinishing() || isDestroyed() || windows.get(hwnd) != view || presentedTeal) return;
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setSaveEnabled(false);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789"));
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI |
+                android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING |
+                android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        if (Build.VERSION.SDK_INT >= 26)
+            input.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        input.setHint("Type 42 here");
+        input.setHintTextColor(0xff625570);
+        input.setTextColor(0xff28133e);
+        input.setBackgroundColor(0xfff1eaff);
+        input.setPadding(24, 20, 24, 20);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            private String previous = "";
+            private boolean reported, failed;
+            private void forward(int code) {
+                boolean down = wine_keyboard_event(hwnd, android.view.KeyEvent.ACTION_DOWN, code, 0);
+                boolean up = wine_keyboard_event(hwnd, android.view.KeyEvent.ACTION_UP, code, 0);
+                if ((!down || !up) && !failed) {
+                    failed = true;
+                    recordWindowStage("Wine keyboard bridge rejected a key event.");
+                } else if (down && up && !reported) {
+                    reported = true;
+                    recordWindowStage("Keyboard press and release forwarded to Wine.");
+                }
+            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(android.text.Editable value) {
+                if (isFinishing() || isDestroyed() || presentedTeal || hwnd != inputWindow ||
+                        windows.get(hwnd) != view || !view.isShown()) return;
+                String next = value.toString();
+                int common = 0;
+                while (common < previous.length() && common < next.length() &&
+                        previous.charAt(common) == next.charAt(common)) common++;
+                for (int i = common; i < previous.length(); i++) forward(android.view.KeyEvent.KEYCODE_DEL);
+                for (int i = common; i < next.length(); i++)
+                    forward(android.view.KeyEvent.KEYCODE_0 + (next.charAt(i) - '0'));
+                previous = next;
+            }
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                Math.min(640, Math.max(1, desktop.getWidth() - 80)), FrameLayout.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = 40;
+        params.topMargin = view.getBottom() + 24;
+        desktop.addView(input, params);
+        input.requestFocus();
+        input.post(() -> {
+            if (input.hasFocus() && windows.get(hwnd) == view && !presentedTeal) {
+                android.view.inputmethod.InputMethodManager ime =
+                        (android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+                if (ime != null) ime.showSoftInput(input, 0);
+            }
+        });
+    }
+
     private void samplePostedFrame(TextureView view, int hwnd) {
         if (windows.get(hwnd) != view || !view.isShown()) return;
         // The desktop can have its own SurfaceTexture. Only sample
@@ -231,8 +296,9 @@ public final class WineActivity extends Activity {
                     && Math.abs((pixel & 255) - 192) <= 8) {
                 inputWindow = hwnd;
                 presentedPurpleWindow = true;
+                view.post(() -> showFormKeyboard(view, hwnd));
                 android.widget.Toast.makeText(WineActivity.this,
-                        "Tap or left-click the purple window once", android.widget.Toast.LENGTH_LONG).show();
+                        "Type 42 below the window, then tap Verify in Windows", android.widget.Toast.LENGTH_LONG).show();
                 recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
                         + "window posted a purple RGB frame. "
                         + "Win32 screen-DC readback is a separate gate.");
@@ -294,7 +360,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 38; version >= 1; version--) {
+        for (int version = 39; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -344,12 +410,12 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39) report = readInputCoordinates(log, logVersion) + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
     private static String readInputCoordinates(File log, int version) {
-        File file = new File(log.getParentFile(), version == 38 ? "prefix/drive_c/charoite-input.coords" : "display-host/lib/wine/x64-window.exe.coords");
+        File file = new File(log.getParentFile(), version >= 38 ? "prefix/drive_c/charoite-input.coords" : "display-host/lib/wine/x64-window.exe.coords");
         try {
             if (!file.isFile() || file.length() != 80 ||
                     !file.getCanonicalFile().equals(file.getAbsoluteFile())) return "No optional coordinate record.\n";
@@ -579,6 +645,15 @@ public final class WineActivity extends Activity {
                         case 15: return report + "\nNeither Windows client nor screen pixel matched.";
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
+                        case 53: return report + "\nWindows verified 42 via keyboard and button. Both pixels turned teal. Check Android input response separately.";
+                        case 54: return report + "\nWindows could not create the text box or Verify button.";
+                        case 55: return report + "\nWindows text box received no digit key press.";
+                        case 56: return report + "\nWindows text box received no digit key release.";
+                        case 57: return report + "\nWindows text box did not contain 42.";
+                        case 58: return report + "\nWindows Verify button received no in-bounds press.";
+                        case 59: return report + "\nWindows Verify button received no matching release.";
+                        case 60: return report + "\nWindows received the pointer events but no button command.";
+                        case 61: return report + "\nWindows did not verify the text and click together.";
                         case 43: return report + "\nWindows received a click and both pixels changed to teal. Check Android input response separately.";
                         case 46: return report + "\nWindows could not acquire mouse capture and received no complete click.";
                         case 47: return report + "\nWindows lost mouse capture before a complete click.";

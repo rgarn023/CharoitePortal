@@ -1428,7 +1428,7 @@ jobs:
           # Preserve the pinned v33 baseline. Compile the interactive variant separately.
           tools="$RUNNER_TEMP/charoite-legacy-pe-readobj/bin"
           input="$assets/x64-input.exe"
-          "$tools/x86_64-w64-mingw32-clang" -DCHAROITE_INPUT -Os -nostdlib -fno-stack-protector \
+          "$tools/x86_64-w64-mingw32-clang" -DCHAROITE_INPUT -DCHAROITE_FORM -Os -nostdlib -fno-stack-protector \
             -Wl,--entry,fixture_entry,--subsystem,windows,--no-insert-timestamp \
             next-generation/charoite-wine/fixtures/x64-window.c -luser32 -lgdi32 -lkernel32 -o "$input"
           "$tools/llvm-readobj" --file-headers "$input" | grep -F 'IMAGE_FILE_MACHINE_AMD64'
@@ -2547,7 +2547,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 v38 interactive repaint test. Tap or left-click the purple window once and watch for teal." \
+              --notes "Wine29 v39 experimental Windows controls test. Type 42 using the numeric or physical keyboard, then tap Verify in the purple Windows window. Look for 42 verified and teal." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

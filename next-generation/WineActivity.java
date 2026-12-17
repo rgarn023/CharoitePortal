@@ -91,7 +91,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v36, recorded build ");
+            history.append("Window test v37, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -274,7 +274,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 36; version >= 1; version--) {
+        for (int version = 37; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -324,7 +324,31 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
+        if (logVersion == 37) report = readInputCoordinates(log) + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
+    }
+
+    private static String readInputCoordinates(File log) {
+        File file = new File(log.getParentFile(), "display-host/lib/wine/x64-window.exe.coords");
+        try {
+            if (!file.isFile() || file.length() != 80 ||
+                    !file.getCanonicalFile().equals(file.getAbsoluteFile())) return "No v37 coordinate record.\n";
+            byte[] data = new byte[80];
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(file))) {
+                in.readFully(data);
+            }
+            java.nio.IntBuffer v = java.nio.ByteBuffer.wrap(data)
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+            if (v.get(0) != 0x37335643) return "Invalid coordinate record.\n";
+            return String.format(java.util.Locale.ROOT,
+                    "Win32 clip before (%d,%d)-(%d,%d), after (%d,%d)-(%d,%d), flags %d\n"
+                    + "Client bounds (%d,%d)-(%d,%d), origin (%d,%d), down (%d,%d), up (%d,%d)\n",
+                    v.get(1), v.get(2), v.get(3), v.get(4), v.get(5), v.get(6), v.get(7), v.get(8),
+                    v.get(19), v.get(9), v.get(10), v.get(11), v.get(12), v.get(17), v.get(18),
+                    v.get(13), v.get(14), v.get(15), v.get(16));
+        } catch (IOException | SecurityException e) {
+            return "Cannot read v37 coordinate record.\n";
+        }
     }
 
     public static void showWindowLog(Activity portal) {

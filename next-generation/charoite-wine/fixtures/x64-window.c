@@ -5,6 +5,29 @@ static const COLORREF paint_color = RGB(124, 64, 192);
 
 #ifdef CHAROITE_INPUT
 static BOOL pressed, clicked, saw_down, saw_up, inside_down, inside_up, lost_capture;
+/* Fixed-size, test-only evidence next to the private one-shot executable.
+ * No user paths, key data or screenshots are recorded. */
+static struct {
+    DWORD tag;
+    RECT before, after, client;
+    POINT down, up, origin;
+    DWORD flags;
+} coords;
+
+static void save_coords(void)
+{
+    WCHAR path[1024];
+    DWORD len = GetModuleFileNameW(NULL, path, 1016), written;
+    if (!len || len >= 1016) return;
+    lstrcatW(path, L".coords");
+    HANDLE out = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW,
+                             FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out == INVALID_HANDLE_VALUE) return;
+    coords.tag = 0x37335643;
+    WriteFile(out, &coords, sizeof(coords), &written, NULL);
+    CloseHandle(out);
+}
+
 static const COLORREF response_color = RGB(16, 192, 160);
 #endif
 
@@ -18,7 +41,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
     if (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP) {
         RECT bounds;
         POINT p = {(short)LOWORD(lparam), (short)HIWORD(lparam)};
-        BOOL inside = GetClientRect(window, &bounds) && PtInRect(&bounds, p);
+        BOOL have_bounds = GetClientRect(window, &bounds);
+        BOOL inside = have_bounds && PtInRect(&bounds, p);
+        if (have_bounds) coords.client = bounds;
+        if (message == WM_LBUTTONDOWN) coords.down = p;
+        else coords.up = p;
         if (message == WM_LBUTTONDOWN) {
             saw_down = TRUE;
             inside_down |= inside;
@@ -78,7 +105,8 @@ void fixture_entry(void)
 {
 #ifdef CHAROITE_INPUT
     /* Match Android physical pixels throughout the input and paint checks. */
-    SetProcessDPIAware();
+    if (!SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+        SetProcessDPIAware();
 #endif
     HINSTANCE instance = GetModuleHandleW(NULL);
     WNDCLASSW window_class = {0};
@@ -162,6 +190,12 @@ void fixture_entry(void)
      * Capture only during the bounded interactive phase. */
     SetForegroundWindow(window);
     SetFocus(window);
+    /* The Android display is published asynchronously, after desktop startup.
+     * Refresh this isolated desktop's cursor bounds after the first real frame. */
+    if (GetClipCursor(&coords.before)) coords.flags |= 1;
+    if (ClipCursor(NULL)) coords.flags |= 2;
+    if (GetClipCursor(&coords.after)) coords.flags |= 4;
+    if (ClientToScreen(window, &coords.origin)) coords.flags |= 8;
     SetCapture(window);
     BOOL captured = GetCapture() == window;
     for (unsigned tick = 0; tick < 500; ++tick) {
@@ -182,6 +216,7 @@ void fixture_entry(void)
             if (desktop) ReleaseDC(NULL, desktop);
             if (result == response_color && visible == response_color && IsWindowVisible(window)) {
                 if (GetCapture() == window) ReleaseCapture();
+                save_coords();
                 Sleep(1200);
                 DestroyWindow(window);
                 ExitProcess(43);
@@ -189,6 +224,7 @@ void fixture_entry(void)
         }
         Sleep(40);
     }
+    save_coords();
     BOOL lost = lost_capture || GetCapture() != window;
     if (GetCapture() == window) ReleaseCapture();
     DestroyWindow(window);

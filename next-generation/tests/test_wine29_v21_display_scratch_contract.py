@@ -1,4 +1,4 @@
-"""Isolated v36 x64 graphics one-shot: consumed v1-v35 remain immutable."""
+"""Isolated v37 x64 graphics one-shot: consumed v1-v36 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v36"', selection)
-        for version in range(1, 36):
+        self.assertIn('"charoite-next-wine29-x64-window-v37"', selection)
+        for version in range(1, 37):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 36; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 37; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -35,7 +35,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("x64-window.sha256", WORKFLOW)
 
 
-    def test_v36_interactive_variant_only(self):
+    def test_v37_interactive_variant_only(self):
         self.assertIn("-DCHAROITE_INPUT", WORKFLOW)
         self.assertIn('root + "x64-input.sha256"', PROBE)
         self.assertIn('String executable = "x64-input.exe"', PROBE)
@@ -77,6 +77,16 @@ class V29DisplayScratch(unittest.TestCase):
         for code in range(46, 53):
             self.assertIn(f"ExitProcess({code})", FIXTURE)
             self.assertIn(f"case {code}:", HOST)
+
+
+    def test_refresh_after_graphics_and_preserve_client_hit_test(self):
+        self.assertLess(FIXTURE.index("ExitProcess(code)"), FIXTURE.index("ClipCursor(NULL)"))
+        self.assertLess(FIXTURE.index("ClipCursor(NULL)"), FIXTURE.index("SetCapture(window)"))
+        self.assertIn("have_bounds && PtInRect(&bounds, p)", FIXTURE)
+        self.assertIn("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2", FIXTURE)
+        self.assertIn("file.length() != 80", HOST)
+        self.assertIn("file.getCanonicalFile().equals(file.getAbsoluteFile())", HOST)
+        self.assertIn("if (logVersion == 37)", HOST)
 
 
 if __name__ == "__main__":

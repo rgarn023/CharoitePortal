@@ -1,3 +1,11 @@
+## 2026-12-17 — Meteorite Alpha 1261 Windows form awaiting device test
+
+Experimental com.charoitx v39, commit 249f7243ce72dfdc9f25c681243625233fa0248a, Android workflow 50177610608 built, signed and published charoite-next-vc1261. The 31 local source checks passed. Overall readiness estimate remains 42% pending device evidence.
+
+Run Wine29 x64 window test once. Use only the test digits 42 in the Android field below the purple window. Use the numeric keyboard or a physical keyboard. Tap Verify in Windows within 30 seconds. Look for 42 verified on teal and copy the report. Android adapts two-digit edits and backspace to Wine key pairs. This tests text entry, not raw hardware key timing or general keyboard support. Capture still assists pointer routing to the button. Native traces may contain key codes.
+
+Require Windows status 53 (EDIT received digit input, exact text, paired in-bounds button events, BN_CLICKED and two teal readbacks) plus Android purple and teal verification in the same run. Check visible text separately. Codes 54–61 narrow controls, key delivery, text and click failures. Coordinates now refer to the button. Preserve v38 as known good, use fresh test directories, leave stable Portal, games, saves, existing prefixes and rootfs untouched. Never uninstall or clear data.
+
 ## 2026-12-17 — Meteorite Alpha 1260 passed the single-window click and repaint test
 
 Galaxy API 37, com.charoitx, v38 recorded build 1260. Android verified purple, forwarded press and release, and verified teal on the same window. Exit 43 confirms the Windows click and both teal pixel checks. The tester also saw teal. The cursor clip changed from empty to 1440×2581, flags 15. Desktop (260,154) minus origin (80,80) equals client (180,74) for both events, inside 360×220. No repeat of v38 needed.

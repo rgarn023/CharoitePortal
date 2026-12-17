@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha 1264 v41 awaiting native button routing evidence
+
+Experimental com.charoitx commit 8c2847ba8efe75189168beb31c2384b9e537afda, signed Android release from run 50186812328. Run the Wine29 x64 window test once. Type 42 in the Android field below the purple window, tap left button 1, look for TAP 2, then tap right button 2. Expect 42 VERIFIED on teal within 30 seconds. Copy the report even on failure. Check both recorded and installed builds.
+
+Require status 62 plus Android purple, two releases and teal. Each standard Windows owner-drawn BUTTON must receive a separate in-bounds pair and BN_CLICKED with the matching control ID and handle. The test checks GetCapture before dispatching each press. Normal capture by BUTTON during a click is allowed. Expected routing trace LPB1RPB2. The numeric subclass remains the v40 workaround. This tests siblings on one window, not multiple top-level windows. Estimated readiness remains 43% pending device results. Preserve stable Portal, existing games, saves, prefixes, rootfs and old test folders. Never clear storage or uninstall.
+
 ## 2026-12-17 — Meteorite Alpha 1262 v40 passed on API 37. Build 1263 verifies report copying
 
 Recorded build 1262, status 53, FDTCEUDTCEUB. Both digits reached the numeric EDIT subclass and Windows received the button command. Button down/up (159,67) inside 560×130. Both Win32 samples turned teal and Android independently confirmed purple then teal after release. This verifies the custom numeric path with assisted capture. Standard EDIT text, fonts, uncaptured routing and Vulkan remain unverified. Readiness estimate 43% by engineering judgment, previously 42%.

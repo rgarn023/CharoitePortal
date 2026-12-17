@@ -91,7 +91,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v35, recorded build ");
+            history.append("Window test v36, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -274,7 +274,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 35; version >= 1; version--) {
+        for (int version = 36; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -536,6 +536,13 @@ public final class WineActivity extends Activity {
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
                         case 43: return report + "\nWindows received a click and both pixels changed to teal. Check Android input response separately.";
+                        case 46: return report + "\nWindows could not acquire mouse capture and received no complete click.";
+                        case 47: return report + "\nWindows lost mouse capture before a complete click.";
+                        case 48: return report + "\nWindows received only out-of-bounds presses.";
+                        case 49: return report + "\nWindows received only out-of-bounds releases.";
+                        case 50: return report + "\nWindows received a press but no release.";
+                        case 51: return report + "\nWindows received a release but no press.";
+                        case 52: return report + "\nWindows received unpaired button messages.";
                         case 44: return report + "\nGraphics passed. No complete Windows click within 20 seconds.";
                         case 45: return report + "\nWindows received a click but the teal pixel checks failed.";
                         case 42: return report + "\nWindows dual-pixel fixture passed; Android visible frame still separate.";

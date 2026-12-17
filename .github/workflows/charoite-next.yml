@@ -2546,7 +2546,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 v35 input test. Tap or left-click the purple window once and watch for teal." \
+              --notes "Wine29 v36 mouse capture test. Tap or left-click the purple window once and watch for teal." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

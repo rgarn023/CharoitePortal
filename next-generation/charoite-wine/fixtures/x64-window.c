@@ -4,19 +4,28 @@
 static const COLORREF paint_color = RGB(124, 64, 192);
 
 #ifdef CHAROITE_INPUT
-static BOOL pressed, clicked;
+static BOOL pressed, clicked, saw_down, saw_up, inside_down, inside_up, lost_capture;
 static const COLORREF response_color = RGB(16, 192, 160);
 #endif
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 #ifdef CHAROITE_INPUT
+    if (message == WM_CAPTURECHANGED || message == WM_CANCELMODE) {
+        pressed = FALSE;
+        lost_capture = TRUE;
+    }
     if (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP) {
         RECT bounds;
         POINT p = {(short)LOWORD(lparam), (short)HIWORD(lparam)};
         BOOL inside = GetClientRect(window, &bounds) && PtInRect(&bounds, p);
-        if (message == WM_LBUTTONDOWN) pressed = inside;
-        else {
+        if (message == WM_LBUTTONDOWN) {
+            saw_down = TRUE;
+            inside_down |= inside;
+            pressed = inside;
+        } else {
+            saw_up = TRUE;
+            inside_up |= inside;
             if (pressed && inside) clicked = TRUE;
             pressed = FALSE;
         }
@@ -67,6 +76,10 @@ static void repaint_client_dc(HWND window)
 
 void fixture_entry(void)
 {
+#ifdef CHAROITE_INPUT
+    /* Match Android physical pixels throughout the input and paint checks. */
+    SetProcessDPIAware();
+#endif
     HINSTANCE instance = GetModuleHandleW(NULL);
     WNDCLASSW window_class = {0};
     window_class.lpfnWndProc = window_proc;
@@ -145,6 +158,12 @@ void fixture_entry(void)
     }
 
 #ifdef CHAROITE_INPUT
+    /* The Android host already limits forwarding to this one visible surface.
+     * Capture only during the bounded interactive phase. */
+    SetForegroundWindow(window);
+    SetFocus(window);
+    SetCapture(window);
+    BOOL captured = GetCapture() == window;
     for (unsigned tick = 0; tick < 500; ++tick) {
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -162,6 +181,7 @@ void fixture_entry(void)
             COLORREF visible = desktop ? GetPixel(desktop, sample.x, sample.y) : CLR_INVALID;
             if (desktop) ReleaseDC(NULL, desktop);
             if (result == response_color && visible == response_color && IsWindowVisible(window)) {
+                if (GetCapture() == window) ReleaseCapture();
                 Sleep(1200);
                 DestroyWindow(window);
                 ExitProcess(43);
@@ -169,7 +189,18 @@ void fixture_entry(void)
         }
         Sleep(40);
     }
+    BOOL lost = lost_capture || GetCapture() != window;
+    if (GetCapture() == window) ReleaseCapture();
     DestroyWindow(window);
+    if (!clicked) {
+        if (saw_down && !inside_down) ExitProcess(48);
+        if (saw_up && !inside_up) ExitProcess(49);
+        if (saw_down && !saw_up) ExitProcess(50);
+        if (saw_up && !saw_down) ExitProcess(51);
+        if (!captured) ExitProcess(46);
+        if (lost) ExitProcess(47);
+        if (saw_down || saw_up) ExitProcess(52);
+    }
     ExitProcess(clicked ? 45 : 44);
 #else
     Sleep(1500);

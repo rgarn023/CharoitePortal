@@ -1,3 +1,9 @@
+## Meteorite Alpha 1255 — Wine29 v34 interactive test awaiting Galaxy verification
+
+[Signed com.charoitx update](https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1255/Charoite-Next-Android.apk) from 259fcee60e3e74eab9b25420fb1cc81b40846348 passed [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/49986501517). The desktop CI run covers the baseline only. Overall readiness estimate remains 41%.
+
+Run Wine29 x64 window test once. Tap or left-click the purple rectangle once within 20 seconds. Expect teal. Copy the report after returning. Require recorded build 1255 v34, purple Android proof, Windows status 43 and Android input response VERIFIED. Status 44 means no complete Windows click. Status 45 means Windows registered a click but teal readback failed. Status 42 is only the earlier graphics baseline. Preserve existing directories, stable Portal, games, saves, prefixes and rootfs. Never clear storage or uninstall. Keyboard and multi-window interaction remain unverified.
+
 ## Meteorite Alpha 1254 — Galaxy v33 single-window GDI test passed
 
 Device report for com.charoitx, Android API 37, installed and recorded build 1254. Android verified the purple frame from the 360×220 x64 test window on a 1440×2581 desktop. Screen point (96,96) initially failed visibility, then reached client-read valid=1 after the native GDI surface attached. Exit 42 confirms matching Windows client and screen samples plus visible HWND. The Android frame checkpoint supplies independent presentation evidence. The screen implementation samples the visible window surface, so this does not establish general desktop composition or accelerated rendering. No repeat v33 run needed.

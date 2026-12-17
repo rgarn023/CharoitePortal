@@ -6,6 +6,7 @@ on:
       # The job below still requires [next-apk] on main or explicit dispatch.
       - 'next-generation/**'
       - '!next-generation/charoite-wine/**'
+      - 'next-generation/charoite-wine/fixtures/x64-window.c'
       - '!next-generation/tests/**'
       - '.github/workflows/charoite-next.yml'
   workflow_dispatch:

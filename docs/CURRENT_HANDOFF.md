@@ -1,3 +1,11 @@
+## 2026-12-17 — Meteorite Alpha 1262 numeric edit isolation awaiting API 37 device evidence
+
+1261 v39 created parent, EDIT and BUTTON. Wine Android logged down/up for 4 followed by an unhandled page fault reading 0x70 at 0x6ffed6f6e8. No proof of WM_CHAR or button delivery. The unversioned V35 setup SecurityException alongside the v39 log may reflect reentry. There is no evidence of a missing Android permission or a confirmed faulting function.
+
+Experimental com.charoitx v40 commit e4b28c79fd90175410cc214a1136345dfd0b5979, Android workflow 50180681327. Fresh private directory, repeat launch guard and matched log reporting. Parent GDI draws WS_CHILD controls. The numeric EDIT subclass accepts real WM_CHAR with digits/backspace and paints its own GDI glyphs. The owner-drawn Windows button still needs a physical in-bounds press/release and BN_CLICKED. A pass covers this custom input path only. Standard EDIT handling, font shaping, raw physical key timing and uncaptured routing remain open.
+
+Type only 42 in the Android field, check the Windows field, tap VERIFY. Require matching key pairs, Windows 53, visible 42 VERIFIED and Android purple then teal. A bounded stage trace records focus, key translation, character handling and button command without storing text. Native logs may show test keys. On failure copy the first report. Never uninstall, clear data or change stable Portal, games, saves, prior prefixes or rootfs. Estimated readiness remains 42% pending evidence.
+
 ## 2026-12-17 — Meteorite Alpha 1261 Windows form awaiting device test
 
 Experimental com.charoitx v39, commit 249f7243ce72dfdc9f25c681243625233fa0248a, Android workflow 50177610608 built, signed and published charoite-next-vc1261. The 31 local source checks passed. Overall readiness estimate remains 42% pending device evidence.

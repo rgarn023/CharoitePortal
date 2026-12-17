@@ -1,3 +1,11 @@
+## Meteorite Alpha 1254 released — v33 Galaxy test pending
+
+Galaxy API 37 build 1252 v32 verified Android presentation and client pixel but exited 16. Screen trace stage=hit point=96,96 valid=0. This group of checks did not distinguish empty/desktop hits from foreign or nonopaque windows.
+
+[Native v33](https://github.com/rgarn023/CharoitePortal/actions/runs/49947607184) uses Z-ordered bounds on empty/desktop hits only. [Build 1254](https://github.com/rgarn023/CharoitePortal/actions/runs/49948950558) published from cc0968f1e4ee77854b117814aa96c9eb13812401. Build 1253 was canceled. The partial first log line cleanup on main is absent from 1254.
+
+Run the experimental com.charoitx x64 window test once, copy v33 report and check Android presentation plus exit 42. If still 16 inspect screen v33 stage. Overall estimate 40% pending device proof. Preserve existing test directories, stable Portal, games, saves, prefixes and rootfs. Never uninstall or clear storage.
+
 ## 2026-12-16 ET — Meteorite Alpha 1252 published, v32 Galaxy test pending
 
 Galaxy API 37 build 1251 v31 returned 16. Android purple presentation and client pixel passed. Screen pixel failed. Preserve that run. The repeated successful posts did not identify which screen lookup failed.

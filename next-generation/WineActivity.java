@@ -91,7 +91,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v34, recorded build ");
+            history.append("Window test v35, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -268,9 +268,14 @@ public final class WineActivity extends Activity {
 
     // Bounded, read-only native evidence. Never read an entire historical Wine log.
     private static String readWindowLog(Activity portal) {
+        return readWindowLog(portal, 0);
+    }
+
+    private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 34; version >= 1; version--) {
+        for (int version = 35; version >= 1; version--) {
+            if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
             if (log.exists()) {
@@ -370,6 +375,12 @@ public final class WineActivity extends Activity {
         }
     }
 
+    private static int recordedWindowVersion(String displayResult) {
+        java.util.regex.Matcher stamp = java.util.regex.Pattern.compile(
+                "(?m)^Window test v([1-9][0-9]{0,3}), recorded build [0-9]+$").matcher(displayResult);
+        return stamp.find() ? Integer.parseInt(stamp.group(1)) : 0;
+    }
+
     private static String completeWindowReport(Activity portal, String displayResult) {
         StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\n");
         report.append("Wine29 x64 window test — copyable report\n");
@@ -383,14 +394,14 @@ public final class WineActivity extends Activity {
         }
         report.append("Android API: ").append(Build.VERSION.SDK_INT).append("\n\n");
         report.append("Display result and Android frame checkpoints:\n");
-        if (!displayResult.contains("Window test v33, recorded build ") &&
-                !displayResult.contains("Window test v32, recorded build ") &&
-                !displayResult.contains("Window test v31, recorded build ")) {
+        int recordedVersion = recordedWindowVersion(displayResult);
+        if (recordedVersion == 0) {
             report.append("Test build unknown. The latest available log may belong to another run.\n");
         }
         report.append(displayResult).append("\n\n");
         report.append("Bounded native Wine29 window log (last 16 KiB, paths redacted):\n");
-        report.append(readWindowLog(portal));
+        if (recordedVersion == 0) report.append(readWindowLog(portal));
+        else report.append(readWindowLog(portal, recordedVersion));
         return report.toString();
     }
 

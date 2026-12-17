@@ -1,4 +1,4 @@
-"""Isolated v34 x64 graphics one-shot: consumed v1-v33 remain immutable."""
+"""Isolated v35 x64 graphics one-shot: consumed v1-v34 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v34"', selection)
-        for version in range(1, 34):
+        self.assertIn('"charoite-next-wine29-x64-window-v35"', selection)
+        for version in range(1, 35):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 34; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 35; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -35,7 +35,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("x64-window.sha256", WORKFLOW)
 
 
-    def test_v34_interactive_variant_only(self):
+    def test_v35_interactive_variant_only(self):
         self.assertIn("-DCHAROITE_INPUT", WORKFLOW)
         self.assertIn('root + "x64-input.sha256"', PROBE)
         self.assertIn('String executable = "x64-input.exe"', PROBE)
@@ -57,6 +57,14 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("ExitProcess(43)", FIXTURE)
         for api in ("PostMessage", "SendInput", "mouse_event"):
             self.assertNotIn(api, FIXTURE)
+
+
+    def test_empty_cursor_guard_and_report_version(self):
+        self.assertIn("Wine29 v35 system pointer retained without bitmap", WORKFLOW)
+        self.assertIn("recordedWindowVersion(displayResult)", HOST)
+        self.assertIn("readWindowLog(portal, recordedVersion)", HOST)
+        self.assertIn("version != requestedVersion", HOST)
+        self.assertNotIn('displayResult.contains("Window test v', HOST)
 
 
 if __name__ == "__main__":

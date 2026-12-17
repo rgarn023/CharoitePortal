@@ -36,8 +36,35 @@ COLORREF android_get_screen_pixel( DC *dc, INT x, INT y )
     if (!PtInRect( &bounds, point )) goto done;
     stage = "hit";
     hwnd = window_from_point( dc->dce->hwnd, point, &hit, FALSE );
-    if (!hwnd || hwnd == dc->dce->hwnd || !is_current_process_window( hwnd ) ||
-        get_window_long( hwnd, GWL_EXSTYLE ) & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) goto done;
+    /* all_windows_from_point first tests the desktop itself. Android's
+     * separate surfaces can extend beyond that desktop input region.
+     * Only recover a missing/desktop hit. Never skip a covering window. */
+    if (!hwnd || hwnd == dc->dce->hwnd)
+    {
+        HWND *windows, *pos;
+        stage = hwnd ? "desktop-only" : "empty-hit";
+        if (!(windows = list_window_children( 0 ))) goto done;
+        hwnd = 0;
+        for (pos = windows; *pos; ++pos)
+        {
+            LONG style = get_window_long( *pos, GWL_STYLE );
+            if (!(style & WS_VISIBLE) || (style & WS_MINIMIZE)) continue;
+            if (!get_window_rects( *pos, COORDS_SCREEN, &rects, dpi ))
+            {
+                stage = "unknown-cover";
+                break;
+            }
+            if (!PtInRect( &rects.visible, point )) continue;
+            hwnd = *pos;
+            break;
+        }
+        free( windows );
+        if (!hwnd || hwnd == dc->dce->hwnd) goto done;
+    }
+    stage = "foreign";
+    if (!is_current_process_window( hwnd )) goto done;
+    stage = "nonopaque";
+    if (get_window_long( hwnd, GWL_EXSTYLE ) & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) goto done;
     stage = "geometry";
     if (!get_window_rects( hwnd, COORDS_SCREEN, &rects, dpi ) ||
         !PtInRect( &rects.window, point )) goto done;
@@ -56,7 +83,7 @@ COLORREF android_get_screen_pixel( DC *dc, INT x, INT y )
     }
     NtUserReleaseDC( hwnd, window_dc );
 done:
-    TRACE_(android)( "Wine29 screen v32 stage=%s point=%d,%d valid=%d\n",
+    TRACE_(android)( "Wine29 screen v33 stage=%s point=%d,%d valid=%d\n",
                      stage, (int)point.x, (int)point.y, pixel != CLR_INVALID );
     return pixel;
 }

@@ -1,3 +1,11 @@
+## 2026-12-17 — Meteorite Alpha 1260 passed the single-window click and repaint test
+
+Galaxy API 37, com.charoitx, v38 recorded build 1260. Android verified purple, forwarded press and release, and verified teal on the same window. Exit 43 confirms the Windows click and both teal pixel checks. The tester also saw teal. The cursor clip changed from empty to 1440×2581, flags 15. Desktop (260,154) minus origin (80,80) equals client (180,74) for both events, inside 360×220. No repeat of v38 needed.
+
+Estimated overall readiness 42% by engineering judgment, up from 41% for end-to-end captured pointer input. This covers a single GDI window. Keyboard input, uncaptured routing across windows, Vulkan and game compatibility remain unverified.
+
+Next test should preserve v38 as the baseline and exercise a real key press and release through wine_keyboard_event with a distinct Windows repaint verified on Android. Use fresh experimental storage. Preserve stable Portal, games, saves, earlier test directories, existing prefixes and rootfs. Never uninstall or clear storage.
+
 ## Meteorite Alpha 1260 — Windows click passed, Android teal verification pending
 
 Galaxy 1259/v37 returned 43. Android verified purple and forwarded down and up. Windows received a complete click and both client and screen pixels matched teal. No Android teal checkpoint or coordinate record was present. No need to rerun v37. Estimated readiness remains 41% pending end-to-end display confirmation.

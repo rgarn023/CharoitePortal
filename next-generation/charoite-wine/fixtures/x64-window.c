@@ -5,7 +5,7 @@ static const COLORREF paint_color = RGB(124, 64, 192);
 
 #ifdef CHAROITE_INPUT
 static BOOL pressed, clicked, saw_down, saw_up, inside_down, inside_up, lost_capture;
-/* Fixed-size, test-only evidence next to the private one-shot executable.
+/* Fixed-size, test-only evidence in the fresh one-shot C drive.
  * No user paths, key data or screenshots are recorded. */
 static struct {
     DWORD tag;
@@ -16,11 +16,8 @@ static struct {
 
 static void save_coords(void)
 {
-    WCHAR path[1024];
-    DWORD len = GetModuleFileNameW(NULL, path, 1016), written;
-    if (!len || len >= 1016) return;
-    lstrcatW(path, L".coords");
-    HANDLE out = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW,
+    DWORD written;
+    HANDLE out = CreateFileW(L"C:\\charoite-input.coords", GENERIC_WRITE, 0, NULL, CREATE_NEW,
                              FILE_ATTRIBUTE_NORMAL, NULL);
     if (out == INVALID_HANDLE_VALUE) return;
     coords.tag = 0x37335643;
@@ -221,7 +218,24 @@ void fixture_entry(void)
             if (result == response_color && visible == response_color && IsWindowVisible(window)) {
                 if (GetCapture() == window) ReleaseCapture();
                 save_coords();
-                Sleep(1200);
+                /* Wine flushes dirty window surfaces while servicing messages.
+                 * Keep the HWND live through multiple presentation cycles. */
+                DWORD started = GetTickCount();
+                DWORD next_paint = 0;
+                while (GetTickCount() - started < 2200 && IsWindowVisible(window)) {
+                    DWORD elapsed = GetTickCount() - started;
+                    if (elapsed >= next_paint) {
+                        InvalidateRect(window, NULL, FALSE);
+                        UpdateWindow(window);
+                        GdiFlush();
+                        next_paint = elapsed + 160;
+                    }
+                    for (unsigned n = 0; n < 32 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++n) {
+                        TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    MsgWaitForMultipleObjectsEx(0, NULL, 20, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                }
                 DestroyWindow(window);
                 ExitProcess(43);
             }

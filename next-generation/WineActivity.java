@@ -50,6 +50,7 @@ public final class WineActivity extends Activity {
     // Only a posted Android frame (not a Win32 screen-DC readback) can prove presentation.
     private boolean presentedPurpleWindow;
     private boolean presentedTeal;
+    private boolean reportedResponseSample;
     private int inputWindow;
     private boolean inputHeld;
     private boolean inputReleased;
@@ -91,7 +92,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v37, recorded build ");
+            history.append("Window test v38, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -139,7 +140,14 @@ public final class WineActivity extends Activity {
                     up ? x : 0, up ? y : 0, 0, 0);
             if (!inputReleased) recordWindowStage(!up ? "Pointer gesture cancelled." :
                     sent ? "Pointer up forwarded to Wine." : "Wine rejected pointer up.");
+            boolean firstRelease = !inputReleased && sent && up;
             inputReleased |= sent && up;
+            if (firstRelease) {
+                // A single early callback can still show the old buffer.
+                for (int delay : new int[]{320, 680, 1080, 1520, 1960}) {
+                    view.postDelayed(() -> samplePostedFrame(view, hwnd), delay);
+                }
+            }
             return true;
         });
         view.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -177,56 +185,68 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-                // The desktop can have its own SurfaceTexture. Only sample
-                // an actual, sized child window after Android posts a frame.
-                if (hwnd == desktopHwnd || presentedTeal || (presentedPurpleWindow && (!inputReleased || hwnd != inputWindow)) || isFinishing()
-                        || isDestroyed() || !view.isAvailable()
-                        || view.getWidth() < 16 || view.getHeight() < 16) return;
-                // Frame callbacks may arrive rapidly; avoid repeated blocking GPU
-                // readbacks on the Android UI thread while a window is animating.
-                long now = android.os.SystemClock.uptimeMillis();
-                if (now - lastFrameReadbackAt < 250) return;
-                lastFrameReadbackAt = now;
-                Bitmap frame = null;
-                try {
-                    // Small, bounded GPU readback. No screenshot or game data is stored.
-                    frame = view.getBitmap(64, 64);
-                    if (frame == null) return;
-                    int pixel = frame.getPixel(8, 8) & 0x00ffffff;
-                    if (inputReleased && hwnd == inputWindow &&
-                            Math.abs(((pixel >> 16) & 255) - 16) <= 8 &&
-                            Math.abs(((pixel >> 8) & 255) - 192) <= 8 &&
-                            Math.abs((pixel & 255) - 160) <= 8) {
-                        presentedTeal = true;
-                        recordWindowStage("Android input response VERIFIED: teal frame after release.");
-                        return;
-                    }
-                    if (presentedPurpleWindow) return;
-                    if (Math.abs(((pixel >> 16) & 255) - 124) <= 8
-                            && Math.abs(((pixel >> 8) & 255) - 64) <= 8
-                            && Math.abs((pixel & 255) - 192) <= 8) {
-                        inputWindow = hwnd;
-                        presentedPurpleWindow = true;
-                        android.widget.Toast.makeText(WineActivity.this,
-                                "Tap or left-click the purple window once", android.widget.Toast.LENGTH_LONG).show();
-                        recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
-                                + "window posted a purple RGB frame. "
-                                + "Win32 screen-DC readback is a separate gate.");
-                    } else if (!sampledWindowFrame) {
-                        sampledWindowFrame = true;
-                        recordWindowStage(String.format(java.util.Locale.ROOT,
-                                "Android posted a Wine29 window frame, sampled RGB #%06X "
-                                + "(expected #7C40C0).", pixel));
-                    }
-                } catch (RuntimeException failure) {
-                    android.util.Log.w("Wine29Display", "Could not sample window frame", failure);
-                } finally {
-                    if (frame != null) frame.recycle();
-                }
+                samplePostedFrame(view, hwnd);
             }
         });
         windows.put(hwnd, view);
         desktop.addView(view, new FrameLayout.LayoutParams(width, height));
+    }
+
+    private void samplePostedFrame(TextureView view, int hwnd) {
+        if (windows.get(hwnd) != view || !view.isShown()) return;
+        // The desktop can have its own SurfaceTexture. Only sample
+        // an actual, sized child window after Android posts a frame.
+        if (hwnd == desktopHwnd || presentedTeal || (presentedPurpleWindow && (!inputReleased || hwnd != inputWindow)) || isFinishing()
+                || isDestroyed() || !view.isAvailable()
+                || view.getWidth() < 16 || view.getHeight() < 16) return;
+        // Frame callbacks may arrive rapidly; avoid repeated blocking GPU
+        // readbacks on the Android UI thread while a window is animating.
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastFrameReadbackAt < 250) return;
+        lastFrameReadbackAt = now;
+        Bitmap frame = null;
+        try {
+            // Small, bounded GPU readback. No screenshot or game data is stored.
+            frame = view.getBitmap(64, 64);
+            if (frame == null) return;
+            int pixel = frame.getPixel(8, 8) & 0x00ffffff;
+            if (inputReleased && hwnd == inputWindow &&
+                    Math.abs(((pixel >> 16) & 255) - 16) <= 8 &&
+                    Math.abs(((pixel >> 8) & 255) - 192) <= 8 &&
+                    Math.abs((pixel & 255) - 160) <= 8) {
+                presentedTeal = true;
+                recordWindowStage("Android input response VERIFIED: teal frame after release.");
+                return;
+            }
+            if (presentedPurpleWindow) {
+                if (!reportedResponseSample) {
+                    reportedResponseSample = true;
+                    recordWindowStage(String.format(java.util.Locale.ROOT,
+                            "First Android sample after release RGB #%06X.", pixel));
+                }
+                return;
+            }
+            if (Math.abs(((pixel >> 16) & 255) - 124) <= 8
+                    && Math.abs(((pixel >> 8) & 255) - 64) <= 8
+                    && Math.abs((pixel & 255) - 192) <= 8) {
+                inputWindow = hwnd;
+                presentedPurpleWindow = true;
+                android.widget.Toast.makeText(WineActivity.this,
+                        "Tap or left-click the purple window once", android.widget.Toast.LENGTH_LONG).show();
+                recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
+                        + "window posted a purple RGB frame. "
+                        + "Win32 screen-DC readback is a separate gate.");
+            } else if (!sampledWindowFrame) {
+                sampledWindowFrame = true;
+                recordWindowStage(String.format(java.util.Locale.ROOT,
+                        "Android posted a Wine29 window frame, sampled RGB #%06X "
+                        + "(expected #7C40C0).", pixel));
+            }
+        } catch (RuntimeException failure) {
+            android.util.Log.w("Wine29Display", "Could not sample window frame", failure);
+        } finally {
+            if (frame != null) frame.recycle();
+        }
     }
 
     public void destroyWindow(int hwnd) {
@@ -274,7 +294,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 37; version >= 1; version--) {
+        for (int version = 38; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -324,15 +344,15 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37) report = readInputCoordinates(log) + report;
+        if (logVersion == 37 || logVersion == 38) report = readInputCoordinates(log, logVersion) + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
-    private static String readInputCoordinates(File log) {
-        File file = new File(log.getParentFile(), "display-host/lib/wine/x64-window.exe.coords");
+    private static String readInputCoordinates(File log, int version) {
+        File file = new File(log.getParentFile(), version == 38 ? "prefix/drive_c/charoite-input.coords" : "display-host/lib/wine/x64-window.exe.coords");
         try {
             if (!file.isFile() || file.length() != 80 ||
-                    !file.getCanonicalFile().equals(file.getAbsoluteFile())) return "No v37 coordinate record.\n";
+                    !file.getCanonicalFile().equals(file.getAbsoluteFile())) return "No optional coordinate record.\n";
             byte[] data = new byte[80];
             try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(file))) {
                 in.readFully(data);
@@ -347,7 +367,7 @@ public final class WineActivity extends Activity {
                     v.get(19), v.get(9), v.get(10), v.get(11), v.get(12), v.get(17), v.get(18),
                     v.get(13), v.get(14), v.get(15), v.get(16));
         } catch (IOException | SecurityException e) {
-            return "Cannot read v37 coordinate record.\n";
+            return "Cannot read optional coordinate record.\n";
         }
     }
 

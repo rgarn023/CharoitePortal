@@ -1,3 +1,9 @@
+## Meteorite Alpha 1259 — v37 Galaxy input test pending
+
+1257/v36 exited 48. WineAndroid logged press and release at (272,195), expected (192,115) client coordinates, but the Windows press was outside. Actual client coordinates and clip bounds unknown. 1258 failed compilation before publication.
+
+[1259 released](https://github.com/rgarn023/CharoitePortal/actions/runs/50162868033) with dynamic per-monitor DPI lookup, ClipCursor(NULL) after display readiness and optional 80-byte Win32 coordinate record in fresh private v37 storage. Flags 1/2/4/8 indicate pre-clip read, reset, post-clip read and client origin success. Compare client coordinates against the native button traces. Require Android purple, real click, exit 43 and Android teal. Overall estimate remains 41%. Preserve stable Portal and prior private data. Never clear storage or uninstall.
+
 ## Meteorite Alpha 1257 — v36 capture test awaiting Galaxy verification
 
 Build 1256 v35 on API 37 passed graphics and the empty cursor guard ran without the previous exception. WineAndroid recorded BUTTONDOWN and BUTTONUP inside the target. Status 44 means the Windows test received no complete click. The precise failure point remains unknown.

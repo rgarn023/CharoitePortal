@@ -31,7 +31,81 @@ static const COLORREF response_color = RGB(16, 192, 160);
 
 #ifdef CHAROITE_FORM
 static HWND field, verify;
-static HFONT font;
+/* v40 isolates text shaping from key translation in the minimal display
+ * runtime. This subclass supports just digits and backspace. It never
+ * sets the answer or manufactures key, character or button messages. */
+static WNDPROC original_edit;
+static WCHAR digits[3];
+static unsigned length, trace_count;
+static HANDLE trace_file = INVALID_HANDLE_VALUE;
+
+static void mark(char stage)
+{
+    DWORD written;
+    if (trace_file != INVALID_HANDLE_VALUE && trace_count++ < 96)
+        WriteFile(trace_file, &stage, 1, &written, NULL);
+}
+
+/* GDI glyphs for the small test vocabulary, independent of installed fonts. */
+static void label(HDC dc, RECT area, const WCHAR *text, int scale, HBRUSH ink)
+{
+    static const WCHAR alphabet[] = L"0123456789ENTRVIFYD";
+    static const BYTE rows[][7] = {
+        {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
+        {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
+        {14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
+        {14,17,17,15,1,1,14},{31,16,16,30,16,16,31},{17,25,25,21,19,19,17},
+        {31,4,4,4,4,4,4},{30,17,17,30,20,18,17},{17,17,17,17,17,10,4},
+        {14,4,4,4,4,4,14},{31,16,16,30,16,16,16},{17,17,10,4,4,4,4},
+        {30,17,17,17,17,17,30}
+    };
+    int count = lstrlenW(text);
+    int left = (area.left + area.right - (6 * count - 1) * scale) / 2;
+    int top = (area.top + area.bottom - 7 * scale) / 2;
+    for (int n = 0; n < count; n++, left += 6 * scale) {
+        int i = 0;
+        while (alphabet[i] && alphabet[i] != text[n]) ++i;
+        if (!alphabet[i]) continue;
+        for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) {
+            if (!(rows[i][y] & (16 >> x))) continue;
+            RECT cell = {left+x*scale, top+y*scale, left+(x+1)*scale, top+(y+1)*scale};
+            FillRect(dc, &cell, ink);
+        }
+    }
+}
+
+static LRESULT CALLBACK numeric_edit(HWND hwnd, UINT msg, WPARAM key, LPARAM data)
+{
+    switch (msg) {
+    case WM_KEYDOWN: case WM_KEYUP:
+        return 0; /* TranslateMessage already ran in the pump. */
+    case WM_CHAR:
+        mark('C');
+        if (key == VK_BACK && length) --length;
+        else if (key >= '0' && key <= '9' && length < 2) digits[length++] = (WCHAR)key;
+        digits[length] = 0;
+        InvalidateRect(hwnd, NULL, FALSE);
+        mark('E');
+        return 0;
+    case WM_GETTEXTLENGTH: return length;
+    case WM_GETTEXT:
+        if (!key || !data) return 0;
+        lstrcpynW((WCHAR *)data, digits, key > 3 ? 3 : (int)key);
+        return key > length ? length : key - 1;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        RECT r;
+        HDC dc = BeginPaint(hwnd, &ps);
+        GetClientRect(hwnd, &r);
+        FillRect(dc, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
+        label(dc, r, digits, 9, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return CallWindowProcW(original_edit, hwnd, msg, key, data);
+}
+static unsigned held_keys, released_keys;
 static BOOL saw_digit, saw_release, button_command, button_down, button_up;
 static BOOL correct_text(void)
 {
@@ -45,25 +119,33 @@ static void create_form(HWND parent, HINSTANCE module)
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_CENTER | ES_AUTOHSCROLL,
             40, 104, 560, 102, parent, (HMENU)101, module, NULL);
     verify = CreateWindowExW(0, L"BUTTON", L"Verify",
-            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
             40, 240, 560, 130, parent, (HMENU)102, module, NULL);
     if (!field || !verify) ExitProcess(54);
-    font = CreateFontW(-48, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                       OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, L"Arial");
-    if (font) {
-        SendMessageW(field, WM_SETFONT, (WPARAM)font, TRUE);
-        SendMessageW(verify, WM_SETFONT, (WPARAM)font, TRUE);
-    }
-    SendMessageW(field, EM_SETLIMITTEXT, 2, 0);
+    trace_file = CreateFileW(L"C:\\charoite-form.steps", GENERIC_WRITE, FILE_SHARE_READ, NULL,
+                             CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    original_edit = (WNDPROC)SetWindowLongPtrW(field, GWLP_WNDPROC, (LONG_PTR)numeric_edit);
+    if (!original_edit) ExitProcess(54);
     SetFocus(field);
+    mark(GetFocus() == field ? 'F' : 'N');
     RedrawWindow(parent, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
 }
 
 static void observe_input(const MSG *msg)
 {
     if (msg->hwnd == field && msg->wParam >= '0' && msg->wParam <= '9') {
-        if (msg->message == WM_KEYDOWN) saw_digit = TRUE;
-        if (msg->message == WM_KEYUP && saw_digit) saw_release = TRUE;
+        unsigned bit = 1u << (msg->wParam - '0');
+        if (msg->message == WM_KEYDOWN) {
+            saw_digit = TRUE;
+            held_keys |= bit;
+            released_keys &= ~bit;
+        }
+        if (msg->message == WM_KEYUP && (held_keys & bit)) {
+            released_keys |= bit;
+            held_keys &= ~bit;
+        }
+        const unsigned required = (1u << 4) | (1u << 2);
+        saw_release = (released_keys & required) == required;
     }
     if (msg->hwnd == verify && (msg->message == WM_LBUTTONDOWN || msg->message == WM_LBUTTONUP)) {
         RECT bounds = {0};
@@ -87,8 +169,16 @@ static void observe_input(const MSG *msg)
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 #ifdef CHAROITE_FORM
+    if (message == WM_DRAWITEM && wparam == 102) {
+        DRAWITEMSTRUCT *item = (DRAWITEMSTRUCT *)lparam;
+        FillRect(item->hDC, &item->rcItem, (HBRUSH)GetStockObject(
+            item->itemState & ODS_SELECTED ? GRAY_BRUSH : LTGRAY_BRUSH));
+        label(item->hDC, item->rcItem, L"VERIFY", 8, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return TRUE;
+    }
     if (message == WM_COMMAND && verify && (HWND)lparam == verify &&
             LOWORD(wparam) == 102 && HIWORD(wparam) == BN_CLICKED) {
+        mark('B');
         button_command = TRUE;
         if (saw_digit && saw_release && button_up && correct_text()) clicked = TRUE;
         else SetFocus(field);
@@ -136,11 +226,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         }
 #ifdef CHAROITE_FORM
         RECT title = {110, 0, 530, 96};
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB(255,255,255));
-        HGDIOBJ old = font ? SelectObject(dc, font) : NULL;
-        DrawTextW(dc, clicked ? L"42 verified" : L"Enter 42", -1, &title, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        if (old) SelectObject(dc, old);
+        label(dc, title, clicked ? L"42 VERIFIED" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
 #endif
         EndPaint(window, &paint);
         return 0;
@@ -295,9 +381,15 @@ void fixture_entry(void)
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
 #ifdef CHAROITE_FORM
+            BOOL digit_down = msg.hwnd == field && msg.message == WM_KEYDOWN;
+            if (digit_down) mark('D');
+            if (msg.hwnd == field && msg.message == WM_KEYUP) mark('U');
             observe_input(&msg);
 #endif
             TranslateMessage(&msg);
+#ifdef CHAROITE_FORM
+            if (digit_down) mark('T');
+#endif
             DispatchMessageW(&msg);
         }
         if (clicked) {
@@ -333,7 +425,7 @@ void fixture_entry(void)
                 }
                 DestroyWindow(window);
 #ifdef CHAROITE_FORM
-                if (font) DeleteObject(font);
+                if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
                 ExitProcess(53);
 #else
                 ExitProcess(43);
@@ -344,12 +436,12 @@ void fixture_entry(void)
     }
     save_coords();
 #ifdef CHAROITE_FORM
-    unsigned outcome = clicked ? 45 : !saw_digit ? 55 : !saw_release ? 56 :
-                       !correct_text() ? 57 : !button_down ? 58 : !button_up ? 59 :
+    unsigned outcome = clicked ? 45 : !saw_digit ? 55 : !correct_text() ? 57 :
+                       !saw_release ? 56 : !button_down ? 58 : !button_up ? 59 :
                        !button_command ? 60 : 61;
     if (GetCapture() == verify) ReleaseCapture();
     DestroyWindow(window);
-    if (font) DeleteObject(font);
+    if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
     ExitProcess(outcome);
 #else
     BOOL lost = lost_capture || GetCapture() != window;

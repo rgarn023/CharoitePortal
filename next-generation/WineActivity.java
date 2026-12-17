@@ -88,11 +88,11 @@ public final class WineActivity extends Activity {
             // Persist a bounded event history, not just the last checkpoint.
             // This survives a normal Wine ExitProcess and contains no screenshot
             // pixels, file paths, user content, or game state.
-            if (windowStageHistory.size() == 20) windowStageHistory.removeFirst();
+            if (windowStageHistory.size() == 40) windowStageHistory.removeFirst();
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v39, recorded build ");
+            history.append("Window test v40, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -336,6 +336,12 @@ public final class WineActivity extends Activity {
             layout.leftMargin = left;
             layout.topMargin = top;
             view.setLayoutParams(layout);
+            // Wine paints WS_CHILD controls into the parent's GDI surface.
+            // An empty sibling texture would obscure that paint and intercept taps.
+            if ((style & 0x40000000) != 0) {
+                view.setVisibility(TextureView.INVISIBLE);
+                return;
+            }
             view.setVisibility((style & WS_VISIBLE) != 0 ? TextureView.VISIBLE : TextureView.INVISIBLE);
             if (hwnd != desktopHwnd && !recordedDrawableWindow
                     && (style & WS_VISIBLE) != 0
@@ -360,7 +366,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 39; version >= 1; version--) {
+        for (int version = 40; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -410,8 +416,27 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40) report = readFormStages(log) + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
+    }
+
+    private static String readFormStages(File log) {
+        File file = new File(log.getParentFile(), "prefix/drive_c/charoite-form.steps");
+        try {
+            if (file.isFile() && file.length() > 0 && file.length() <= 96 &&
+                    file.getCanonicalFile().equals(file.getAbsoluteFile())) {
+                byte[] data = new byte[(int)file.length()];
+                try (DataInputStream in = new DataInputStream(new java.io.FileInputStream(file))) {
+                    in.readFully(data);
+                }
+                String steps = new String(data, StandardCharsets.US_ASCII);
+                if (steps.matches("[FNDTUCEB]{1,96}"))
+                    return "Win32 numeric subclass stages " + steps +
+                            " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B button).\n";
+            }
+        } catch (IOException | SecurityException ignored) {}
+        return "No valid Win32 form stages.\n";
     }
 
     private static String readInputCoordinates(File log, int version) {
@@ -506,11 +531,11 @@ public final class WineActivity extends Activity {
         report.append("Display result and Android frame checkpoints:\n");
         int recordedVersion = recordedWindowVersion(displayResult);
         if (recordedVersion == 0) {
-            report.append("Test build unknown. The latest available log may belong to another run.\n");
+            report.append("Test build unknown. Unmatched native logs are omitted.\n");
         }
         report.append(displayResult).append("\n\n");
         report.append("Bounded native Wine29 window log (last 16 KiB, paths redacted):\n");
-        if (recordedVersion == 0) report.append(readWindowLog(portal));
+        if (recordedVersion == 0) report.append("No matching test stamp. Use the separate window log for diagnostics.");
         else report.append(readWindowLog(portal, recordedVersion));
         return report.toString();
     }
@@ -568,6 +593,21 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v40").exists()) {
+            if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
+            else {
+                String prior = loadLastWindowReport(portal);
+                if (prior == null || recordedWindowVersion(prior) != 40) {
+                    showWindowLog(portal);
+                    return;
+                }
+                new AlertDialog.Builder(portal).setTitle("Window test v40 already ran")
+                        .setMessage(prior).setNegativeButton("Close", null)
+                        .setPositiveButton("Copy report", (dialog, which) ->
+                                copyCompleteWindowReport(portal, prior)).show();
+            }
+            return;
+        }
         try {
             record(portal, "Interrupted before the Wine29 display activity started.");
             portal.startActivity(new Intent(portal, WineActivity.class).putExtra("window", window));
@@ -645,10 +685,10 @@ public final class WineActivity extends Activity {
                         case 15: return report + "\nNeither Windows client nor screen pixel matched.";
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
-                        case 53: return report + "\nWindows verified 42 via keyboard and button. Both pixels turned teal. Check Android input response separately.";
+                        case 53: return report + "\nWindows verified 42 via the numeric edit subclass and button. Both pixels turned teal. Check Android input response separately.";
                         case 54: return report + "\nWindows could not create the text box or Verify button.";
                         case 55: return report + "\nWindows text box received no digit key press.";
-                        case 56: return report + "\nWindows text box received no digit key release.";
+                        case 56: return report + "\nWindows did not receive both matching digit releases.";
                         case 57: return report + "\nWindows text box did not contain 42.";
                         case 58: return report + "\nWindows Verify button received no in-bounds press.";
                         case 59: return report + "\nWindows Verify button received no matching release.";
@@ -738,6 +778,11 @@ public final class WineActivity extends Activity {
         layout.setPadding(inset, inset, inset, inset);
         TextView result = new TextView(this);
         boolean window = getIntent().getBooleanExtra("window", false);
+        if (window && state != null) {
+            // Android may recreate the crashed Activity. Keep the original checkpoint.
+            finish();
+            return;
+        }
         result.setText(window ? "Preparing the private Wine29 window test…" : "Checking Wine29 display libraries…");
         layout.addView(result);
         Button done = new Button(this);

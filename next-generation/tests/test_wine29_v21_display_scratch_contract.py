@@ -1,4 +1,4 @@
-"""Isolated v39 x64 graphics one-shot: consumed v1-v38 remain immutable."""
+"""Isolated v40 x64 graphics one-shot: consumed v1-v39 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v39"', selection)
-        for version in range(1, 39):
+        self.assertIn('"charoite-next-wine29-x64-window-v40"', selection)
+        for version in range(1, 40):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 39; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 40; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -49,7 +49,18 @@ class V29DisplayScratch(unittest.TestCase):
         for code in range(53, 62):
             self.assertIn(f"case {code}:", HOST)
 
-    def test_v39_interactive_variant_only(self):
+    def test_preserve_first_run_and_trace_real_character_delivery(self):
+        launch = HOST.split("private static void launch(Activity portal, boolean window)", 1)[1]
+        self.assertLess(launch.index("window-v40"), launch.index("record(portal,"))
+        self.assertIn("window && state != null", HOST)
+        self.assertIn("file.length() <= 96", HOST)
+        self.assertIn("case WM_CHAR:", FIXTURE)
+        self.assertIn("digits[length++] = (WCHAR)key", FIXTURE)
+        self.assertIn("TranslateMessage(&msg)", FIXTURE)
+        self.assertIn("mark('B')", FIXTURE)
+        self.assertIn("WS_CHILD", HOST)
+
+    def test_v40_interactive_variant_only(self):
         self.assertIn("-DCHAROITE_INPUT", WORKFLOW)
         self.assertIn('root + "x64-input.sha256"', PROBE)
         self.assertIn('String executable = "x64-input.exe"', PROBE)
@@ -101,7 +112,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2", FIXTURE)
         self.assertIn("file.length() != 80", HOST)
         self.assertIn("file.getCanonicalFile().equals(file.getAbsoluteFile())", HOST)
-        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39)", HOST)
+        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40)", HOST)
 
 
     def test_teal_presentation_needs_live_window_and_real_texture(self):

@@ -1649,6 +1649,29 @@ jobs:
           python3 analysis/wine29_bootstrap/patch_android_monitor_publish.py \
             "$build/../dlls/wineandroid.drv/init.c"
           # Allocate CPU-mappable GDI buffers for the Android texture consumer.
+          # The Meteorite host uses the Android system pointer. A cursor with
+          # no bitmap has no Java-side work (WineActivity.setCursor is empty).
+          python3 - "$build/../dlls/wineandroid.drv/device.c" <<'PYCURSOR'
+          from pathlib import Path
+          import sys
+          file = Path(sys.argv[1])
+          source = file.read_text()
+          anchor = '    if (!(object = load_java_method( &method, "setCursor", "(IIIII[I)V" )))'
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected WineAndroid cursor callback")
+          start = source.index("static NTSTATUS setCursor_ioctl(")
+          validation = source.index("if (in_size != offsetof( struct ioctl_android_set_cursor, bits[size] ))", start)
+          if validation >= source.index(anchor):
+              raise SystemExit("Cursor validation must precede host handling")
+          guard = r'''    if (!size)
+              {
+                  TRACE( "Wine29 v35 system pointer retained without bitmap\n" );
+                  return STATUS_SUCCESS;
+              }
+
+          '''
+          file.write_text(source.replace(anchor, guard + anchor))
+          PYCURSOR
           python3 analysis/wine29_bootstrap/patch_android_gdi_buffer_usage.py "$build/../dlls/wineandroid.drv/device.c"
           python3 analysis/wine29_bootstrap/patch_android_screen_pixel.py "$build/../dlls/win32u"
           # Window updates still call this hook in builds without a Vulkan loader.
@@ -1699,6 +1722,7 @@ jobs:
             grep -E 'Machine:[[:space:]]+AArch64' "$elf.txt"
             grep -E 'Type:[[:space:]]+DYN' "$elf.txt"
           done
+          grep -aFq 'Wine29 v35 system pointer retained without bitmap' wineandroid.so
           sha256sum wineandroid.drv wineandroid.so win32u.dll win32u.so > SHA256SUMS
       - name: Publish Android display driver candidate
         uses: actions/upload-artifact@v4

@@ -1,3 +1,9 @@
+## Meteorite Alpha 1260 — Windows click passed, Android teal verification pending
+
+Galaxy 1259/v37 returned 43. Android verified purple and forwarded down and up. Windows received a complete click and both client and screen pixels matched teal. No Android teal checkpoint or coordinate record was present. No need to rerun v37. Estimated readiness remains 41% pending end-to-end display confirmation.
+
+[Build 1260](https://github.com/rgarn023/CharoitePortal/actions/runs/50170969773) keeps the Windows message loop active for 2.2 seconds after the click and samples the same visible Android window after release. Optional coordinates now use the fresh v38 private C drive. Require exit 43 and Android input response VERIFIED together. If still purple, inspect post-release RGB and native surface flushes. Keep stable Portal, prior test data, games, saves, existing prefixes and rootfs unchanged. Never uninstall or clear storage.
+
 ## Meteorite Alpha 1259 — v37 Galaxy input test pending
 
 1257/v36 exited 48. WineAndroid logged press and release at (272,195), expected (192,115) client coordinates, but the Windows press was outside. Actual client coordinates and clip bounds unknown. 1258 failed compilation before publication.

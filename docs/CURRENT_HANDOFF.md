@@ -1,3 +1,9 @@
+## Meteorite Alpha 1256 — v35 click test pending
+
+Build 1255 on API 37 recorded v34, purple Android presentation and both pointer events forwarded. Wine logged BUTTONDOWN at (227,158) for the test window. Thread 00c4 logged setCursor_ioctl size 0 followed by an invalid exception frame and process exit 1. No successful release or teal response confirmed. The unknown-build warning was a stale version check.
+
+[Native build](https://github.com/rgarn023/CharoitePortal/actions/runs/50152125163) skips the empty Java cursor callback for validated requests without a bitmap. This is a candidate fix. [Published build 1256](https://github.com/rgarn023/CharoitePortal/actions/runs/50153407913) pairs the recorded test with its own native log. Run the experimental window test once and tap purple. Require v35, exit 43 and Android teal confirmation. If unsuccessful check the v35 cursor marker, BUTTONUP and exception traces. Estimate remains 41%. Preserve all previous directories and stable data. Never uninstall or clear storage.
+
 ## Meteorite Alpha 1255 — Wine29 v34 interactive test awaiting Galaxy verification
 
 [Signed com.charoitx update](https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1255/Charoite-Next-Android.apk) from 259fcee60e3e74eab9b25420fb1cc81b40846348 passed [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/49986501517). The desktop CI run covers the baseline only. Overall readiness estimate remains 41%.

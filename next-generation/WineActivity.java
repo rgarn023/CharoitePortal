@@ -518,6 +518,7 @@ public final class WineActivity extends Activity {
 
     private static String completeWindowReport(Activity portal, String displayResult) {
         StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\n");
+        report.append(reportStamp(displayResult)).append('\n');
         report.append("Wine29 x64 window test — copyable report\n");
         report.append("Package: ").append(portal.getPackageName()).append('\n');
         try {
@@ -543,23 +544,72 @@ public final class WineActivity extends Activity {
     // Clipboard writes are manual, never automatic; this copies text only, not
     // screenshots, game state, or any files. The native log reader redacts paths.
     private static void copyCompleteWindowReport(Activity portal, String displayResult) {
+        String body = completeWindowReport(portal, displayResult);
+        String stamp = reportStamp(displayResult);
+        copyReportText(portal, stamp, body);
+    }
+
+    private static String reportStamp(String result) {
+        java.util.regex.Matcher match = java.util.regex.Pattern.compile(
+                "(?m)^Window test v[1-9][0-9]{0,3}, recorded build [0-9]+$").matcher(result);
+        return match.find() ? match.group() : "Display check without a recorded build";
+    }
+
+    private static void copyReportText(Activity portal, String stamp, String body) {
+        // Read back only our own uniquely labelled write. Never log clipboard contents.
+        String label = "Wine29 complete display report" + " " + java.util.UUID.randomUUID();
+        boolean verified = false;
         try {
             android.content.ClipboardManager clipboard =
                     portal.getSystemService(android.content.ClipboardManager.class);
-            if (clipboard == null) throw new IllegalStateException("Clipboard unavailable");
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "Wine29 complete display report", completeWindowReport(portal, displayResult)));
-            android.widget.Toast.makeText(portal, "Wine29 report copied",
-                    android.widget.Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException failure) {
-            new AlertDialog.Builder(portal).setTitle("Cannot copy Wine29 report")
-                    .setMessage("Android clipboard is unavailable. The saved report and"
-                            + " native Wine log remain unchanged.")
-                    .setPositiveButton("OK", null).show();
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, body));
+                android.content.ClipDescription description = clipboard.getPrimaryClipDescription();
+                if (description != null && label.equals(description.getLabel())) {
+                    android.content.ClipData result = clipboard.getPrimaryClip();
+                    verified = result != null && label.equals(result.getDescription().getLabel())
+                            && result.getItemCount() == 1
+                            && android.text.TextUtils.equals(body, result.getItemAt(0).getText());
+                }
+            }
+        } catch (RuntimeException unavailable) {
+            // A device policy or loss of focus can block either operation.
+        }
+        if (portal.isFinishing() || portal.isDestroyed()) return;
+        String info = stamp + "\n" + body.length() + " characters";
+        if (verified) {
+            new AlertDialog.Builder(portal).setTitle("Report copied and verified")
+                    .setMessage(info + "\n\nPaste directly into the chat.")
+                    .setPositiveButton("Done", null)
+                    .setNeutralButton("View text", (d, w) -> showSelectableReport(portal, stamp, body))
+                    .show();
+        } else {
+            new AlertDialog.Builder(portal).setTitle("Clipboard copy unconfirmed")
+                    .setMessage(info + "\n\nThe clipboard may still contain an older report.")
+                    .setPositiveButton("Retry", (d, w) -> copyReportText(portal, stamp, body))
+                    .setNeutralButton("Select text", (d, w) -> showSelectableReport(portal, stamp, body))
+                    .setNegativeButton("Close", null).show();
         }
     }
 
+    private static void showSelectableReport(Activity portal, String stamp, String body) {
+        TextView text = new TextView(portal);
+        text.setText(body);
+        text.setTextIsSelectable(true);
+        text.setPadding(32, 16, 32, 16);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(portal);
+        scroll.addView(text);
+        new AlertDialog.Builder(portal).setTitle(stamp)
+                .setMessage("Long-press the report, select all and copy.")
+                .setView(scroll).setPositiveButton("Close", null)
+                .setNeutralButton("Retry", (d, w) -> copyReportText(portal, stamp, body)).show();
+    }
+
     public static void copyLastWindowReport(Activity portal) {
+        if (checkpoint(portal).getBaseFile().isFile()) {
+            showLastCheck(portal);
+            return;
+        }
         String report = loadLastWindowReport(portal);
         if (report == null) {
             new AlertDialog.Builder(portal).setTitle("No saved Wine29 report")
@@ -601,7 +651,7 @@ public final class WineActivity extends Activity {
                     showWindowLog(portal);
                     return;
                 }
-                new AlertDialog.Builder(portal).setTitle("Window test v40 already ran")
+                new AlertDialog.Builder(portal).setTitle(reportStamp(prior))
                         .setMessage(prior).setNegativeButton("Close", null)
                         .setPositiveButton("Copy report", (dialog, which) ->
                                 copyCompleteWindowReport(portal, prior)).show();
@@ -641,19 +691,24 @@ public final class WineActivity extends Activity {
             // Save the finalized exit reason and bounded frame history before
             // consuming the one-shot checkpoint. Never alter historical scratch.
             try {
-                saveLastWindowReport(portal, report);
+                // Library checks and failed repeat launches have no window stamp.
+                // They can be copied directly but must not displace a recorded run.
+                if (recordedWindowVersion(report) > 0) saveLastWindowReport(portal, report);
+                file.delete();
             } catch (IOException failure) {
                 android.util.Log.w("Wine29Display", "Could not retain finalized display report", failure);
             }
-            file.delete();
             final String displayedReport = report;
-            new AlertDialog.Builder(portal).setTitle("Wine29 display check")
+            new AlertDialog.Builder(portal).setTitle(reportStamp(displayedReport))
                     .setMessage(displayedReport)
                     .setNegativeButton("Close", null)
                     .setPositiveButton("Copy report", (dialog, which) ->
                             copyCompleteWindowReport(portal, displayedReport)).show();
         } catch (IOException failure) {
             android.util.Log.w("Wine29Display", "Could not read display checkpoint", failure);
+            new AlertDialog.Builder(portal).setTitle("Cannot read pending report")
+                    .setMessage("No text was copied. The earlier saved report is unchanged.")
+                    .setPositiveButton("Close", null).show();
         }
     }
 

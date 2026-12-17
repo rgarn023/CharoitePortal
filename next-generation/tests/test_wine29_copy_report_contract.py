@@ -21,6 +21,21 @@ class Wine29CopyReportContract(unittest.TestCase):
         self.assertIn('report.startsWith("Interrupted during Wine29 x64 window test;")', dialog)
         self.assertIn('report = "Wine29 x64 window test ended; Android frame checkpoints:', dialog)
 
+    def test_copy_requires_exact_clip_and_handles_failed_writes(self):
+        copy = WINE.split("private static void copyReportText(", 1)[1].split(
+            "public static void copyLastWindowReport(", 1)[0]
+        self.assertLess(copy.index("clipboard.setPrimaryClip"), copy.index("clipboard.getPrimaryClip()"))
+        self.assertLess(copy.index("label.equals(description.getLabel())"), copy.index("clipboard.getPrimaryClip()"))
+        self.assertIn("label.equals(result.getDescription().getLabel())", copy)
+        self.assertIn("TextUtils.equals(body, result.getItemAt(0).getText())", copy)
+        self.assertIn("if (verified)", copy)
+        self.assertIn("Clipboard copy unconfirmed", copy)
+        self.assertIn("text.setTextIsSelectable(true)", copy)
+        self.assertIn("copyReportText(portal, stamp, body)", copy)
+        self.assertIn("if (recordedWindowVersion(report) > 0) saveLastWindowReport", WINE)
+        latest = WINE.split("public static void copyLastWindowReport(", 1)[1]
+        self.assertLess(latest.index("showLastCheck(portal)"), latest.index("loadLastWindowReport(portal)"))
+
     def test_system_copy_is_available_after_dialog_closes(self):
         self.assertIn('copyWindowReport.setText("Copy last Wine29 test report")', SCREEN)
         self.assertIn("org.winehq.wine.WineActivity.copyLastWindowReport(this)", SCREEN)
@@ -56,7 +71,7 @@ class Wine29CopyReportContract(unittest.TestCase):
         self.assertIn("file.failWrite(output);", WINE)
         self.assertIn("clipboard.setPrimaryClip(", WINE)
         self.assertIn('"Wine29 complete display report"', WINE)
-        self.assertIn('android.widget.Toast.makeText(portal, "Wine29 report copied"', WINE)
+        self.assertNotIn('"Wine29 report copied"', WINE)
         # New complete clipboard write is triggered only by a real user control.
         start = WINE.index("private static void copyCompleteWindowReport(")
         end = WINE.index("public static void copyLastWindowReport(", start)

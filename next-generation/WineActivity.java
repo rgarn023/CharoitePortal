@@ -54,6 +54,7 @@ public final class WineActivity extends Activity {
     private int inputWindow;
     private boolean inputHeld;
     private boolean inputReleased;
+    private int releaseCount;
     private boolean sampledWindowFrame;
     private long lastFrameReadbackAt;
     private boolean recordedDrawableWindow;
@@ -92,7 +93,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v40, recorded build ");
+            history.append("Window test v41, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -140,9 +141,9 @@ public final class WineActivity extends Activity {
                     up ? x : 0, up ? y : 0, 0, 0);
             if (!inputReleased) recordWindowStage(!up ? "Pointer gesture cancelled." :
                     sent ? "Pointer up forwarded to Wine." : "Wine rejected pointer up.");
-            boolean firstRelease = !inputReleased && sent && up;
+            if (sent && up && ++releaseCount <= 8) recordWindowStage("Forwarded pointer release " + releaseCount + ".");
             inputReleased |= sent && up;
-            if (firstRelease) {
+            if (sent && up && releaseCount <= 8) {
                 // A single early callback can still show the old buffer.
                 for (int delay : new int[]{320, 680, 1080, 1520, 1960}) {
                     view.postDelayed(() -> samplePostedFrame(view, hwnd), delay);
@@ -208,7 +209,7 @@ public final class WineActivity extends Activity {
                 android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         if (Build.VERSION.SDK_INT >= 26)
             input.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.setHint("Type 42 here");
+        input.setHint("Type 42, tap 1 then 2");
         input.setHintTextColor(0xff625570);
         input.setTextColor(0xff28133e);
         input.setBackgroundColor(0xfff1eaff);
@@ -275,7 +276,7 @@ public final class WineActivity extends Activity {
             frame = view.getBitmap(64, 64);
             if (frame == null) return;
             int pixel = frame.getPixel(8, 8) & 0x00ffffff;
-            if (inputReleased && hwnd == inputWindow &&
+            if (inputReleased && hwnd == inputWindow && releaseCount >= 2 &&
                     Math.abs(((pixel >> 16) & 255) - 16) <= 8 &&
                     Math.abs(((pixel >> 8) & 255) - 192) <= 8 &&
                     Math.abs((pixel & 255) - 160) <= 8) {
@@ -298,7 +299,7 @@ public final class WineActivity extends Activity {
                 presentedPurpleWindow = true;
                 view.post(() -> showFormKeyboard(view, hwnd));
                 android.widget.Toast.makeText(WineActivity.this,
-                        "Type 42 below the window, then tap Verify in Windows", android.widget.Toast.LENGTH_LONG).show();
+                        "Type 42 below the window, then tap 1 and 2 in Windows", android.widget.Toast.LENGTH_LONG).show();
                 recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
                         + "window posted a purple RGB frame. "
                         + "Win32 screen-DC readback is a separate gate.");
@@ -366,7 +367,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 40; version >= 1; version--) {
+        for (int version = 41; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -416,8 +417,10 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40) report = readFormStages(log) + report;
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41) report = readFormStages(log) + report;
+        if (logVersion == 41) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+                + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -431,9 +434,9 @@ public final class WineActivity extends Activity {
                     in.readFully(data);
                 }
                 String steps = new String(data, StandardCharsets.US_ASCII);
-                if (steps.matches("[FNDTUCEB]{1,96}"))
+                if (steps.matches("[FNDTUCEBXLRKPM12]{1,96}"))
                     return "Win32 numeric subclass stages " + steps +
-                            " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B button).\n";
+                            " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B command).\n";
             }
         } catch (IOException | SecurityException ignored) {}
         return "No valid Win32 form stages.\n";
@@ -643,11 +646,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v40").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v41").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 40) {
+                if (prior == null || recordedWindowVersion(prior) != 41) {
                     showWindowLog(portal);
                     return;
                 }
@@ -740,13 +743,18 @@ public final class WineActivity extends Activity {
                         case 15: return report + "\nNeither Windows client nor screen pixel matched.";
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
+                        case 62: return report + "\nWindows verified 42 and routed clicks to 1 then 2 without prior capture. Both pixels turned teal.";
+                        case 63: return report + "\nMouse capture was already active before a button press.";
+                        case 64: return report + "\nWindows routed pointer input outside both buttons.";
+                        case 65: return report + "\nWindows accepted button 1, awaiting a valid click on 2.";
+                        case 66: return report + "\nWindows received button 2 before button 1.";
                         case 53: return report + "\nWindows verified 42 via the numeric edit subclass and button. Both pixels turned teal. Check Android input response separately.";
                         case 54: return report + "\nWindows could not create the text box or Verify button.";
                         case 55: return report + "\nWindows text box received no digit key press.";
                         case 56: return report + "\nWindows did not receive both matching digit releases.";
                         case 57: return report + "\nWindows text box did not contain 42.";
-                        case 58: return report + "\nWindows Verify button received no in-bounds press.";
-                        case 59: return report + "\nWindows Verify button received no matching release.";
+                        case 58: return report + "\nWindows target button received no in-bounds press.";
+                        case 59: return report + "\nWindows target button received no matching release.";
                         case 60: return report + "\nWindows received the pointer events but no button command.";
                         case 61: return report + "\nWindows did not verify the text and click together.";
                         case 43: return report + "\nWindows received a click and both pixels changed to teal. Check Android input response separately.";

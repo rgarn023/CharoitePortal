@@ -2547,7 +2547,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 report copy verification and manual text fallback. Use Copy last Wine29 test report to check the recorded build. A completed v40 test stays saved." \
+              --notes "Wine29 v41 Windows pointer routing test. Type 42 below the purple window, tap 1 on the left, then 2 on the right. Look for 42 VERIFIED on teal." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

@@ -30,7 +30,8 @@ static const COLORREF response_color = RGB(16, 192, 160);
 
 
 #ifdef CHAROITE_FORM
-static HWND field, verify;
+static HWND field, first, verify, pressed_target, released_target;
+static BOOL first_ok, pre_captured, other_target, out_of_order;
 /* v40 isolates text shaping from key translation in the minimal display
  * runtime. This subclass supports just digits and backspace. It never
  * sets the answer or manufactures key, character or button messages. */
@@ -49,7 +50,7 @@ static void mark(char stage)
 /* GDI glyphs for the small test vocabulary, independent of installed fonts. */
 static void label(HDC dc, RECT area, const WCHAR *text, int scale, HBRUSH ink)
 {
-    static const WCHAR alphabet[] = L"0123456789ENTRVIFYD";
+    static const WCHAR alphabet[] = L"0123456789ENTRVIFYDAP";
     static const BYTE rows[][7] = {
         {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
         {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
@@ -57,7 +58,7 @@ static void label(HDC dc, RECT area, const WCHAR *text, int scale, HBRUSH ink)
         {14,17,17,15,1,1,14},{31,16,16,30,16,16,31},{17,25,25,21,19,19,17},
         {31,4,4,4,4,4,4},{30,17,17,30,20,18,17},{17,17,17,17,17,10,4},
         {14,4,4,4,4,4,14},{31,16,16,30,16,16,16},{17,17,10,4,4,4,4},
-        {30,17,17,17,17,17,30}
+        {30,17,17,17,17,17,30},{14,17,17,31,17,17,17},{30,17,17,30,16,16,16}
     };
     int count = lstrlenW(text);
     int left = (area.left + area.right - (6 * count - 1) * scale) / 2;
@@ -118,10 +119,13 @@ static void create_form(HWND parent, HINSTANCE module)
     field = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_CENTER | ES_AUTOHSCROLL,
             40, 104, 560, 102, parent, (HMENU)101, module, NULL);
-    verify = CreateWindowExW(0, L"BUTTON", L"Verify",
+    first = CreateWindowExW(0, L"BUTTON", L"1",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
-            40, 240, 560, 130, parent, (HMENU)102, module, NULL);
-    if (!field || !verify) ExitProcess(54);
+            40, 240, 264, 130, parent, (HMENU)103, module, NULL);
+    verify = CreateWindowExW(0, L"BUTTON", L"2",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
+            336, 240, 264, 130, parent, (HMENU)102, module, NULL);
+    if (!field || !first || !verify) ExitProcess(54);
     trace_file = CreateFileW(L"C:\\charoite-form.steps", GENERIC_WRITE, FILE_SHARE_READ, NULL,
                              CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
     original_edit = (WNDPROC)SetWindowLongPtrW(field, GWLP_WNDPROC, (LONG_PTR)numeric_edit);
@@ -147,21 +151,44 @@ static void observe_input(const MSG *msg)
         const unsigned required = (1u << 4) | (1u << 2);
         saw_release = (released_keys & required) == required;
     }
-    if (msg->hwnd == verify && (msg->message == WM_LBUTTONDOWN || msg->message == WM_LBUTTONUP)) {
-        RECT bounds = {0};
-        POINT p = {(short)LOWORD(msg->lParam), (short)HIWORD(msg->lParam)};
-        BOOL inside = GetClientRect(verify, &bounds) && PtInRect(&bounds, p);
-        coords.client = bounds;
-        coords.origin = (POINT){0, 0};
-        ClientToScreen(verify, &coords.origin);
-        if (msg->message == WM_LBUTTONDOWN) {
-            coords.down = p;
-            button_down = inside;
-            button_up = FALSE;
-        } else {
-            coords.up = p;
-            button_up = button_down && inside;
+    if (msg->message != WM_LBUTTONDOWN && msg->message != WM_LBUTTONUP) return;
+    HWND target = msg->hwnd;
+    BOOL down = msg->message == WM_LBUTTONDOWN;
+    released_target = NULL;
+    if (down) {
+        pressed_target = NULL;
+        button_down = button_up = button_command = FALSE;
+    }
+    if (target != first && target != verify) {
+        mark('X');
+        other_target = TRUE;
+        pressed_target = NULL;
+        return;
+    }
+    RECT bounds = {0};
+    POINT p = {(short)LOWORD(msg->lParam), (short)HIWORD(msg->lParam)};
+    BOOL inside = GetClientRect(target, &bounds) && PtInRect(&bounds, p);
+    coords.client = bounds;
+    coords.origin = (POINT){0, 0};
+    ClientToScreen(target, &coords.origin);
+    if (down) {
+        coords.down = p;
+        mark(target == first ? 'L' : 'R');
+        /* A standard BUTTON may capture during its own WM_LBUTTONDOWN.
+         * Check before dispatch to test Wine's original target selection. */
+        if (GetCapture() != NULL) {
+            mark('K');
+            pre_captured = TRUE;
+            return;
         }
+        button_down = inside;
+        if (inside) pressed_target = target;
+    } else {
+        coords.up = p;
+        button_up = inside && pressed_target == target;
+        pressed_target = NULL;
+        if (button_up) released_target = target;
+        mark(button_up ? 'P' : 'M');
     }
 }
 #endif
@@ -169,19 +196,30 @@ static void observe_input(const MSG *msg)
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 #ifdef CHAROITE_FORM
-    if (message == WM_DRAWITEM && wparam == 102) {
+    if (message == WM_DRAWITEM && (wparam == 102 || wparam == 103)) {
         DRAWITEMSTRUCT *item = (DRAWITEMSTRUCT *)lparam;
         FillRect(item->hDC, &item->rcItem, (HBRUSH)GetStockObject(
             item->itemState & ODS_SELECTED ? GRAY_BRUSH : LTGRAY_BRUSH));
-        label(item->hDC, item->rcItem, L"VERIFY", 8, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        label(item->hDC, item->rcItem, wparam == 103 ? L"1" : L"2", 10, (HBRUSH)GetStockObject(BLACK_BRUSH));
         return TRUE;
     }
-    if (message == WM_COMMAND && verify && (HWND)lparam == verify &&
-            LOWORD(wparam) == 102 && HIWORD(wparam) == BN_CLICKED) {
-        mark('B');
+    if (message == WM_COMMAND && HIWORD(wparam) == BN_CLICKED && lparam &&
+            (((HWND)lparam == first && LOWORD(wparam) == 103) ||
+             ((HWND)lparam == verify && LOWORD(wparam) == 102))) {
+        BOOL paired = released_target == (HWND)lparam;
+        released_target = NULL;
         button_command = TRUE;
-        if (saw_digit && saw_release && button_up && correct_text()) clicked = TRUE;
-        else SetFocus(field);
+        mark('B');
+        if (paired && saw_digit && saw_release && button_up && correct_text()) {
+            if ((HWND)lparam == first) {
+                first_ok = TRUE;
+                mark('1');
+                InvalidateRect(window, NULL, FALSE);
+            } else if (first_ok) {
+                mark('2');
+                clicked = TRUE;
+            } else out_of_order = TRUE;
+        } else if (!first_ok) SetFocus(field);
         return 0;
     }
 #elif defined(CHAROITE_INPUT)
@@ -226,7 +264,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         }
 #ifdef CHAROITE_FORM
         RECT title = {110, 0, 530, 96};
-        label(dc, title, clicked ? L"42 VERIFIED" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
+        label(dc, title, clicked ? L"42 VERIFIED" : first_ok ? L"TAP 2" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
 #endif
         EndPaint(window, &paint);
         return 0;
@@ -373,11 +411,6 @@ void fixture_entry(void)
     const DWORD timeout = 20000;
 #endif
     while (GetTickCount() - deadline_start < timeout) {
-#ifdef CHAROITE_FORM
-        /* Keep keyboard focus in EDIT. Capture directs real pointer events
-         * to BUTTON only after text entry, even on a sparse Wine desktop. */
-        if (correct_text() && GetCapture() != verify && !clicked) SetCapture(verify);
-#endif
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
 #ifdef CHAROITE_FORM
@@ -426,7 +459,7 @@ void fixture_entry(void)
                 DestroyWindow(window);
 #ifdef CHAROITE_FORM
                 if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
-                ExitProcess(53);
+                ExitProcess(62);
 #else
                 ExitProcess(43);
 #endif
@@ -437,9 +470,10 @@ void fixture_entry(void)
     save_coords();
 #ifdef CHAROITE_FORM
     unsigned outcome = clicked ? 45 : !saw_digit ? 55 : !correct_text() ? 57 :
-                       !saw_release ? 56 : !button_down ? 58 : !button_up ? 59 :
-                       !button_command ? 60 : 61;
-    if (GetCapture() == verify) ReleaseCapture();
+                       !saw_release ? 56 : pre_captured ? 63 :
+                       !button_down && other_target ? 64 : !button_down ? 58 :
+                       !button_up ? 59 : !button_command ? 60 :
+                       first_ok ? 65 : out_of_order ? 66 : 61;
     DestroyWindow(window);
     if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
     ExitProcess(outcome);

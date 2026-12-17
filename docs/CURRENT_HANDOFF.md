@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha 1262 v40 passed on API 37. Build 1263 verifies report copying
+
+Recorded build 1262, status 53, FDTCEUDTCEUB. Both digits reached the numeric EDIT subclass and Windows received the button command. Button down/up (159,67) inside 560×130. Both Win32 samples turned teal and Android independently confirmed purple then teal after release. This verifies the custom numeric path with assisted capture. Standard EDIT text, fonts, uncaptured routing and Vulkan remain unverified. Readiness estimate 43% by engineering judgment, previously 42%.
+
+Build 1263 commit 54695951c506ee94ffc2ef639e504d459bf6e704, Android run 50184374729 published. No v40 rerun needed. User saw stale clipboard text earlier, cause uncertain. Both complete report copy actions verify the labelled clip and exact text, offer retry and selectable fallback. Pending results take precedence and unstamped checks cannot overwrite saved stamped results. Check Copy last Wine29 test report, expect recorded build 1262 with installed build 1263. Phone clipboard behavior still needs confirmation. Keep stable Portal, games, saves, prefixes and rootfs untouched. Never uninstall or clear data.
+
 ## 2026-12-17 — Meteorite Alpha 1262 numeric edit isolation awaiting API 37 device evidence
 
 1261 v39 created parent, EDIT and BUTTON. Wine Android logged down/up for 4 followed by an unhandled page fault reading 0x70 at 0x6ffed6f6e8. No proof of WM_CHAR or button delivery. The unversioned V35 setup SecurityException alongside the v39 log may reflect reentry. There is no evidence of a missing Android permission or a confirmed faulting function.

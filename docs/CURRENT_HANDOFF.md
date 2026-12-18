@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha 1265 v42 shutdown test awaiting API 37 confirmation
+
+Build 1264 v41 processed 42 and both unassisted initial presses (FDTCEUDTCEULPB1RPB2), with coordinates and Android teal verified. Exit was signal 11, not normal status 62. A provisional right button texture (0x20024) registered at 1×1 then 264×130 despite child painting in the parent. Last log showed that control's destruction followed by FORTIFY reporting a lock on a destroyed mutex. Exact cause unconfirmed. Routing demonstrated, shutdown remains open. Estimated readiness stays 43% pending a clean run.
+
+Experimental com.charoitx commit ff121023f1f1ceeece9674983a830d403d2dbe6e, Android release run 50189470305. V42 defers non-desktop texture attachment until visible top-level geometry is known, avoids JNI detach for retired handles, restores the EDIT procedure, destroys children before their parent and drains messages. Run once, type 42, tap 1 then 2, wait for closure and copy report. Require status 62 plus both releases, Android teal and routing evidence. Expect shutdown GQSAHWZ. Z records intent only. Status 67 means cleanup failed. Signals always fail. Preserve stable Portal, games, saves, previous prefixes, rootfs and scratch. Never clear storage or uninstall.
+
 ## 2026-12-17 — Meteorite Alpha 1264 v41 awaiting native button routing evidence
 
 Experimental com.charoitx commit 8c2847ba8efe75189168beb31c2384b9e537afda, signed Android release from run 50186812328. Run the Wine29 x64 window test once. Type 42 in the Android field below the purple window, tap left button 1, look for TAP 2, then tap right button 2. Expect 42 VERIFIED on teal within 30 seconds. Copy the report even on failure. Check both recorded and installed builds.

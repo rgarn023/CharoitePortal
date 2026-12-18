@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'analysis/wine29_bootstrap/patch_android_surface_lifetime.py'
+      - 'analysis/wine29_bootstrap/tests/test_android_surface_lifetime.py'
       - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'
       - '.github/workflows/wine29-first-provider-crossbuild.yml'
   # Build only when inputs change or manually dispatched; no hourly duplicate rebuilds.
@@ -23,6 +25,8 @@ on:
       - 'analysis/wine29_bootstrap/patch_android_visible_dummy_swp_gate.py'
       - 'analysis/wine29_bootstrap/patch_android_monitor_publish.py'
       - 'analysis/wine29_bootstrap/patch_android_gdi_buffer_usage.py'
+      - 'analysis/wine29_bootstrap/patch_android_surface_lifetime.py'
+      - 'analysis/wine29_bootstrap/tests/test_android_surface_lifetime.py'
       - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'
       - 'analysis/wine29_bootstrap/tests/test_android_surface_replay_patch.py'
       - 'analysis/wine29_bootstrap/tests/test_android_surface_rearm_patch.py'
@@ -96,6 +100,8 @@ jobs:
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_visible_dummy_swp_gate.py -v
       - name: Verify v25 tray-independent Android monitor publication (source-only)
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_monitor_publish.py -v
+      - name: Check v44 native lifetime regressions (host-only)
+        run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_surface_lifetime.py -v
       - name: Verify pinned source and isolated output contracts
         run: |
           set -euo pipefail
@@ -1674,6 +1680,10 @@ jobs:
           PYCURSOR
           python3 analysis/wine29_bootstrap/patch_android_gdi_buffer_usage.py "$build/../dlls/wineandroid.drv/device.c"
           python3 analysis/wine29_bootstrap/patch_android_screen_pixel.py "$build/../dlls/win32u"
+          python3 analysis/wine29_bootstrap/patch_android_surface_lifetime.py \
+            "$build/../dlls/win32u/dce.c" \
+            "$build/../dlls/wineandroid.drv/device.c" \
+            "$build/../dlls/wineandroid.drv/window.c"
           # Window updates still call this hook in builds without a Vulkan loader.
           python3 - "$build/../dlls/win32u/vulkan.c" <<'PY'
           import pathlib
@@ -1723,6 +1733,8 @@ jobs:
             grep -E 'Type:[[:space:]]+DYN' "$elf.txt"
           done
           grep -aFq 'Wine29 v35 system pointer retained without bitmap' wineandroid.so
+          grep -aFq 'Wine29 v44 retire native HWND' wineandroid.so
+          grep -aFq 'Wine29 v44 replace scaled surface' win32u.so
           sha256sum wineandroid.drv wineandroid.so win32u.dll win32u.so > SHA256SUMS
       - name: Publish Android display driver candidate
         uses: actions/upload-artifact@v4
@@ -1850,3 +1862,4 @@ jobs:
           path: wine29-android-display-diagnostics/
           if-no-files-found: ignore
           retention-days: 7
+

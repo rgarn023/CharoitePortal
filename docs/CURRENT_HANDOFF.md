@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha v43 partial popup result
+
+Owner report, recorded build 1267: Android signal 11; no Android teal confirmation; two forwarded releases; owned popup blue frame verified on separate hwnd 20022; popup release forwarded. Win32 stages FDTCEUDTCEULPB1VIYPBOJFQSAHWZ. Independent popup presentation demonstrated; return focus, final repaint and clean exit not verified. Z alone is not clean termination. Readiness estimate remains 44%. Preserve v42 baseline; no v43 repeat needed.
+
+Next candidate v44: inspect popup destruction and surface ownership, serialize retirement against in-flight callbacks, verify focus restoration and a subsequent original-window click and Android teal repaint before clean exit. Surface lifetime race is a hypothesis, not a confirmed cause. Fresh experimental storage only; never uninstall or clear storage or touch stable Portal, games, saves, prior prefixes or rootfs. No v44 implementation or build verified yet.
+
 ## 2026-12-17 — Meteorite Alpha v42 passed on API 37
 
 Build 1266 supplied the complete saved report for build 1265, com.charoitx. The v42 run recorded both digits, separate button commands in order without preassigned capture, both Win32 teal samples, two forwarded releases and Android teal verification. FDTCEUDTCEULPB1RPB2GQSAHWZ plus Android process exit status 62 confirms clean shutdown in this run. No repeat needed. The report does not identify which copy/share path was used.

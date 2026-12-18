@@ -96,7 +96,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v43, recorded build ");
+            history.append("Window test v44, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -368,6 +368,9 @@ public final class WineActivity extends Activity {
                 popupClosed = true;
                 lastFrameReadbackAt = 0;
                 recordWindowStage("Popup window destroyed.");
+                if (popupReleased)
+                    android.widget.Toast.makeText(WineActivity.this,
+                            "Popup closed — tap 2 on original window", android.widget.Toast.LENGTH_SHORT).show();
             }
             windows.remove(hwnd);
             if (view.getParent() == desktop) desktop.removeView(view);
@@ -426,7 +429,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 43; version >= 1; version--) {
+        for (int version = 44; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -476,13 +479,13 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43) report = readFormStages(log) + report;
-        if (logVersion == 41 || logVersion == 42 || logVersion == 43) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
-        if (logVersion == 42 || logVersion == 43) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+        if (logVersion == 42 || logVersion == 43 || logVersion == 44) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
                 + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
-        if (logVersion == 43) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
+        if (logVersion == 43 || logVersion == 44) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -777,11 +780,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v43").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v44").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 43) {
+                if (prior == null || recordedWindowVersion(prior) != 44) {
                     showWindowLog(portal);
                     return;
                 }
@@ -1055,3 +1058,4 @@ public final class WineActivity extends Activity {
         }
     }
 }
+

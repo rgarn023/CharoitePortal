@@ -20,12 +20,18 @@ class SurfaceLifetimeTests(unittest.TestCase):
             patch.patch_dce(out)
 
     def test_missing_anchor_fails_closed(self):
-        for fn in (patch.patch_device, patch.patch_window, patch.patch_dce):
+        for fn in (patch.patch_device, patch.patch_window, patch.patch_dce, patch.patch_header):
             with self.assertRaises(ValueError):
                 fn("not pinned")
 
     def test_native_retire_before_java_and_failed_apc(self):
         source = '''
+    LONG                          ref;
+};
+void release_ioctl_window( struct ANativeWindow *window )
+{
+    destroy_ioctl_window( win->hwnd, win->opengl );
+    free( win->gdi_frame );
     if (data->parent) pANativeWindow_release( data->parent );
     for (i = 0; i < NB_CACHED_BUFFERS; i++)
     memset( data->mappings, 0, sizeof(data->mappings) );
@@ -45,10 +51,14 @@ class SurfaceLifetimeTests(unittest.TestCase):
         self.assertLess(out.index("free_native_win_data( win_data );"), out.index('load_java_method( &method, "destroyWindow"'))
         self.assertLess(out.index("data->parent = NULL;"), out.index("pANativeWindow_release( parent );"))
         self.assertIn("if (status && win)", out)
+        self.assertIn("if (!InterlockedExchange( &win->retired, 1 ))", out)
+        self.assertIn("retire_ioctl_window( window );", out)
         self.assertIn("pANativeWindow_release( win );", out)
 
     def test_rejected_event_releases_reference_and_unlocks(self):
         source = '''
+    if (data->window) release_ioctl_window( data->window );
+    free( data );
     if (!data || !data->window) return NULL;
     ret = grab_ioctl_window( data->window );
         ANativeWindow *win = pANativeWindow_fromSurface( env, surface );
@@ -59,6 +69,8 @@ class SurfaceLifetimeTests(unittest.TestCase):
 '''
         out = patch.patch_window(source)
         self.assertIn("release_win_data( data );", out)
+        self.assertLess(out.index("retire_ioctl_window( data->window );"), out.index("release_ioctl_window( data->window );"))
+        self.assertIn("extern void retire_ioctl_window", patch.patch_header("extern void release_ioctl_window( struct ANativeWindow *window );"))
         self.assertIn("if (!win) return;", out)
         self.assertIn("if (send_event( &data ) && data.surface.window)", out)
         self.assertIn("pANativeWindow_release( data.surface.window )", out)

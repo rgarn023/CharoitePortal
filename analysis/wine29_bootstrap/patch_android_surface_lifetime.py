@@ -50,6 +50,27 @@ def patch_dce(source):
     return source
 
 def patch_device(source):
+    source = replace_once(source, """    LONG                          ref;
+};""", """    LONG                          ref;
+    LONG                          retired;
+};""")
+    source = replace_once(source, """void release_ioctl_window( struct ANativeWindow *window )
+{""", """/* HWND retirement is independent from cached GDI wrapper references.
+ * The owner-thread ioctl removes the live Android window exactly once;
+ * a late flush fails the existing registry lookup rather than reviving it. */
+void retire_ioctl_window( struct ANativeWindow *window )
+{
+    struct native_win_wrapper *win = (struct native_win_wrapper *)window;
+
+    if (!InterlockedExchange( &win->retired, 1 ))
+        destroy_ioctl_window( win->hwnd, win->opengl );
+}
+
+void release_ioctl_window( struct ANativeWindow *window )
+{""")
+    source = replace_once(source, """    destroy_ioctl_window( win->hwnd, win->opengl );
+    free( win->gdi_frame );""", """    retire_ioctl_window( window );
+    free( win->gdi_frame );""")
     # Retire the registry entry before releasing external references. The
     # native window and buffers cannot remain reachable during retirement.
     source = replace_once(source, """    if (data->parent) pANativeWindow_release( data->parent );
@@ -87,6 +108,15 @@ def patch_device(source):
     return source
 
 def patch_window(source):
+    source = replace_once(source, """    if (data->window) release_ioctl_window( data->window );
+    free( data );""", """    if (data->window)
+    {
+        /* Cached DC/surface references can outlive the HWND. They must not
+         * delay Java popup retirement or keep the dead native surface live. */
+        retire_ioctl_window( data->window );
+        release_ioctl_window( data->window );
+    }
+    free( data );""")
     source = replace_once(source, """    if (!data || !data->window) return NULL;
     ret = grab_ioctl_window( data->window );""", """    if (!data) return NULL;
     if (!data->window)
@@ -108,13 +138,18 @@ def patch_window(source):
         pANativeWindow_release( data.surface.window );""")
     return source
 
+def patch_header(source):
+    return replace_once(source, "extern void release_ioctl_window( struct ANativeWindow *window );",
+                        "extern void retire_ioctl_window( struct ANativeWindow *window );\n"
+                        "extern void release_ioctl_window( struct ANativeWindow *window );")
+
 def main(argv):
-    if len(argv) != 4:
-        raise SystemExit("Usage: patch_android_surface_lifetime.py DCE_C DEVICE_C WINDOW_C")
+    if len(argv) != 5:
+        raise SystemExit("Usage: patch_android_surface_lifetime.py DCE_C DEVICE_C WINDOW_C ANDROID_H")
     paths = [Path(p) for p in argv[1:]]
     if any(not p.is_file() or p.is_symlink() for p in paths):
         raise SystemExit("Refusing missing/symlinked source")
-    updated = [patch(p.read_text()) for p, patch in zip(paths, (patch_dce, patch_device, patch_window))]
+    updated = [patch(p.read_text()) for p, patch in zip(paths, (patch_dce, patch_device, patch_window, patch_header))]
     for path, source in zip(paths, updated):
         path.write_text(source)
     print("WINE29_V44_SURFACE_LIFETIME=PATCHED (source-only)")

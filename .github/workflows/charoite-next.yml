@@ -1406,6 +1406,8 @@ jobs:
           done
           grep -aFq 'Wine29 screen v33 stage=' "$assets/win32u.so"
           grep -aFq 'Wine29 v35 system pointer retained without bitmap' "$assets/wineandroid.so"
+          grep -aFq 'Wine29 v44 retire native HWND' "$assets/wineandroid.so"
+          grep -aFq 'Wine29 v44 replace scaled surface' "$assets/win32u.so"
           echo "WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH"
 
           fixture="$RUNNER_TEMP/wine29-x64-window.zip"
@@ -2547,7 +2549,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 v43 multi-window test. Enter 42, tap 1, tap OK in the blue popup, then tap 2 on the original window. Look for teal and exit status 68." \
+              --notes "Wine29 v44 native lifecycle multi-window test. Enter 42, tap 1, tap OK in the blue popup, then tap 2 on the original window. Look for teal and exit status 68." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

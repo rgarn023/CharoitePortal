@@ -78,7 +78,7 @@ jobs:
         run: python3 -m unittest discover -s runtime-preview/tests -p 'test_*.py' -v
 
       - name: Install image processing tools for Next-only splash art
-        run: python3 -m pip install --user --break-system-packages --disable-pip-version-check Pillow==11.3.0 numpy opencv-python-headless imageio-ffmpeg
+        run: python3 -m pip install --user --break-system-packages --disable-pip-version-check Pillow==11.3.0 numpy scipy opencv-python-headless imageio-ffmpeg
 
       - name: Verify Next multi-engine isolation tests
         run: python3 -m unittest discover -s next-generation/tests -p 'test_*.py' -v
@@ -1581,6 +1581,22 @@ jobs:
               assert len(video) > 150000 and b"ftyp" in video[:24]
               assert b"avc1" in video, "Mystic C video must be AVC/H.264 for Android"
               assert b"mp4a" not in video, "The Mystic C animation must be SILENT"
+              import cv2, tempfile
+              with tempfile.TemporaryDirectory() as scratch:
+                  movie = Path(scratch) / "boot.mp4"
+                  movie.write_bytes(video)
+                  decoder = cv2.VideoCapture(str(movie))
+                  try:
+                      assert decoder.isOpened(), "Packaged Meteorite video cannot decode"
+                      assert round(decoder.get(cv2.CAP_PROP_FPS)) == 60
+                      assert round(decoder.get(cv2.CAP_PROP_FRAME_COUNT)) == 420
+                      assert round(decoder.get(cv2.CAP_PROP_FRAME_WIDTH)) == 960
+                      assert round(decoder.get(cv2.CAP_PROP_FRAME_HEIGHT)) == 1840
+                      ok, frame = decoder.read()
+                      assert ok and frame.shape[:2] == (1840,960)
+                  finally:
+                      decoder.release()
+              print("CHAROITE_METEORITE_PACKAGED_60FPS_420_FRAMES=PASS")
               print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_MP4_PACKAGED=PASS")
               with Image.open(io.BytesIO(foreground)) as fg:
                   fg.load()

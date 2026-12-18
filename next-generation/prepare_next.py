@@ -332,20 +332,20 @@ assert hashlib.sha256(reference_vortex.read_bytes()).hexdigest() == (
     "09691efddf9741c9df083efc9ef2c869afc0861dd8ecdedb191bce6c862d76fc"
 ), "Reference spiral artwork changed"
 print("CHAROITE_NEXT_USER_EDITED_VORTEX_REFERENCE_EXACT_MATCH=PASS")
-preview_script = source_dir.parent / "docs/previews/render_crystal_awakening.py"
+preview_script = source_dir.parent / "docs/previews/render_meteorite_awakening.py"
 movie_generated = source_dir.parent / "Charoite_C_Energy_Reference_Portal_7s.mp4"
 storyboard_generated = source_dir.parent / "Charoite_C_Energy_Reference_Portal_7s_Storyboard.jpg"
 assert preview_script.is_file() and not movie_generated.exists()
 subprocess.run([sys.executable, str(preview_script)], check=True, cwd=source_dir.parent)
 assert movie_generated.is_file() and movie_generated.stat().st_size > 100000
-# Verify the full 7-second 30-fps portrait movie before embedding.
+# Verify the approved seven-second 60-fps portrait movie before embedding.
 import cv2
 video_capture = cv2.VideoCapture(str(movie_generated))
 assert video_capture.isOpened(), "Reference-only portal MP4 cannot be decoded"
-assert round(video_capture.get(cv2.CAP_PROP_FPS)) == 30
-assert round(video_capture.get(cv2.CAP_PROP_FRAME_COUNT)) == 210
-assert round(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH)) == 480
-assert round(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT)) == 920
+assert round(video_capture.get(cv2.CAP_PROP_FPS)) == 60
+assert round(video_capture.get(cv2.CAP_PROP_FRAME_COUNT)) == 420
+assert round(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH)) == 960
+assert round(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT)) == 1840
 video_capture.release()
 movie_raw = app / "res/raw/charoite_c_energy_reference_portal_7s.mp4"
 assert not movie_raw.exists()

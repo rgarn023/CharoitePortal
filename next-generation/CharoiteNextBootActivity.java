@@ -235,7 +235,7 @@ public final class CharoiteNextBootActivity extends Activity {
         return "CHAROITE NEXT — STARTUP DIAGNOSTICS\n"
                 + "Splash art: approved gateway with black outside corners removed\n"
                 + "Boot: once per genuine launch, never on app switching\n"
-                + "Boot duration: 5000 ms (cloud-only Mystic C)\n"
+                + "Boot duration: 7000 ms (Meteorite crystal portal, 60 FPS)\n"
                 + "Last lifecycle: " + prefs.getString("last_event", lastLifecycleEvent) + "\n"
                 + "Portal session live: " + hasLivePortalSession() + "\n"
                 + "Last boot audio: " + prefs.getString("last_audio", lastAudioResult) + "\n"
@@ -341,14 +341,14 @@ public final class CharoiteNextBootActivity extends Activity {
      * fallback if the decoder is slow or unavailable. TextureView prevents
      * SurfaceView from showing a blank/black overlay during preparation.
      *
-     * No lightning, image warping, altered launcher icon or video soundtrack.
+     * Contour-matched plasma and localized purple lightning; original crystal, launcher icon and separate native startup sound remain unchanged.
      * Player and Surface are released when the splash detaches (including
      * Samsung direct-root cold-fallback), never when simply resuming Portal.
      */
     private static final class CrystalPortalMovie extends TextureView
             implements TextureView.SurfaceTextureListener {
-        private static final float MOVIE_W = 480f;
-        private static final float MOVIE_H = 920f;
+        private static final float MOVIE_W = 960f;
+        private static final float MOVIE_H = 1840f;
         private MediaPlayer movie;
         private Surface movieSurface;
         private boolean playingRequested;

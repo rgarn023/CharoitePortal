@@ -55,6 +55,9 @@ public final class WineActivity extends Activity {
     private boolean inputHeld;
     private boolean inputReleased;
     private int releaseCount;
+    private int popupWindow;
+    private boolean popupShown, popupReleased, popupClosed, ownerReleased;
+    private long popupReadAt;
     private boolean sampledWindowFrame;
     private long lastFrameReadbackAt;
     private boolean recordedDrawableWindow;
@@ -93,7 +96,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v42, recorded build ");
+            history.append("Window test v43, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -114,9 +117,10 @@ public final class WineActivity extends Activity {
     private void addWindow(int hwnd, boolean opengl, int width, int height) {
         if (desktop == null || isFinishing() || isDestroyed() || windows.get(hwnd) != null) return;
         TextureView view = new TextureView(this);
-        // Only the window that actually presented the purple test frame may accept input.
+        // Only verified Wine textures receive input. The active popup blocks its owner.
         view.setOnTouchListener((target, event) -> {
-            if (hwnd != inputWindow || hwnd == desktopHwnd || !presentedPurpleWindow ||
+            if ((popupWindow != 0 ? hwnd != popupWindow || !popupShown : hwnd != inputWindow)
+                    || hwnd == desktopHwnd || !presentedPurpleWindow ||
                     presentedTeal || isFinishing() || isDestroyed()) return false;
             int action = event.getActionMasked();
             int x = target.getLeft() + (int) event.getX();
@@ -142,6 +146,13 @@ public final class WineActivity extends Activity {
             if (!inputReleased) recordWindowStage(!up ? "Pointer gesture cancelled." :
                     sent ? "Pointer up forwarded to Wine." : "Wine rejected pointer up.");
             if (sent && up && ++releaseCount <= 8) recordWindowStage("Forwarded pointer release " + releaseCount + ".");
+            if (sent && up && hwnd == popupWindow) {
+                popupReleased = true;
+                recordWindowStage("Popup release forwarded to Wine.");
+            } else if (sent && up && hwnd == inputWindow && popupClosed && !ownerReleased) {
+                ownerReleased = true;
+                recordWindowStage("Popup return verified by release on original window.");
+            }
             inputReleased |= sent && up;
             if (sent && up && releaseCount <= 8) {
                 // A single early callback can still show the old buffer.
@@ -217,7 +228,7 @@ public final class WineActivity extends Activity {
                 android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         if (Build.VERSION.SDK_INT >= 26)
             input.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.setHint("Type 42, tap 1 then 2");
+        input.setHint("42 → 1 → OK → 2");
         input.setHintTextColor(0xff625570);
         input.setTextColor(0xff28133e);
         input.setBackgroundColor(0xfff1eaff);
@@ -268,6 +279,29 @@ public final class WineActivity extends Activity {
 
     private void samplePostedFrame(TextureView view, int hwnd) {
         if (windows.get(hwnd) != view || !view.isShown()) return;
+        if (hwnd == popupWindow) {
+            if (popupShown || !view.isAvailable() || isFinishing() || isDestroyed()) return;
+            long time = android.os.SystemClock.uptimeMillis();
+            if (time - popupReadAt < 120) return;
+            popupReadAt = time;
+            Bitmap sample = null;
+            try {
+                sample = view.getBitmap(64, 64);
+                if (sample == null) return;
+                int rgb = sample.getPixel(8, 8);
+                if (Math.abs(android.graphics.Color.red(rgb) - 32) <= 8 &&
+                        Math.abs(android.graphics.Color.green(rgb) - 104) <= 8 &&
+                        Math.abs(android.graphics.Color.blue(rgb) - 224) <= 8) {
+                    popupShown = true;
+                    recordWindowStage("Popup blue frame VERIFIED on separate hwnd " + Integer.toHexString(hwnd) + ".");
+                }
+            } catch (RuntimeException failure) {
+                android.util.Log.w("Wine29Display", "Popup sample unavailable", failure);
+            } finally {
+                if (sample != null) sample.recycle();
+            }
+            return;
+        }
         // The desktop can have its own SurfaceTexture. Only sample
         // an actual, sized child window after Android posts a frame.
         if (hwnd == desktopHwnd || presentedTeal || (presentedPurpleWindow && (!inputReleased || hwnd != inputWindow)) || isFinishing()
@@ -284,7 +318,8 @@ public final class WineActivity extends Activity {
             frame = view.getBitmap(64, 64);
             if (frame == null) return;
             int pixel = frame.getPixel(8, 8) & 0x00ffffff;
-            if (inputReleased && hwnd == inputWindow && releaseCount >= 2 &&
+            if (inputReleased && hwnd == inputWindow && releaseCount >= 3 &&
+                    popupShown && popupReleased && popupClosed && ownerReleased &&
                     Math.abs(((pixel >> 16) & 255) - 16) <= 8 &&
                     Math.abs(((pixel >> 8) & 255) - 192) <= 8 &&
                     Math.abs((pixel & 255) - 160) <= 8) {
@@ -307,7 +342,7 @@ public final class WineActivity extends Activity {
                 presentedPurpleWindow = true;
                 view.post(() -> showFormKeyboard(view, hwnd));
                 android.widget.Toast.makeText(WineActivity.this,
-                        "Type 42 below the window, then tap 1 and 2 in Windows", android.widget.Toast.LENGTH_LONG).show();
+                        "Enter 42, tap 1, OK in the blue popup, then 2", android.widget.Toast.LENGTH_LONG).show();
                 recordWindowStage("Android presentation VERIFIED: the Wine29 x64 "
                         + "window posted a purple RGB frame. "
                         + "Win32 screen-DC readback is a separate gate.");
@@ -328,6 +363,12 @@ public final class WineActivity extends Activity {
         runOnUiThread(() -> {
             TextureView view = windows.get(hwnd);
             if (view == null) return;
+            if (hwnd == popupWindow && popupWindow != 0) {
+                popupWindow = 0;
+                popupClosed = true;
+                lastFrameReadbackAt = 0;
+                recordWindowStage("Popup window destroyed.");
+            }
             windows.remove(hwnd);
             if (view.getParent() == desktop) desktop.removeView(view);
         });
@@ -350,9 +391,18 @@ public final class WineActivity extends Activity {
                 if (view.getParent() != null) view.setVisibility(TextureView.INVISIBLE);
                 return;
             }
+            if (presentedPurpleWindow && hwnd != inputWindow && hwnd != desktopHwnd &&
+                    owner == inputWindow && popupWindow == 0 && !popupClosed &&
+                    right - left == 480 && bottom - top == 260) {
+                popupWindow = hwnd;
+                recordWindowStage("Popup owned by original Wine window.");
+                for (int delay : new int[]{160, 380, 760, 1300, 2100, 3200})
+                    view.postDelayed(() -> samplePostedFrame(view, hwnd), delay);
+            }
             if (view.getParent() == null) desktop.addView(view, layout);
             else view.setLayoutParams(layout);
             view.setVisibility(TextureView.VISIBLE);
+            if (hwnd == popupWindow) view.bringToFront();
             if (hwnd != desktopHwnd && !recordedDrawableWindow
                     && (style & WS_VISIBLE) != 0
                     && right - left >= 16 && bottom - top >= 16) {
@@ -376,7 +426,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 42; version >= 1; version--) {
+        for (int version = 43; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -426,12 +476,13 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41 || logVersion == 42) report = readFormStages(log) + report;
-        if (logVersion == 41 || logVersion == 42) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42 || logVersion == 43) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
-        if (logVersion == 42) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+        if (logVersion == 42 || logVersion == 43) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
                 + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
+        if (logVersion == 43) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -445,7 +496,7 @@ public final class WineActivity extends Activity {
                     in.readFully(data);
                 }
                 String steps = new String(data, StandardCharsets.US_ASCII);
-                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZG]{1,96}"))
+                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZGVIYOJ]{1,96}"))
                     return "Win32 numeric subclass stages " + steps +
                             " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B command).\n";
             }
@@ -643,7 +694,7 @@ public final class WineActivity extends Activity {
         if (!exit) summary.append("Android exit status unavailable.\n");
         summary.append(teal ? "Android verified teal after release.\n" : "No Android teal confirmation recorded.\n");
         for (String line : saved.split("\n")) {
-            if (line.startsWith("Windows ") || line.startsWith("Forwarded pointer release "))
+            if (line.startsWith("Windows ") || line.startsWith("Popup ") || line.startsWith("Forwarded pointer release "))
                 summary.append(line).append('\n');
         }
         for (String line : nativeLog.split("\n")) {
@@ -726,11 +777,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v42").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v43").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 42) {
+                if (prior == null || recordedWindowVersion(prior) != 43) {
                     showWindowLog(portal);
                     return;
                 }
@@ -826,6 +877,12 @@ public final class WineActivity extends Activity {
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
                         case 67: return report + "\nWindows could not restore the edit procedure or destroy every test window.";
+                        case 68: return report + "\nWindows verified 42, 1, popup OK, focus return, 2 and both teal pixels.";
+                        case 69: return report + "\nWindows could not create the owned popup or OK button.";
+                        case 70: return report + "\nWindows could not focus the popup button.";
+                        case 71: return report + "\nWindows did not receive a complete popup OK click.";
+                        case 72: return report + "\nWindows could not close the popup.";
+                        case 73: return report + "\nWindows did not restore focus to the original window.";
                         case 62: return report + "\nWindows verified 42 and routed clicks to 1 then 2 without prior capture. Both pixels turned teal.";
                         case 63: return report + "\nMouse capture was already active before a button press.";
                         case 64: return report + "\nWindows routed pointer input outside both buttons.";

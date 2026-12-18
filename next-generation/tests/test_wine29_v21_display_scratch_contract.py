@@ -1,4 +1,4 @@
-"""Isolated v42 x64 graphics one-shot: consumed v1-v41 remain immutable."""
+"""Isolated v43 x64 graphics one-shot: consumed v1-v42 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v42"', selection)
-        for version in range(1, 42):
+        self.assertIn('"charoite-next-wine29-x64-window-v43"', selection)
+        for version in range(1, 43):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 42; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 43; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -38,7 +38,7 @@ class V29DisplayScratch(unittest.TestCase):
     def test_real_windows_controls_and_keyboard(self):
         self.assertIn("-DCHAROITE_INPUT -DCHAROITE_FORM", WORKFLOW)
         for marker in ('L"EDIT"', 'L"BUTTON"', 'GetWindowTextW(field', 'BN_CLICKED',
-                       'saw_digit && saw_release && button_up && correct_text()', 'ExitProcess(62)'):
+                       'saw_digit && saw_release && button_up && correct_text()', 'ExitProcess(68)'):
             self.assertIn(marker, FIXTURE)
         for shortcut in ('PostMessage', 'SendInput', 'SetWindowText', 'BM_CLICK'):
             self.assertNotIn(shortcut, FIXTURE)
@@ -51,7 +51,7 @@ class V29DisplayScratch(unittest.TestCase):
 
     def test_preserve_first_run_and_trace_real_character_delivery(self):
         launch = HOST.split("private static void launch(Activity portal, boolean window)", 1)[1]
-        self.assertLess(launch.index("window-v42"), launch.index("record(portal,"))
+        self.assertLess(launch.index("window-v43"), launch.index("record(portal,"))
         self.assertIn("window && state != null", HOST)
         self.assertIn("file.length() <= 96", HOST)
         self.assertIn("case WM_CHAR:", FIXTURE)
@@ -64,7 +64,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertEqual(1, FIXTURE.count("SetCapture("))
         self.assertIn("create_form(window, instance);\n#else\n    SetCapture(window);", FIXTURE)
         for marker in ("GetCapture() != NULL", "pressed_target == target",
-                       "released_target == (HWND)lparam", "else if (first_ok)",
+                       "released_target == (HWND)lparam", "else if (first_ok && returned && !popup",
                        "LOWORD(wparam) == 103", "LOWORD(wparam) == 102"):
             self.assertIn(marker, FIXTURE)
         for status in range(62, 67):
@@ -90,7 +90,18 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("case 67:", HOST)
         self.assertIn("ApplicationExitInfo.REASON_EXIT_SELF", HOST)
 
-    def test_v42_interactive_variant_only(self):
+    def test_popup_must_own_focus_and_receive_a_real_click(self):
+        for check in ("GetWindow(popup, GW_OWNER) != parent", "GetFocus() == confirm",
+                      "LOWORD(wparam) == 104", "target != confirm", "DestroyWindow(popup)",
+                      "GetFocus() != verify", "first_ok && returned && !popup"):
+            self.assertIn(check, FIXTURE)
+        for check in ("owner == inputWindow", "popupShown && popupReleased && popupClosed && ownerReleased",
+                      "Popup blue frame VERIFIED", "hwnd == popupWindow"):
+            self.assertIn(check, HOST)
+        for code in range(68, 74):
+            self.assertIn(f"case {code}:", HOST)
+
+    def test_v43_interactive_variant_only(self):
         self.assertIn("-DCHAROITE_INPUT", WORKFLOW)
         self.assertIn('root + "x64-input.sha256"', PROBE)
         self.assertIn('String executable = "x64-input.exe"', PROBE)
@@ -142,7 +153,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2", FIXTURE)
         self.assertIn("file.length() != 80", HOST)
         self.assertIn("file.getCanonicalFile().equals(file.getAbsoluteFile())", HOST)
-        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42)", HOST)
+        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43)", HOST)
 
 
     def test_teal_presentation_needs_live_window_and_real_texture(self):
@@ -151,7 +162,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("DispatchMessageW(&msg)", pump)
         self.assertIn("MsgWaitForMultipleObjectsEx", pump)
         self.assertNotIn("Sleep(1200)", pump)
-        self.assertIn("releaseCount >= 2", HOST)
+        self.assertIn("releaseCount >= 3", HOST)
         self.assertIn("view.postDelayed(() -> samplePostedFrame(view, hwnd), delay)", HOST)
         self.assertIn("windows.get(hwnd) != view || !view.isShown()", HOST)
         self.assertIn("inputReleased && hwnd == inputWindow", HOST)

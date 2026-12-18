@@ -31,6 +31,9 @@ static const COLORREF response_color = RGB(16, 192, 160);
 
 #ifdef CHAROITE_FORM
 static HWND field, first, verify, pressed_target, released_target;
+static HWND popup, confirm;
+static BOOL open_pending, close_pending, returned, popup_focused;
+static unsigned popup_error;
 static BOOL first_ok, pre_captured, other_target, out_of_order;
 /* v40 isolates text shaping from key translation in the minimal display
  * runtime. This subclass supports just digits and backspace. It never
@@ -50,7 +53,7 @@ static void mark(char stage)
 /* GDI glyphs for the small test vocabulary, independent of installed fonts. */
 static void label(HDC dc, RECT area, const WCHAR *text, int scale, HBRUSH ink)
 {
-    static const WCHAR alphabet[] = L"0123456789ENTRVIFYDAP";
+    static const WCHAR alphabet[] = L"0123456789ENTRVIFYDAPOK";
     static const BYTE rows[][7] = {
         {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
         {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
@@ -58,7 +61,8 @@ static void label(HDC dc, RECT area, const WCHAR *text, int scale, HBRUSH ink)
         {14,17,17,15,1,1,14},{31,16,16,30,16,16,31},{17,25,25,21,19,19,17},
         {31,4,4,4,4,4,4},{30,17,17,30,20,18,17},{17,17,17,17,17,10,4},
         {14,4,4,4,4,4,14},{31,16,16,30,16,16,16},{17,17,10,4,4,4,4},
-        {30,17,17,17,17,17,30},{14,17,17,31,17,17,17},{30,17,17,30,16,16,16}
+        {30,17,17,17,17,17,30},{14,17,17,31,17,17,17},{30,17,17,30,16,16,16},
+        {14,17,17,17,17,17,14},{17,18,20,24,20,18,17}
     };
     int count = lstrlenW(text);
     int left = (area.left + area.right - (6 * count - 1) * scale) / 2;
@@ -159,7 +163,7 @@ static void observe_input(const MSG *msg)
         pressed_target = NULL;
         button_down = button_up = button_command = FALSE;
     }
-    if (target != first && target != verify) {
+    if (!target || (popup ? target != confirm : (target != first && target != verify))) {
         mark('X');
         other_target = TRUE;
         pressed_target = NULL;
@@ -173,7 +177,7 @@ static void observe_input(const MSG *msg)
     ClientToScreen(target, &coords.origin);
     if (down) {
         coords.down = p;
-        mark(target == first ? 'L' : 'R');
+        mark(target == confirm ? 'Y' : target == first ? 'L' : 'R');
         /* A standard BUTTON may capture during its own WM_LBUTTONDOWN.
          * Check before dispatch to test Wine's original target selection. */
         if (GetCapture() != NULL) {
@@ -196,26 +200,30 @@ static void observe_input(const MSG *msg)
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 #ifdef CHAROITE_FORM
-    if (message == WM_DRAWITEM && (wparam == 102 || wparam == 103)) {
+    if (message == WM_DRAWITEM && (wparam == 102 || wparam == 103 || wparam == 104)) {
         DRAWITEMSTRUCT *item = (DRAWITEMSTRUCT *)lparam;
         FillRect(item->hDC, &item->rcItem, (HBRUSH)GetStockObject(
             item->itemState & ODS_SELECTED ? GRAY_BRUSH : LTGRAY_BRUSH));
-        label(item->hDC, item->rcItem, wparam == 103 ? L"1" : L"2", 10, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        label(item->hDC, item->rcItem, wparam == 104 ? L"OK" : wparam == 103 ? L"1" : L"2", 10, (HBRUSH)GetStockObject(BLACK_BRUSH));
         return TRUE;
     }
     if (message == WM_COMMAND && HIWORD(wparam) == BN_CLICKED && lparam &&
-            (((HWND)lparam == first && LOWORD(wparam) == 103) ||
+            ((window == popup && (HWND)lparam == confirm && LOWORD(wparam) == 104) ||
+             ((HWND)lparam == first && LOWORD(wparam) == 103) ||
              ((HWND)lparam == verify && LOWORD(wparam) == 102))) {
         BOOL paired = released_target == (HWND)lparam;
         released_target = NULL;
         button_command = TRUE;
         mark('B');
         if (paired && saw_digit && saw_release && button_up && correct_text()) {
-            if ((HWND)lparam == first) {
+            if ((HWND)lparam == first && !first_ok) {
                 first_ok = TRUE;
                 mark('1');
-                InvalidateRect(window, NULL, FALSE);
-            } else if (first_ok) {
+                open_pending = TRUE;
+            } else if (window == popup && (HWND)lparam == confirm && first_ok && popup_focused) {
+                mark('O');
+                close_pending = TRUE;
+            } else if (first_ok && returned && !popup && (HWND)lparam == verify && GetActiveWindow() == window) {
                 mark('2');
                 clicked = TRUE;
             } else out_of_order = TRUE;
@@ -254,7 +262,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         RECT client;
         GetClientRect(window, &client);
 #ifdef CHAROITE_INPUT
-        HBRUSH brush = CreateSolidBrush(clicked ? response_color : paint_color);
+        COLORREF color = clicked ? response_color : paint_color;
+#ifdef CHAROITE_FORM
+        if (window == popup) color = RGB(32, 104, 224);
+#endif
+        HBRUSH brush = CreateSolidBrush(color);
 #else
         HBRUSH brush = CreateSolidBrush(paint_color);
 #endif
@@ -264,7 +276,9 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         }
 #ifdef CHAROITE_FORM
         RECT title = {110, 0, 530, 96};
-        label(dc, title, clicked ? L"42 VERIFIED" : first_ok ? L"TAP 2" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
+        if (window == popup) title = (RECT){90, 0, 390, 88};
+        label(dc, title, window == popup ? L"TAP OK" : clicked ? L"42 VERIFIED" :
+              returned ? L"TAP 2" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
 #endif
         EndPaint(window, &paint);
         return 0;
@@ -295,10 +309,61 @@ static void repaint_client_dc(HWND window)
 }
 
 #ifdef CHAROITE_FORM
+/* Change windows after the native button has finished dispatching the click. */
+static void transition_popup(HWND parent, HINSTANCE module)
+{
+    if (open_pending) {
+        open_pending = FALSE;
+        popup = CreateWindowExW(0, L"CharoiteWine29WindowSmoke", L"Confirm",
+                WS_POPUP | WS_CLIPCHILDREN, 120, 115, 480, 260, parent, NULL, module, NULL);
+        if (!popup || GetWindow(popup, GW_OWNER) != parent) { popup_error = 69; return; }
+        confirm = CreateWindowExW(0, L"BUTTON", L"OK",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
+                80, 88, 320, 130, popup, (HMENU)104, module, NULL);
+        if (!confirm) { popup_error = 69; return; }
+        mark('V');
+        ShowWindow(popup, SW_SHOWNORMAL);
+        EnableWindow(parent, FALSE);
+        SetActiveWindow(popup);
+        SetFocus(confirm);
+        popup_focused = GetActiveWindow() == popup && GetFocus() == confirm;
+        if (!popup_focused) { popup_error = 70; return; }
+        mark('I');
+        RedrawWindow(popup, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        GdiFlush();
+    } else if (close_pending) {
+        close_pending = FALSE;
+        EnableWindow(parent, TRUE);
+        SetActiveWindow(parent);
+        if (!DestroyWindow(confirm) || !DestroyWindow(popup) || IsWindow(popup)) {
+            popup_error = 72;
+            return;
+        }
+        popup = confirm = NULL;
+        mark('J');
+        SetActiveWindow(parent);
+        SetFocus(verify);
+        if (GetActiveWindow() != parent || GetFocus() != verify || !IsWindowEnabled(parent)) {
+            popup_error = 73;
+            return;
+        }
+        returned = TRUE;
+        mark('F');
+        RedrawWindow(parent, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        GdiFlush();
+    }
+}
+
 static BOOL close_form(HWND parent)
 {
     MSG msg;
     mark('Q');
+    if (popup) {
+        EnableWindow(parent, TRUE);
+        if (IsWindow(confirm)) DestroyWindow(confirm);
+        if (IsWindow(popup)) DestroyWindow(popup);
+        popup = confirm = NULL;
+    }
     SetFocus(NULL);
     BOOL clean = SetWindowLongPtrW(field, GWLP_WNDPROC, (LONG_PTR)original_edit) != 0;
     if (clean) mark('S');
@@ -442,6 +507,7 @@ void fixture_entry(void)
     DWORD deadline_start = GetTickCount();
 #ifdef CHAROITE_FORM
     const DWORD timeout = 30000;
+    DWORD last_popup_paint = 0;
 #else
     const DWORD timeout = 20000;
 #endif
@@ -459,7 +525,20 @@ void fixture_entry(void)
             if (digit_down) mark('T');
 #endif
             DispatchMessageW(&msg);
+#ifdef CHAROITE_FORM
+            if (open_pending || close_pending) transition_popup(window, instance);
+            if (popup_error) break;
+#endif
         }
+#ifdef CHAROITE_FORM
+        if (popup_error) break;
+        /* A new Android surface can arrive after the initial Win32 paint. */
+        if (popup && GetTickCount() - last_popup_paint >= 240) {
+            RedrawWindow(popup, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            GdiFlush();
+            last_popup_paint = GetTickCount();
+        }
+#endif
         if (clicked) {
             InvalidateRect(window, NULL, FALSE);
             UpdateWindow(window);
@@ -496,7 +575,7 @@ void fixture_entry(void)
                 }
 #ifdef CHAROITE_FORM
                 if (!close_form(window)) ExitProcess(67);
-                ExitProcess(62);
+                ExitProcess(68);
 #else
                 DestroyWindow(window);
                 ExitProcess(43);
@@ -507,7 +586,7 @@ void fixture_entry(void)
     }
     save_coords();
 #ifdef CHAROITE_FORM
-    unsigned outcome = clicked ? 45 : !saw_digit ? 55 : !correct_text() ? 57 :
+    unsigned outcome = popup_error ? popup_error : popup ? 71 : clicked ? 45 : !saw_digit ? 55 : !correct_text() ? 57 :
                        !saw_release ? 56 : pre_captured ? 63 :
                        !button_down && other_target ? 64 : !button_down ? 58 :
                        !button_up ? 59 : !button_command ? 60 :

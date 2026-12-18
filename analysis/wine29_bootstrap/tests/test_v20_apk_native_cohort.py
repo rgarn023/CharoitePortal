@@ -18,18 +18,18 @@ class V28NativeCohortContract(unittest.TestCase):
 
     def test_immutable_artifacts_share_exact_provider_source(self):
         for expected in (
-            "actions/runs/50299019112/artifacts?per_page=100",
-            "f7046b3260f0a6c91b3155198b5e0426fee51a34",
-            'origin["id"] == 50299019112',
+            "actions/runs/50310244653/artifacts?per_page=100",
+            "3be01173bd57ad4e0901342d8230776701a9e89b",
+            'origin["id"] == 50310244653',
             'origin["head_sha"]',
             'assert not artifact["expired"]',
             "WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH",
-            "17226474738",
-            "17226769151",
-            "17228775513",
-            "f0874153d8f4c4f97875e7f67e3e5ae82bdc015492ef02fdaa17090431ca492a",
-            "dc7169143b8f8e8664a36d7db90f52098ed95af3ae946038cee33f53a85d5056",
-            "32bda379a3af9b2098c8f5591393b217d06728b01a191b129b3cc5d0ef548d72",
+            "17233426991",
+            "17233247634",
+            "17233750396",
+            "5d0061aaf02564627bf388f683bf5233c22b073d4a5a61da8bb620f6551230ec",
+            "11be9f4ab5c281c748b73e150b19419319eab89696bdfdb1f16ac13a737af46c",
+            "61830b4e84b9893c7fccd766c1b3809fc2cf320daf5b24cc2129a67e66055a8a",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, self.stage)
@@ -41,9 +41,10 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertIn('unzip -p \"$display\" \"$file\" | cmp - \"$assets/$file\"', self.stage)
         self.assertIn("WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH", self.stage)
         self.assertLess(self.stage.index("WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH"),
-                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/17226474738/zip\"'))
+                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/17233426991/zip\"'))
         self.assertIn("Wine29 v44 retire native HWND", self.stage)
         self.assertIn("Wine29 v44 replace scaled surface", self.stage)
+        self.assertIn('grep -aFq \'CHAROITE_WINE29_V46_ISOLATED_JNI_EXIT\' "$assets/ntdll.so"', self.stage)
         for old in ("14786954701", "14787417115", "14786854846",
                     "WINE29_V19_NATIVE_HOST_DISPLAY_COHORT",
                     "14965418391", "14965018928", "14965827499"):

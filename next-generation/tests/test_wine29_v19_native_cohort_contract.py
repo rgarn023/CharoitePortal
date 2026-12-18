@@ -1,4 +1,4 @@
-"""Source-only current v28 native WineAndroid provider provenance and isolation tests."""
+"""Source-only current v44 native WineAndroid provider provenance and isolation tests."""
 from pathlib import Path
 import unittest
 
@@ -11,19 +11,23 @@ HOST = (ROOT / "next-generation/WineActivity.java").read_text(encoding="utf-8")
 
 class NativeCohortV28(unittest.TestCase):
     def test_new_java_host_and_explorer_from_one_successful_provider(self):
-        self.assertIn("actions/artifacts/17161432972/zip", WORKFLOW)
-        self.assertIn("99e8f32f839536dd9c08e29fb35121bff5e6e39270c1b66c855b2f5051f5fe83", WORKFLOW)
-        self.assertIn("actions/artifacts/17161058091/zip", WORKFLOW)
-        self.assertIn("fbea8a1577e90e9a711538047cd95f401c277982d9171dc126bc1df2bb718219", WORKFLOW)
+        self.assertIn("actions/artifacts/17226474738/zip", WORKFLOW)
+        self.assertIn("f0874153d8f4c4f97875e7f67e3e5ae82bdc015492ef02fdaa17090431ca492a", WORKFLOW)
+        self.assertIn("actions/artifacts/17228775513/zip", WORKFLOW)
+        self.assertIn("32bda379a3af9b2098c8f5591393b217d06728b01a191b129b3cc5d0ef548d72", WORKFLOW)
         self.assertIn('(cd "$assets" && sha256sum -c SHA256SUMS)', WORKFLOW)
         self.assertIn('(cd "$assets" && sha256sum -c explorer.sha256)', WORKFLOW)
 
     def test_native_driver_is_byte_identical_to_host_cohort(self):
-        self.assertIn("actions/artifacts/17161587579/zip", WORKFLOW)
-        self.assertIn("3137e101836b2e4ca5ee4158d5914cd0a53ce27d19373321caac9bbb9a2e42ea", WORKFLOW)
+        self.assertIn("actions/artifacts/17226769151/zip", WORKFLOW)
+        self.assertIn("dc7169143b8f8e8664a36d7db90f52098ed95af3ae946038cee33f53a85d5056", WORKFLOW)
         self.assertIn("for file in win32u.dll win32u.so wineandroid.drv wineandroid.so; do", WORKFLOW)
         self.assertIn('unzip -p "$display" "$file" | cmp - "$assets/$file"', WORKFLOW)
         self.assertIn("WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH", WORKFLOW)
+        self.assertIn('origin["id"] == 50299019112', WORKFLOW)
+        self.assertIn('origin["head_sha"] == "f7046b3260f0a6c91b3155198b5e0426fee51a34"', WORKFLOW)
+        self.assertIn("Wine29 v44 retire native HWND", WORKFLOW)
+        self.assertIn("Wine29 v44 replace scaled surface", WORKFLOW)
         for stale in (
             "actions/artifacts/14778917103/zip",
             "actions/artifacts/14779061741/zip",

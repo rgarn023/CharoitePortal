@@ -12,16 +12,16 @@ HOST = (ROOT / "next-generation/WineActivity.java").read_text(encoding="utf-8")
 
 class V16DisplayArtifacts(unittest.TestCase):
     def test_exact_verified_native_host_and_explorer_zip_digests(self):
-        # GitHub Actions source-only provider run 47422146371; artifact digests
+        # GitHub Actions source-only provider run 50299019112; artifact digests
         # are published by GitHub and checked again when staging the APK.
-        self.assertIn("actions/artifacts/17161432972/zip", WORKFLOW)
+        self.assertIn("actions/artifacts/17226474738/zip", WORKFLOW)
         self.assertIn(
-            "99e8f32f839536dd9c08e29fb35121bff5e6e39270c1b66c855b2f5051f5fe83",
+            "f0874153d8f4c4f97875e7f67e3e5ae82bdc015492ef02fdaa17090431ca492a",
             WORKFLOW
         )
-        self.assertIn("actions/artifacts/17161058091/zip", WORKFLOW)
+        self.assertIn("actions/artifacts/17228775513/zip", WORKFLOW)
         self.assertIn(
-            "fbea8a1577e90e9a711538047cd95f401c277982d9171dc126bc1df2bb718219",
+            "32bda379a3af9b2098c8f5591393b217d06728b01a191b129b3cc5d0ef548d72",
             WORKFLOW
         )
         self.assertIn('(cd "$assets" && sha256sum -c SHA256SUMS)', WORKFLOW)

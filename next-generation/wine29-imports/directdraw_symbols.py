@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import struct
 import sys
 import tempfile
 
@@ -51,7 +52,62 @@ def parse_pe(raw):
             "chpe_metadata_pointer_nonzero": bool(getattr(config, "CHPEMetadataPointer", 0))}
 
 
-def resolve(images, module, symbol):
+def parse_apiset_blob(raw):
+    """Parse the pinned v6 schema; no generic API-set guessing."""
+    def words(offset, count):
+        if offset < 0 or count < 0 or offset + 4 * count > len(raw):
+            raise ValueError("API-set integer range outside schema")
+        return struct.unpack_from("<" + "I" * count, raw, offset)
+
+    version, size, _, count, entries, _, _ = words(0, 7)
+    if version != 6 or not 28 <= size <= len(raw) or count > 10000:
+        raise ValueError("Unsupported API-set schema")
+    raw = raw[:size]
+
+    def string(offset, length):
+        if length % 2 or length > 1024 or offset + length > len(raw):
+            raise ValueError("API-set string range outside schema")
+        return raw[offset:offset+length].decode("utf-16-le").lower()
+
+    schema = {}
+    for n in range(count):
+        _, no, nl, _, vo, vc = words(entries + n * 24, 6)
+        contract = string(no, nl)
+        if not contract or contract in schema or vc > 128:
+            raise ValueError("Malformed or repeated API-set contract")
+        values = {}
+        for j in range(vc):
+            _, ao, al, ho, hl = words(vo + j * 20, 5)
+            alias, host = string(ao, al), string(ho, hl)
+            if alias in values:
+                raise ValueError("Repeated API-set alias")
+            values[alias] = host
+        schema[contract.removesuffix(".dll")] = values
+    return schema
+
+
+def parse_apiset(raw):
+    import pefile
+    pe = pefile.PE(data=raw, fast_load=True)
+    sections = [x for x in pe.sections if x.Name.rstrip(b"\0") == b".apiset"]
+    if len(sections) != 1:
+        raise ValueError("Expected one pinned .apiset section")
+    return parse_apiset_blob(sections[0].get_data())
+
+
+def apiset_host(schema, contract, importer):
+    values = schema.get(contract.removesuffix(".dll"))
+    if not values:
+        return None
+    # Prefer the exact parent alias, then default. Do not choose arbitrary hosts.
+    parent = importer.lower()
+    host = values.get(parent, values.get(parent.removesuffix(".dll"), values.get("")))
+    if not host:
+        return None
+    return host if host.endswith(".dll") else host + ".dll"
+
+
+def resolve(images, module, symbol, schema=None, importer=''):
     """Return the full static forwarder chain or a bounded failure reason."""
     chain = []
     while len(chain) < 64:
@@ -60,6 +116,12 @@ def resolve(images, module, symbol):
             return chain + [key], "forwarder cycle"
         chain.append(key)
         if module not in images:
+            if schema is not None and module.startswith(("api-ms-", "ext-ms-")):
+                host = apiset_host(schema, module, importer)
+                if host is None:
+                    return chain, "API-set mapping missing"
+                module = host
+                continue
             return chain, "missing module"
         exports = images[module]["exports"]
         if symbol not in exports:
@@ -69,6 +131,7 @@ def resolve(images, module, symbol):
             return chain, None
         if "." not in target:
             return chain, "malformed forwarder"
+        importer = module
         module, symbol = target.rsplit(".", 1)
         module = module.lower()
         if not module.endswith((".dll", ".drv", ".exe")):
@@ -76,12 +139,12 @@ def resolve(images, module, symbol):
     return chain, "forwarder depth limit"
 
 
-def audit_graph(images, roots):
+def audit_graph(images, roots, schema=None):
     """Walk ordinary imports of roots and their reached providers including forwarders."""
     pending = list(roots)
     seen = set()
     missing, delayed = [], []
-    count, forwarders = 0, 0
+    count, forwarders, api_routes = 0, 0, 0
     if any(root not in images for root in roots):
         raise ValueError("Missing root PE")
     while pending:
@@ -91,16 +154,20 @@ def audit_graph(images, roots):
         seen.add(owner)
         for field, failures in (("ordinary", missing), ("delayed", delayed)):
             for module, symbol in images[owner][field]:
-                path, reason = resolve(images, module, symbol)
+                path, reason = resolve(images, module, symbol, schema, owner)
                 if field == "ordinary":
                     count += 1
-                    forwarders += int(len(path) > 1)
+                    forwarders += int(any(images[m]['exports'].get(f) is not None
+                                          for m, f in path if m in images))
+                    api_routes += int(any(m.startswith(('api-ms-', 'ext-ms-'))
+                                          for m, _ in path))
                     pending.extend(m for m, _ in path if m in images and m not in seen)
                 if reason:
                     failures.append({"owner": owner, "module": module, "symbol": symbol,
                                      "chain": path, "reason": reason})
     return {"reached_modules": sorted(seen), "ordinary_symbol_references": count,
             "ordinary_forwarded_references": forwarders,
+            "ordinary_api_set_references": api_routes,
             "ordinary_unresolved": missing, "delay_unresolved": delayed}
 
 
@@ -167,14 +234,17 @@ def inspect(provider_path, host_path, sealed_path, fixture_path, ndk_lib):
                 raise ValueError("Candidate PE import/export parsing empty: " + module)
         # GetProcAddress is dynamic in the fixture; explicitly verify its intended export.
         chain, reason = resolve(parsed, "ddraw.dll", "DirectDrawCreateEx")
-        report = audit_graph(parsed, ROOTS)
+        schema = parse_apiset(images['apisetschema.dll'])
+        report = audit_graph(parsed, ROOTS, schema)
+        report['api_set_contract_count'] = len(schema)
+        report['api_set_host_source'] = base.digest(images['apisetschema.dll'])
         report["dynamic_fixture_entry"] = {"chain": chain, "reason": reason}
         report["root_machine_metadata"] = {
             n: {k: parsed[n][k] for k in ("machine", "chpe_metadata_pointer_nonzero")}
             for n in ROOTS}
         report["native_api35_symbols"] = native_audit(binary, host, ndk_lib)
     report.update({"scope": "sealed 34 plus two host overlays and three candidates plus fixture; static ordinary PE tables only",
-                   "api_set_resolution_attempted": False, "arm64ec_redirection_verified": False,
+                   "api_set_resolution_attempted": True, "arm64ec_redirection_verified": False,
                    "runtime_verified": False, "gpu_verified": False, "apk_built": False})
     return report
 
@@ -191,4 +261,6 @@ if __name__ == "__main__":
     for field in ("ordinary_unresolved", "delay_unresolved"):
         rows = result[field]
         summary[field] = {"count": len(rows), "first_twenty": rows[:20]}
+    summary["ordinary_reference_owners_unresolved"] = sorted({x["owner"] for x in result["ordinary_unresolved"]})
+    summary["delay_reference_owners_unresolved"] = sorted({x["owner"] for x in result["delay_unresolved"]})
     print(json.dumps(summary, indent=2, sort_keys=True))

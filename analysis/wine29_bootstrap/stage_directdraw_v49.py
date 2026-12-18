@@ -18,6 +18,7 @@ PROVIDERS = {
     "opengl32.so": "76d7ebec116b91d179ea208f8da92a7cb252d328d5e592b728fc7e4a5666ccf3",
 }
 FIXTURE = "x64-ddraw-offscreen.exe"
+FIXTURE_MAX_BYTES = 512 * 1024
 ARTIFACTS = {"providers": 17272884961, "fixture": 17273392741, "symbol_audit": 17275099134}
 
 
@@ -94,7 +95,7 @@ def stage(provider_path, fixture_path, audit_path, out, runner):
     if any(sha(raw) != PROVIDERS[name] for name, raw in payload.items()):
         raise ValueError("Provider binary hash changed")
     with checked_zip(fixture_path, FIXTURE_ZIP) as fixture:
-        payload[FIXTURE] = member(fixture, FIXTURE, 65536)
+        payload[FIXTURE] = member(fixture, FIXTURE, FIXTURE_MAX_BYTES)
     # All immutable inputs and report checked BEFORE writing any output.
     manifest = {"schema_version": 1, "test_version": 49, "package": "com.charoitx",
                 "source_artifacts": ARTIFACTS,

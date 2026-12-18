@@ -1,3 +1,7 @@
+## 2026-12-18 — v49 inert CI stage first attempt blocked by fixture size bound
+
+Run 50414125707 job 155547676205: local CI tests passed, real assembly rejected AMD64 fixture at 64 KiB maximum (artifact digest and prior symbol report passed). Static-linked DirectDraw fixture is larger than legacy GDI fixture. Increase only v49 fixture's bounded CI extraction limit to 512 KiB, retain pinned ZIP SHA, no overwrite, and add regression with 70,000-byte fixture. Three local tests PASS; rerun pending. This is not a runtime failure or a change to v48. No device action.
+
 ## 2026-12-18 — Owner installed build 1278; preserved v48 report confirmed; inert v49 staging queued
 
 Owner-supplied copy report: installed experimental com.charoitx build 1278, Android API37; recorded **v48 build 1274**. Full archived report remains intact: purple, two owned popup cycles and focus returns, teal, 720x480 same-HWND resize, six ordered GDI frames, exit79, marker CHAROITE_WINE29_V46_ISOLATED_JNI_EXIT. This is confirmation of retained evidence after update, not a new v48 run or new DirectDraw result. Splash visual/audio observation still not supplied. No repeat v48, no uninstall/clear storage. Readiness 51%.

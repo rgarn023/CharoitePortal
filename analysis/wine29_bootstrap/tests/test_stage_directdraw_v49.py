@@ -43,7 +43,7 @@ class StageTests(unittest.TestCase):
             root = pathlib.Path(temp)
             inputs = [root / (n + ".zip") for n in ("provider", "fixture", "audit")]
             payload = {n: n.encode() for n in stage.PROVIDERS}
-            for p, values in zip(inputs, [payload, {stage.FIXTURE: b"fixture"}, {"symbols.json": json.dumps(report()).encode()}]):
+            for p, values in zip(inputs, [payload, {stage.FIXTURE: b"fixture" * 10000}, {"symbols.json": json.dumps(report()).encode()}]):
                 with ZipFile(p, "w") as z:
                     for name, raw in values.items(): z.writestr(name, raw)
             out = root / "wine29-v49-directdraw-assets"
@@ -56,7 +56,7 @@ class StageTests(unittest.TestCase):
                 self.assertEqual(set(m["files"]), set(payload) | {stage.FIXTURE})
                 with self.assertRaises(ValueError):
                     stage.stage(*inputs, out, root)
-            self.assertEqual((out / stage.FIXTURE).read_bytes(), b"fixture")
+            self.assertEqual((out / stage.FIXTURE).read_bytes(), b"fixture" * 10000)
 
     def test_destination_rejects_wrong_name_and_symlink(self):
         with tempfile.TemporaryDirectory() as temp:

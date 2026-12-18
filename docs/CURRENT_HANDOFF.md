@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha v42 passed on API 37
+
+Build 1266 supplied the complete saved report for build 1265, com.charoitx. The v42 run recorded both digits, separate button commands in order without preassigned capture, both Win32 teal samples, two forwarded releases and Android teal verification. FDTCEUDTCEULPB1RPB2GQSAHWZ plus Android process exit status 62 confirms clean shutdown in this run. No repeat needed. The report does not identify which copy/share path was used.
+
+Estimated readiness 44% by engineering judgment, up from 43% for verified two-control routing and clean exit. Standard EDIT behavior, multiple top-level windows and game compatibility remain open. Suggested next test is an owned popup with its own surface and a real confirmation button, then return focus to the original window and verify a further click, repaint and clean shutdown. Preserve v42 as baseline. Keep tests in fresh experimental storage and protect stable Portal, games, saves, existing prefixes and rootfs. Never clear data or uninstall.
+
 ## 2026-12-17 — Meteorite Alpha 1266 saved result sharing
 
 Received native-only v42 log FDTCEUDTCEULPB1RPB2GQSAHWZ. Both clicks, both Win32 teal reads and shutdown through the exit request are recorded. Android exit reason/status and Android teal evidence are missing from that paste. Do not infer a clean exit from Z. Keep readiness estimate 43% pending verification.

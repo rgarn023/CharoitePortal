@@ -2549,7 +2549,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 v44 native lifecycle multi-window test. Enter 42, tap 1, tap OK in the blue popup, then tap 2 on the original window. Look for teal and exit status 68." \
+              --notes "Wine29 v45 repeated owned-popup test. Enter 42, tap 1, OK, tap 1 again, OK, then 2. Look for two verified popup cycles, teal and exit status 74." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

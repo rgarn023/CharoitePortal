@@ -16,7 +16,7 @@ WORKFLOW = (ROOT.parent / ".github/workflows/charoite-next.yml").read_text(
 class V18DisplayEvidence(unittest.TestCase):
     def test_frame_checkpoint_persists_bounded_sequence_on_process_exit(self):
         self.assertIn("windowStageHistory = new java.util.ArrayDeque<>();", HOST)
-        self.assertIn("if (windowStageHistory.size() == 40) windowStageHistory.removeFirst();", HOST)
+        self.assertIn("if (windowStageHistory.size() == 64) windowStageHistory.removeFirst();", HOST)
         self.assertIn("for (String event : windowStageHistory)", HOST)
         self.assertIn("record(this, history.toString());", HOST)
         self.assertIn("Android texture available hwnd ", HOST)
@@ -36,9 +36,9 @@ class V18DisplayEvidence(unittest.TestCase):
         self.assertIn("if (pixel == paint_color && client_pixel == paint_color)", FIXTURE)
 
     def test_v19_private_one_shot_and_last_log_fallback(self):
-        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v44"', PROBE)
+        self.assertIn('prepareWindow ? "charoite-next-wine29-x64-window-v45"', PROBE)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
-        self.assertIn("for (int version = 44; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 45; version >= 1; version--)", HOST)
         self.assertIn("new java.io.RandomAccessFile(log, \"r\")", HOST)
         self.assertIn("Math.min(size, 16384L)", HOST)
 

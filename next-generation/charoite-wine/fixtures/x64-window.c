@@ -33,7 +33,8 @@ static const COLORREF response_color = RGB(16, 192, 160);
 static HWND field, first, verify, pressed_target, released_target;
 static HWND popup, confirm;
 static BOOL open_pending, close_pending, returned, popup_focused;
-static unsigned popup_error;
+static unsigned popup_error, popup_cycles;
+#define REQUIRED_POPUP_CYCLES 2u
 static BOOL first_ok, pre_captured, other_target, out_of_order;
 /* v40 isolates text shaping from key translation in the minimal display
  * runtime. This subclass supports just digits and backspace. It never
@@ -216,14 +217,18 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         button_command = TRUE;
         mark('B');
         if (paired && saw_digit && saw_release && button_up && correct_text()) {
-            if ((HWND)lparam == first && !first_ok) {
+            if ((HWND)lparam == first && !popup && !open_pending &&
+                    (!first_ok || (returned && popup_cycles < REQUIRED_POPUP_CYCLES))) {
                 first_ok = TRUE;
+                returned = FALSE;
+                popup_focused = FALSE;
                 mark('1');
                 open_pending = TRUE;
             } else if (window == popup && (HWND)lparam == confirm && first_ok && popup_focused) {
                 mark('O');
                 close_pending = TRUE;
-            } else if (first_ok && returned && !popup && (HWND)lparam == verify && GetActiveWindow() == window) {
+            } else if (first_ok && returned && !popup && popup_cycles == REQUIRED_POPUP_CYCLES &&
+                       (HWND)lparam == verify && GetActiveWindow() == window) {
                 mark('2');
                 clicked = TRUE;
             } else out_of_order = TRUE;
@@ -278,7 +283,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         RECT title = {110, 0, 530, 96};
         if (window == popup) title = (RECT){90, 0, 390, 88};
         label(dc, title, window == popup ? L"TAP OK" : clicked ? L"42 VERIFIED" :
-              returned ? L"TAP 2" : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
+              returned ? (popup_cycles < REQUIRED_POPUP_CYCLES ? L"TAP 1" : L"TAP 2") : L"ENTER 42", 6, (HBRUSH)GetStockObject(WHITE_BRUSH));
 #endif
         EndPaint(window, &paint);
         return 0;
@@ -342,11 +347,13 @@ static void transition_popup(HWND parent, HINSTANCE module)
         popup = confirm = NULL;
         mark('J');
         SetActiveWindow(parent);
-        SetFocus(verify);
-        if (GetActiveWindow() != parent || GetFocus() != verify || !IsWindowEnabled(parent)) {
+        HWND next_button = popup_cycles + 1 < REQUIRED_POPUP_CYCLES ? first : verify;
+        SetFocus(next_button);
+        if (GetActiveWindow() != parent || GetFocus() != next_button || !IsWindowEnabled(parent)) {
             popup_error = 73;
             return;
         }
+        ++popup_cycles;
         returned = TRUE;
         mark('F');
         RedrawWindow(parent, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
@@ -506,7 +513,7 @@ void fixture_entry(void)
 #endif
     DWORD deadline_start = GetTickCount();
 #ifdef CHAROITE_FORM
-    const DWORD timeout = 30000;
+    const DWORD timeout = 60000;
     DWORD last_popup_paint = 0;
 #else
     const DWORD timeout = 20000;
@@ -575,7 +582,7 @@ void fixture_entry(void)
                 }
 #ifdef CHAROITE_FORM
                 if (!close_form(window)) ExitProcess(67);
-                ExitProcess(68);
+                ExitProcess(74);
 #else
                 DestroyWindow(window);
                 ExitProcess(43);

@@ -1,0 +1,41 @@
+name: Wine29 v49 DirectDraw Inert Stage (No APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-directdraw-v49-stage.yml'
+      - 'analysis/wine29_bootstrap/stage_directdraw_v49.py'
+      - 'analysis/wine29_bootstrap/tests/test_stage_directdraw_v49.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tamper and no-overwrite contracts
+        run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_stage_directdraw_v49.py -v
+      - name: Assemble pinned v49-only inert data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ddraw-v49-inputs"
+          cd "$RUNNER_TEMP/ddraw-v49-inputs"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17272884961/zip" > provider.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17273392741/zip" > fixture.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17275099134/zip" > audit.zip
+          python3 "$GITHUB_WORKSPACE/analysis/wine29_bootstrap/stage_directdraw_v49.py" \
+            provider.zip fixture.zip audit.zip "$RUNNER_TEMP/wine29-v49-directdraw-assets"
+          test -s "$RUNNER_TEMP/wine29-v49-directdraw-assets/manifest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v49-DirectDraw-Inert-Assets-NOT-APK
+          path: ${{ runner.temp }}/wine29-v49-directdraw-assets/
+          if-no-files-found: error
+          retention-days: 90

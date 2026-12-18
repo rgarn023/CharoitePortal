@@ -36,6 +36,8 @@ static BOOL open_pending, close_pending, returned, popup_focused;
 static unsigned popup_error, popup_cycles;
 #define REQUIRED_POPUP_CYCLES 2u
 static BOOL first_ok, pre_captured, other_target, out_of_order;
+static BOOL resized;
+static const COLORREF resize_color = RGB(240, 128, 32);
 /* v40 isolates text shaping from key translation in the minimal display
  * runtime. This subclass supports just digits and backspace. It never
  * sets the answer or manufactures key, character or button messages. */
@@ -280,6 +282,12 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             DeleteObject(brush);
         }
 #ifdef CHAROITE_FORM
+        if (resized && window != popup) {
+            /* Paint only into the newly exposed lower/right region. */
+            RECT patch = {656, 420, 720, 480};
+            HBRUSH ink = CreateSolidBrush(resize_color);
+            if (ink) { FillRect(dc, &patch, ink); DeleteObject(ink); }
+        }
         RECT title = {110, 0, 530, 96};
         if (window == popup) title = (RECT){90, 0, 390, 88};
         label(dc, title, window == popup ? L"TAP OK" : clicked ? L"42 VERIFIED" :
@@ -581,8 +589,48 @@ void fixture_entry(void)
                     MsgWaitForMultipleObjectsEx(0, NULL, 20, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 }
 #ifdef CHAROITE_FORM
+                /* Retain the same HWND; move and grow only after the original
+                 * teal frame had a full live presentation interval. */
+                resized = TRUE;
+                if (!SetWindowPos(window, NULL, 64, 70, 720, 480,
+                                  SWP_NOZORDER | SWP_NOACTIVATE)) {
+                    close_form(window); ExitProcess(75);
+                }
+                RECT moved, grown;
+                if (!GetWindowRect(window, &moved) || moved.left != 64 || moved.top != 70 ||
+                    !GetClientRect(window, &grown) || grown.right != 720 || grown.bottom != 480) {
+                    close_form(window); ExitProcess(75);
+                }
+                mark('r');
+                BOOL verified = FALSE;
+                started = GetTickCount();
+                DWORD verified_at = 0;
+                while ((verified ? GetTickCount() - verified_at < 2200 :
+                       GetTickCount() - started < 5000) && IsWindowVisible(window)) {
+                    InvalidateRect(window, NULL, FALSE);
+                    UpdateWindow(window);
+                    GdiFlush();
+                    POINT patch = {700, 450};
+                    POINT teal = {16, 16};
+                    if (!ClientToScreen(window, &patch) || !ClientToScreen(window, &teal)) break;
+                    HDC local = GetDC(window);
+                    HDC screen = GetDC(NULL);
+                    BOOL match = local && screen && GetPixel(local, 700, 450) == resize_color &&
+                        GetPixel(screen, patch.x, patch.y) == resize_color &&
+                        GetPixel(local, 16, 16) == response_color &&
+                        GetPixel(screen, teal.x, teal.y) == response_color;
+                    if (local) ReleaseDC(window, local);
+                    if (screen) ReleaseDC(NULL, screen);
+                    if (match && !verified) { verified = TRUE; verified_at = GetTickCount(); mark('g'); }
+                    for (unsigned n = 0; n < 32 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++n) {
+                        TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    if (verified && GetTickCount() - verified_at >= 2200) break;
+                    MsgWaitForMultipleObjectsEx(0, NULL, 120, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                }
                 if (!close_form(window)) ExitProcess(67);
-                ExitProcess(74);
+                ExitProcess(verified ? 77 : 76);
 #else
                 DestroyWindow(window);
                 ExitProcess(43);

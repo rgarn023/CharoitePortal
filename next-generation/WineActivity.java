@@ -50,6 +50,7 @@ public final class WineActivity extends Activity {
     // Only a posted Android frame (not a Win32 screen-DC readback) can prove presentation.
     private boolean presentedPurpleWindow;
     private boolean presentedTeal;
+    private boolean presentedResize;
     private boolean reportedResponseSample;
     private int inputWindow;
     private boolean inputHeld;
@@ -97,7 +98,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v46, recorded build ");
+            history.append("Window test v47, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -307,6 +308,35 @@ public final class WineActivity extends Activity {
         }
         // The desktop can have its own SurfaceTexture. Only sample
         // an actual, sized child window after Android posts a frame.
+        if (presentedTeal && hwnd == inputWindow && !presentedResize &&
+                view.getLeft() == 64 && view.getTop() == 70 &&
+                view.getWidth() == 720 && view.getHeight() == 480 &&
+                view.isAvailable() && !isFinishing() && !isDestroyed()) {
+            Bitmap resizedFrame = null;
+            long time = android.os.SystemClock.uptimeMillis();
+            if (time - lastFrameReadbackAt < 250) return;
+            lastFrameReadbackAt = time;
+            try {
+                resizedFrame = view.getBitmap(64, 64);
+                if (resizedFrame == null) return;
+                int patch = resizedFrame.getPixel(62, 60);
+                int base = resizedFrame.getPixel(2, 2);
+                if (Math.abs(android.graphics.Color.red(patch) - 240) <= 8 &&
+                        Math.abs(android.graphics.Color.green(patch) - 128) <= 8 &&
+                        Math.abs(android.graphics.Color.blue(patch) - 32) <= 8 &&
+                        Math.abs(android.graphics.Color.red(base) - 16) <= 8 &&
+                        Math.abs(android.graphics.Color.green(base) - 192) <= 8 &&
+                        Math.abs(android.graphics.Color.blue(base) - 160) <= 8) {
+                    presentedResize = true;
+                    recordWindowStage("Android resized frame VERIFIED: same hwnd, 720x480 at 64,70; new orange region and teal base.");
+                }
+            } catch (RuntimeException failure) {
+                android.util.Log.w("Wine29Display", "Resized frame unavailable", failure);
+            } finally {
+                if (resizedFrame != null) resizedFrame.recycle();
+            }
+            return;
+        }
         if (hwnd == desktopHwnd || presentedTeal || (presentedPurpleWindow && (!inputReleased || hwnd != inputWindow)) || isFinishing()
                 || isDestroyed() || !view.isAvailable()
                 || view.getWidth() < 16 || view.getHeight() < 16) return;
@@ -442,7 +472,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 46; version >= 1; version--) {
+        for (int version = 47; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -492,13 +522,14 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = readFormStages(log) + report;
-        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
-        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
                 + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
-        if (logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
+        if (logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
+        if (logVersion == 47) report = "Resize: r moved/resized original HWND, g both DCs verified new orange region and teal base.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -512,7 +543,7 @@ public final class WineActivity extends Activity {
                     in.readFully(data);
                 }
                 String steps = new String(data, StandardCharsets.US_ASCII);
-                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZGVIYOJ]{1,96}"))
+                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZGVIYOJrg]{1,96}"))
                     return "Win32 numeric subclass stages " + steps +
                             " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B command).\n";
             }
@@ -717,7 +748,7 @@ public final class WineActivity extends Activity {
             if (line.startsWith("Win32 numeric subclass stages "))
                 summary.append(line.split(" \\(", 2)[0]).append('\n');
         }
-        if (recordedWindowVersion(saved) == 46)
+        if (recordedWindowVersion(saved) >= 46)
             summary.append(nativeLog.contains("CHAROITE_WINE29_V46_ISOLATED_JNI_EXIT")
                     ? "Isolated JNI exit boundary reached.\n"
                     : "Isolated JNI exit boundary not recorded.\n");
@@ -797,11 +828,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v46").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v47").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 46) {
+                if (prior == null || recordedWindowVersion(prior) != 47) {
                     showWindowLog(portal);
                     return;
                 }
@@ -899,6 +930,9 @@ public final class WineActivity extends Activity {
                         case 67: return report + "\nWindows could not restore the edit procedure or destroy every test window.";
                         case 68: return report + "\nWindows verified 42, 1, popup OK, focus return, 2 and both teal pixels.";
                         case 74: return report + "\nWindows verified 42, two owned popup confirmations and focus returns, final 2 and both teal pixels.";
+                        case 75: return report + "\nWindows move or resize geometry failed.";
+                        case 76: return report + "\nWindows resized but new-region or teal readback failed.";
+                        case 77: return report + "\nWindows verified both popups, teal, moved/resized owner and both DCs at new-region orange and teal pixels.";
                         case 69: return report + "\nWindows could not create the owned popup or OK button.";
                         case 70: return report + "\nWindows could not focus the popup button.";
                         case 71: return report + "\nWindows did not receive a complete popup OK click.";

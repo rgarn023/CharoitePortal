@@ -1,3 +1,9 @@
+## 2026-12-17 — Meteorite Alpha 1266 saved result sharing
+
+Received native-only v42 log FDTCEUDTCEULPB1RPB2GQSAHWZ. Both clicks, both Win32 teal reads and shutdown through the exit request are recorded. Android exit reason/status and Android teal evidence are missing from that paste. Do not infer a clean exit from Z. Keep readiness estimate 43% pending verification.
+
+Experimental com.charoitx c729b289865282ee3a5c6673f221bc1e59101f67, signed release run 50191853391. Same v42 test. No repeat needed. Use View or share Wine29 result for a screenshot or Android share chooser, or Copy summary. Look for v42 recorded build 1265, Android process exit status 62 and teal verification. The log viewer now copies the matched full report or explicitly labels unmatched native logs. Clipboard behavior on device remains unverified. Preserve existing data, stable Portal, games, saves, prefixes and rootfs. Never clear storage or uninstall.
+
 ## 2026-12-17 — Meteorite Alpha 1265 v42 shutdown test awaiting API 37 confirmation
 
 Build 1264 v41 processed 42 and both unassisted initial presses (FDTCEUDTCEULPB1RPB2), with coordinates and Android teal verified. Exit was signal 11, not normal status 62. A provisional right button texture (0x20024) registered at 1×1 then 264×130 despite child painting in the parent. Last log showed that control's destruction followed by FORTIFY reporting a lock on a destroyed mutex. Exact cause unconfirmed. Routing demonstrated, shutdown remains open. Estimated readiness stays 43% pending a clean run.

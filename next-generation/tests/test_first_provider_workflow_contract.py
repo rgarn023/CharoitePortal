@@ -24,6 +24,8 @@ class FirstProviderWorkflowContract(unittest.TestCase):
             "  pull_request:\n"
             "    branches: [main]\n"
             "    paths:\n"
+            "      - 'analysis/wine29_bootstrap/patch_android_surface_lifetime.py'\n"
+            "      - 'analysis/wine29_bootstrap/tests/test_android_surface_lifetime.py'\n"
             "      - 'analysis/wine29_bootstrap/patch_android_screen_pixel.py'\n"
             "      - '.github/workflows/wine29-first-provider-crossbuild.yml'\n"
             "  #",

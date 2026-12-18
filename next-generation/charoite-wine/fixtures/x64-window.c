@@ -38,6 +38,9 @@ static unsigned popup_error, popup_cycles;
 static BOOL first_ok, pre_captured, other_target, out_of_order;
 static BOOL resized;
 static const COLORREF resize_color = RGB(240, 128, 32);
+#define ANIMATION_FRAMES 6u
+static unsigned animation_step;
+static const COLORREF sprite_color = RGB(224, 48, 112);
 /* v40 isolates text shaping from key translation in the minimal display
  * runtime. This subclass supports just digits and backspace. It never
  * sets the answer or manufactures key, character or button messages. */
@@ -287,6 +290,12 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             RECT patch = {656, 420, 720, 480};
             HBRUSH ink = CreateSolidBrush(resize_color);
             if (ink) { FillRect(dc, &patch, ink); DeleteObject(ink); }
+            if (animation_step && animation_step <= ANIMATION_FRAMES) {
+                LONG x = 96 + 100 * (animation_step - 1);
+                RECT sprite = {x - 28, 424, x + 28, 472};
+                HBRUSH moving = CreateSolidBrush(sprite_color);
+                if (moving) { FillRect(dc, &sprite, moving); DeleteObject(moving); }
+            }
         }
         RECT title = {110, 0, 530, 96};
         if (window == popup) title = (RECT){90, 0, 390, 88};
@@ -629,8 +638,59 @@ void fixture_entry(void)
                     if (verified && GetTickCount() - verified_at >= 2200) break;
                     MsgWaitForMultipleObjectsEx(0, NULL, 120, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 }
+                if (!verified) {
+                    if (!close_form(window)) ExitProcess(67);
+                    ExitProcess(76);
+                }
+                /* Exercise a changing GDI frame, not six samples of a static color.
+                 * Every step requires the new sprite and all five cleared slots
+                 * in both DCs, while the base and resize marker stay intact. */
+                BOOL animation_ok = TRUE;
+                for (unsigned frame = 0; frame < ANIMATION_FRAMES && animation_ok; ++frame) {
+                    animation_step = frame + 1;
+                    DWORD phase_start = GetTickCount(), stable_since = 0;
+                    BOOL stable = FALSE, phase_ok = FALSE;
+                    while (GetTickCount() - phase_start < 2000 && IsWindowVisible(window)) {
+                        InvalidateRect(window, NULL, FALSE);
+                        UpdateWindow(window);
+                        GdiFlush();
+                        HDC local = GetDC(window);
+                        HDC screen = GetDC(NULL);
+                        BOOL match = local && screen;
+                        for (unsigned slot = 0; slot < ANIMATION_FRAMES && match; ++slot) {
+                            POINT sample = {96 + 100 * slot, 450};
+                            POINT screen_sample = sample;
+                            COLORREF expected = slot == frame ? sprite_color : response_color;
+                            match = ClientToScreen(window, &screen_sample) &&
+                                GetPixel(local, sample.x, sample.y) == expected &&
+                                GetPixel(screen, screen_sample.x, screen_sample.y) == expected;
+                        }
+                        POINT base_point = {16, 16}, orange_point = {700, 450};
+                        if (match) match = ClientToScreen(window, &base_point) &&
+                            ClientToScreen(window, &orange_point) &&
+                            GetPixel(local, 16, 16) == response_color &&
+                            GetPixel(screen, base_point.x, base_point.y) == response_color &&
+                            GetPixel(local, 700, 450) == resize_color &&
+                            GetPixel(screen, orange_point.x, orange_point.y) == resize_color;
+                        if (local) ReleaseDC(window, local);
+                        if (screen) ReleaseDC(NULL, screen);
+                        if (!match) stable = FALSE;
+                        else if (!stable) { stable = TRUE; stable_since = GetTickCount(); }
+                        else if (GetTickCount() - stable_since >= 900) {
+                            mark((char)('a' + frame));
+                            phase_ok = TRUE;
+                            break;
+                        }
+                        for (unsigned n = 0; n < 32 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++n) {
+                            TranslateMessage(&msg);
+                            DispatchMessageW(&msg);
+                        }
+                        MsgWaitForMultipleObjectsEx(0, NULL, 100, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                    }
+                    animation_ok = phase_ok;
+                }
                 if (!close_form(window)) ExitProcess(67);
-                ExitProcess(verified ? 77 : 76);
+                ExitProcess(animation_ok ? 79 : 78);
 #else
                 DestroyWindow(window);
                 ExitProcess(43);

@@ -51,6 +51,8 @@ public final class WineActivity extends Activity {
     private boolean presentedPurpleWindow;
     private boolean presentedTeal;
     private boolean presentedResize;
+    private static final int ANIMATION_FRAMES = 6;
+    private int animationFrames;
     private boolean reportedResponseSample;
     private int inputWindow;
     private boolean inputHeld;
@@ -98,7 +100,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v47, recorded build ");
+            history.append("Window test v48, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -280,6 +282,12 @@ public final class WineActivity extends Activity {
         });
     }
 
+    private static boolean frameColor(int rgb, int red, int green, int blue) {
+        return Math.abs(android.graphics.Color.red(rgb) - red) <= 8 &&
+                Math.abs(android.graphics.Color.green(rgb) - green) <= 8 &&
+                Math.abs(android.graphics.Color.blue(rgb) - blue) <= 8;
+    }
+
     private void samplePostedFrame(TextureView view, int hwnd) {
         if (windows.get(hwnd) != view || !view.isShown()) return;
         if (hwnd == popupWindow) {
@@ -334,6 +342,39 @@ public final class WineActivity extends Activity {
                 android.util.Log.w("Wine29Display", "Resized frame unavailable", failure);
             } finally {
                 if (resizedFrame != null) resizedFrame.recycle();
+            }
+            return;
+        }
+        if (presentedResize && hwnd == inputWindow && animationFrames < ANIMATION_FRAMES &&
+                view.getLeft() == 64 && view.getTop() == 70 &&
+                view.getWidth() == 720 && view.getHeight() == 480 &&
+                view.isAvailable() && !isFinishing() && !isDestroyed()) {
+            Bitmap moving = null;
+            long time = android.os.SystemClock.uptimeMillis();
+            if (time - lastFrameReadbackAt < 250) return;
+            lastFrameReadbackAt = time;
+            try {
+                moving = view.getBitmap(64, 64);
+                if (moving == null) return;
+                boolean match = frameColor(moving.getPixel(2, 2), 16, 192, 160) &&
+                        frameColor(moving.getPixel(62, 60), 240, 128, 32);
+                for (int slot = 0; slot < ANIMATION_FRAMES && match; ++slot) {
+                    int x = (96 + 100 * slot) * 64 / 720;
+                    int pixel = moving.getPixel(x, 60);
+                    match = slot == animationFrames ? frameColor(pixel, 224, 48, 112) :
+                            frameColor(pixel, 16, 192, 160);
+                }
+                if (match) {
+                    ++animationFrames;
+                    recordWindowStage("Android animated frame VERIFIED " + animationFrames +
+                            "/" + ANIMATION_FRAMES + ": new sprite position and cleared prior slots.");
+                    if (animationFrames == ANIMATION_FRAMES)
+                        recordWindowStage("Android continuous frame sequence VERIFIED: 6/6 in order.");
+                }
+            } catch (RuntimeException failure) {
+                android.util.Log.w("Wine29Display", "Animated frame unavailable", failure);
+            } finally {
+                if (moving != null) moving.recycle();
             }
             return;
         }
@@ -472,7 +513,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 47; version >= 1; version--) {
+        for (int version = 48; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -522,14 +563,15 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = readFormStages(log) + report;
-        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47 || logVersion == 48) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47 || logVersion == 48) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47 || logVersion == 48) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
-        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47 || logVersion == 48) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
                 + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
-        if (logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
-        if (logVersion == 47) report = "Resize: r moved/resized original HWND, g both DCs verified new orange region and teal base.\n" + report;
+        if (logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46 || logVersion == 47 || logVersion == 48) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
+        if (logVersion == 47 || logVersion == 48) report = "Resize: r moved/resized original HWND, g both DCs verified new orange region and teal base.\n" + report;
+        if (logVersion == 48) report = "Animation: a-f six ordered live sprite positions; both DCs verify active and cleared slots.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -543,7 +585,7 @@ public final class WineActivity extends Activity {
                     in.readFully(data);
                 }
                 String steps = new String(data, StandardCharsets.US_ASCII);
-                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZGVIYOJrg]{1,96}"))
+                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZGVIYOJrgabcdef]{1,96}"))
                     return "Win32 numeric subclass stages " + steps +
                             " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B command).\n";
             }
@@ -828,11 +870,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v47").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v48").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 47) {
+                if (prior == null || recordedWindowVersion(prior) != 48) {
                     showWindowLog(portal);
                     return;
                 }
@@ -933,6 +975,8 @@ public final class WineActivity extends Activity {
                         case 75: return report + "\nWindows move or resize geometry failed.";
                         case 76: return report + "\nWindows resized but new-region or teal readback failed.";
                         case 77: return report + "\nWindows verified both popups, teal, moved/resized owner and both DCs at new-region orange and teal pixels.";
+                        case 78: return report + "\nWindows animation sequence did not verify all six live frames.";
+                        case 79: return report + "\nWindows verified popups, resize and six ordered animated frames in both DCs.";
                         case 69: return report + "\nWindows could not create the owned popup or OK button.";
                         case 70: return report + "\nWindows could not focus the popup button.";
                         case 71: return report + "\nWindows did not receive a complete popup OK click.";
@@ -1074,7 +1118,7 @@ public final class WineActivity extends Activity {
         record(this, "Interrupted while running the x64 window fixture.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
-        timeout.postDelayed(stop, 75000);
+        timeout.postDelayed(stop, 95000);
         try {
             wine_init(command, environment);
         } finally {

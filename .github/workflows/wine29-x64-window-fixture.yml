@@ -36,7 +36,7 @@ jobs:
           awk '/DLL Name:/ { print toupper($3) }' "$RUNNER_TEMP/pe.txt" | sort -u > "$RUNNER_TEMP/imports.txt"
           diff -u <(printf '%s\n' GDI32.DLL KERNEL32.DLL USER32.DLL) "$RUNNER_TEMP/imports.txt"
           (cd out && sha256sum x64-window.exe > SHA256SUMS)
-      - name: Compile v47 interactive AMD64 form and verify imports (no execution)
+      - name: Compile v48 interactive AMD64 form and verify imports (no execution)
         run: |
           set -euo pipefail
           x86_64-w64-mingw32-gcc-posix -DCHAROITE_INPUT -DCHAROITE_FORM -Os -fno-stack-protector \

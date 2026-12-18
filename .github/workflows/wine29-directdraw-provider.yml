@@ -9,6 +9,8 @@ on:
       - 'next-generation/wine29-imports/directdraw_inventory.py'
       - 'next-generation/wine29-imports/classify.py'
       - 'next-generation/wine29-imports/test_directdraw_inventory.py'
+      - 'analysis/wine29_bootstrap/patch_no_vulkan_surface_update.py'
+      - 'analysis/wine29_bootstrap/tests/test_no_vulkan_surface_update.py'
       - 'next-generation/charoite-wine/prepare-source.sh'
       - 'next-generation/charoite-wine/build-arm64ec-ntdll.sh'
 
@@ -28,6 +30,8 @@ jobs:
           persist-credentials: false
       - name: Verify fail-closed inventory logic
         run: python3 -m unittest discover -s next-generation/wine29-imports -p test_directdraw_inventory.py -v
+      - name: Verify no-Vulkan branch repair offline
+        run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_no_vulkan_surface_update.py -v
       - uses: android-actions/setup-android@v4
       - name: Install pinned Android NDK
         run: |
@@ -68,6 +72,7 @@ jobs:
           ROOT="$RUNNER_TEMP/charoite-ddraw-source"
           bash next-generation/charoite-wine/prepare-source.sh "$ROOT"
           test "$(git -C "$ROOT" rev-parse HEAD)" = c74acb09d51b447f5d5ac56c87608d3ec565a767
+          python3 analysis/wine29_bootstrap/patch_no_vulkan_surface_update.py "$ROOT"
           git -C "$ROOT" diff --check
           bash next-generation/charoite-wine/build-arm64ec-ntdll.sh "$ROOT" \
             "$ANDROID_HOME/ndk/27.3.13750724" "$RUNNER_TEMP/charoite-llvm-mingw"
@@ -77,6 +82,9 @@ jobs:
           BUILD="$RUNNER_TEMP/charoite-ddraw-source/charoite-arm64ec-android"
           OUT="$RUNNER_TEMP/ddraw-provider"
           mkdir "$OUT"
+          git -C "$RUNNER_TEMP/charoite-ddraw-source" diff -- dlls/win32u/vulkan.c > "$OUT/no-vulkan-update-source.patch"
+          test -s "$OUT/no-vulkan-update-source.patch"
+          sha256sum "$OUT/no-vulkan-update-source.patch" > "$OUT/no-vulkan-update-source.sha256"
           make -C "$BUILD" -j2 dlls/ddraw/aarch64-windows/ddraw.dll \
             dlls/wined3d/aarch64-windows/wined3d.dll \
             dlls/opengl32/aarch64-windows/opengl32.dll \

@@ -1,4 +1,4 @@
-"""Isolated v45 x64 graphics one-shot: consumed v1-v44 remain immutable."""
+"""Isolated v45 x64 graphics one-shot: consumed v1-v45 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v45"', selection)
-        for version in range(1, 45):
+        self.assertIn('"charoite-next-wine29-x64-window-v46"', selection)
+        for version in range(1, 46):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 45; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 46; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -51,7 +51,7 @@ class V29DisplayScratch(unittest.TestCase):
 
     def test_preserve_first_run_and_trace_real_character_delivery(self):
         launch = HOST.split("private static void launch(Activity portal, boolean window)", 1)[1]
-        self.assertLess(launch.index("window-v45"), launch.index("record(portal,"))
+        self.assertLess(launch.index("window-v46"), launch.index("record(portal,"))
         self.assertIn("window && state != null", HOST)
         self.assertIn("file.length() <= 96", HOST)
         self.assertIn("case WM_CHAR:", FIXTURE)
@@ -134,6 +134,13 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("Popup closed — tap 1 again", HOST)
         self.assertIn("case 74:", HOST)
 
+    def test_v46_isolated_exit_is_opt_in_and_signal_stays_failure(self):
+        self.assertEqual(PROBE.count('env.put("CHAROITE_WINE29_ISOLATED_JNI_EXIT", "1")'), 1)
+        self.assertIn('CHAROITE_WINE29_V46_ISOLATED_JNI_EXIT', WORKFLOW)
+        self.assertIn('Isolated JNI exit boundary not recorded.', HOST)
+        self.assertIn('ApplicationExitInfo.REASON_SIGNALED', HOST)
+        self.assertIn('case 74:', HOST)
+ 
     def test_real_click_and_repaint_required(self):
         self.assertIn("WM_LBUTTONDOWN", FIXTURE)
         self.assertIn("WM_LBUTTONUP", FIXTURE)
@@ -174,7 +181,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2", FIXTURE)
         self.assertIn("file.length() != 80", HOST)
         self.assertIn("file.getCanonicalFile().equals(file.getAbsoluteFile())", HOST)
-        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45)", HOST)
+        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46)", HOST)
 
 
     def test_teal_presentation_needs_live_window_and_real_texture(self):

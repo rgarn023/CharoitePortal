@@ -97,7 +97,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v45, recorded build ");
+            history.append("Window test v46, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -442,7 +442,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 45; version >= 1; version--) {
+        for (int version = 46; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -492,13 +492,13 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45) report = readFormStages(log) + report;
-        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
-        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+        if (logVersion == 42 || logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
                 + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
-        if (logVersion == 43 || logVersion == 44 || logVersion == 45) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
+        if (logVersion == 43 || logVersion == 44 || logVersion == 45 || logVersion == 46) report = "Popup: V created, I focused, Y pressed, O confirmed, J destroyed, F focus.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -717,6 +717,10 @@ public final class WineActivity extends Activity {
             if (line.startsWith("Win32 numeric subclass stages "))
                 summary.append(line.split(" \\(", 2)[0]).append('\n');
         }
+        if (recordedWindowVersion(saved) == 46)
+            summary.append(nativeLog.contains("CHAROITE_WINE29_V46_ISOLATED_JNI_EXIT")
+                    ? "Isolated JNI exit boundary reached.\n"
+                    : "Isolated JNI exit boundary not recorded.\n");
         return summary.toString().trim();
     }
 
@@ -793,11 +797,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v45").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v46").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 45) {
+                if (prior == null || recordedWindowVersion(prior) != 46) {
                     showWindowLog(portal);
                     return;
                 }
@@ -929,6 +933,7 @@ public final class WineActivity extends Activity {
                     }
                 }
                 return exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        || exit.getReason() == ApplicationExitInfo.REASON_SIGNALED
                         ? report + readAbortMessage(exit) : report;
             }
         } catch (RuntimeException failure) {

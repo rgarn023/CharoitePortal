@@ -294,6 +294,41 @@ static void repaint_client_dc(HWND window)
     ReleaseDC(window, dc);
 }
 
+#ifdef CHAROITE_FORM
+static BOOL close_form(HWND parent)
+{
+    MSG msg;
+    mark('Q');
+    SetFocus(NULL);
+    BOOL clean = SetWindowLongPtrW(field, GWLP_WNDPROC, (LONG_PTR)original_edit) != 0;
+    if (clean) mark('S');
+    /* Reverse creation order. The controls paint into the still-live parent. */
+    BOOL right_closed = DestroyWindow(verify);
+    BOOL left_closed = DestroyWindow(first);
+    BOOL field_closed = DestroyWindow(field);
+    if (right_closed && left_closed && field_closed) mark('A');
+    else clean = FALSE;
+    GdiFlush();
+    if (DestroyWindow(parent)) mark('H');
+    else clean = FALSE;
+    /* Allow pending driver events to run before process teardown. */
+    DWORD start = GetTickCount();
+    do {
+        for (unsigned n = 0; n < 32 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++n) {
+            if (msg.message == WM_QUIT) break;
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        MsgWaitForMultipleObjectsEx(0, NULL, 15, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+    } while (GetTickCount() - start < 200);
+    mark('W');
+    if (IsWindow(parent) || IsWindow(verify) || IsWindow(first) || IsWindow(field)) clean = FALSE;
+    mark('Z');
+    if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
+    return clean;
+}
+#endif
+
 void fixture_entry(void)
 {
 #ifdef CHAROITE_INPUT
@@ -438,6 +473,9 @@ void fixture_entry(void)
             if (result == response_color && visible == response_color && IsWindowVisible(window)) {
                 if (GetCapture() == window) ReleaseCapture();
                 save_coords();
+#ifdef CHAROITE_FORM
+                mark('G');
+#endif
                 /* Wine flushes dirty window surfaces while servicing messages.
                  * Keep the HWND live through multiple presentation cycles. */
                 DWORD started = GetTickCount();
@@ -456,11 +494,11 @@ void fixture_entry(void)
                     }
                     MsgWaitForMultipleObjectsEx(0, NULL, 20, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 }
-                DestroyWindow(window);
 #ifdef CHAROITE_FORM
-                if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
+                if (!close_form(window)) ExitProcess(67);
                 ExitProcess(62);
 #else
+                DestroyWindow(window);
                 ExitProcess(43);
 #endif
             }
@@ -474,8 +512,7 @@ void fixture_entry(void)
                        !button_down && other_target ? 64 : !button_down ? 58 :
                        !button_up ? 59 : !button_command ? 60 :
                        first_ok ? 65 : out_of_order ? 66 : 61;
-    DestroyWindow(window);
-    if (trace_file != INVALID_HANDLE_VALUE) CloseHandle(trace_file);
+    close_form(window);
     ExitProcess(outcome);
 #else
     BOOL lost = lost_capture || GetCapture() != window;

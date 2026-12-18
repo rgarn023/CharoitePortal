@@ -1,4 +1,4 @@
-"""Isolated v41 x64 graphics one-shot: consumed v1-v40 remain immutable."""
+"""Isolated v42 x64 graphics one-shot: consumed v1-v41 remain immutable."""
 from pathlib import Path
 import unittest
 
@@ -12,8 +12,8 @@ WORKFLOW = (ROOT / ".github/workflows/charoite-next.yml").read_text(encoding="ut
 class V29DisplayScratch(unittest.TestCase):
     def test_no_consumed_directory_reused(self):
         selection = PROBE.split("String scratchName = prepareWindow ?", 1)[1].split(";", 1)[0]
-        self.assertIn('"charoite-next-wine29-x64-window-v41"', selection)
-        for version in range(1, 41):
+        self.assertIn('"charoite-next-wine29-x64-window-v42"', selection)
+        for version in range(1, 42):
             self.assertNotIn(f'"charoite-next-wine29-x64-window-v{version}"', selection)
         self.assertIn("if (!newScratch.mkdir())", PROBE)
         self.assertIn("One-shot scratch exists or cannot be created", PROBE)
@@ -21,7 +21,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertNotIn(".delete(", PROBE)
 
     def test_last_log_fallback_is_read_only_and_covers_history(self):
-        self.assertIn("for (int version = 41; version >= 1; version--)", HOST)
+        self.assertIn("for (int version = 42; version >= 1; version--)", HOST)
         self.assertIn('"charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log"', HOST)
         self.assertNotIn("for (int version = 26; version >= 1; version--)", HOST)
 
@@ -51,7 +51,7 @@ class V29DisplayScratch(unittest.TestCase):
 
     def test_preserve_first_run_and_trace_real_character_delivery(self):
         launch = HOST.split("private static void launch(Activity portal, boolean window)", 1)[1]
-        self.assertLess(launch.index("window-v41"), launch.index("record(portal,"))
+        self.assertLess(launch.index("window-v42"), launch.index("record(portal,"))
         self.assertIn("window && state != null", HOST)
         self.assertIn("file.length() <= 96", HOST)
         self.assertIn("case WM_CHAR:", FIXTURE)
@@ -70,7 +70,27 @@ class V29DisplayScratch(unittest.TestCase):
         for status in range(62, 67):
             self.assertIn(f"case {status}:", HOST)
 
-    def test_v41_interactive_variant_only(self):
+    def test_no_provisional_child_surface_or_late_native_detach(self):
+        add = HOST.split("private void addWindow(", 1)[1].split("private void showFormKeyboard", 1)[0]
+        self.assertIn("if (hwnd == desktopHwnd)\n            desktop.addView(view,", add)
+        pos = HOST.split("public void windowPosChanged(", 1)[1].split("public void setParent", 1)[0]
+        self.assertLess(pos.index("style & 0x40000000"), pos.index("desktop.addView(view, layout)"))
+        destroy = HOST.split("public void destroyWindow(", 1)[1].split("public void windowPosChanged", 1)[0]
+        self.assertLess(destroy.index("windows.remove(hwnd)"), destroy.index("desktop.removeView(view)"))
+        detach = add.split("boolean onSurfaceTextureDestroyed", 1)[1]
+        self.assertLess(detach.index("windows.get(hwnd) == view"), detach.index("wine_surface_changed(hwnd, null"))
+        self.assertIn("surface.release();", detach)
+
+    def test_clean_exit_after_child_and_parent_destruction(self):
+        close = FIXTURE.split("static BOOL close_form(", 1)[1].split("void fixture_entry", 1)[0]
+        for name in ("field", "first", "verify"):
+            self.assertLess(close.index(f"DestroyWindow({name})"), close.index("DestroyWindow(parent)"))
+        self.assertLess(close.index("DestroyWindow(parent)"), close.index("mark('W')"))
+        self.assertIn("if (!close_form(window)) ExitProcess(67);", FIXTURE)
+        self.assertIn("case 67:", HOST)
+        self.assertIn("ApplicationExitInfo.REASON_EXIT_SELF", HOST)
+
+    def test_v42_interactive_variant_only(self):
         self.assertIn("-DCHAROITE_INPUT", WORKFLOW)
         self.assertIn('root + "x64-input.sha256"', PROBE)
         self.assertIn('String executable = "x64-input.exe"', PROBE)
@@ -122,7 +142,7 @@ class V29DisplayScratch(unittest.TestCase):
         self.assertIn("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2", FIXTURE)
         self.assertIn("file.length() != 80", HOST)
         self.assertIn("file.getCanonicalFile().equals(file.getAbsoluteFile())", HOST)
-        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41)", HOST)
+        self.assertIn("if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42)", HOST)
 
 
     def test_teal_presentation_needs_live_window_and_real_texture(self):

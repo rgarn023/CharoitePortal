@@ -93,7 +93,7 @@ public final class WineActivity extends Activity {
             windowStageHistory.addLast(stage);
             StringBuilder history = new StringBuilder(
                     "Interrupted during Wine29 x64 window test; Android frame checkpoints:\n");
-            history.append("Window test v41, recorded build ");
+            history.append("Window test v42, recorded build ");
             try {
                 history.append(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode());
             } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException failure) {
@@ -156,6 +156,7 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
+                if (windows.get(hwnd) != view || !view.isShown()) return;
                 surface = new Surface(texture);
                 recordWindowStage("Android texture available hwnd "
                         + Integer.toHexString(hwnd) + " size " + width + "x" + height + ".");
@@ -166,7 +167,8 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
-                if (surface != null) wine_surface_changed(hwnd, surface, opengl);
+                if (surface == null || windows.get(hwnd) != view || !view.isShown()) return;
+                wine_surface_changed(hwnd, surface, opengl);
                 if (hwnd != desktopHwnd) recordWindowStage("Android child texture size "
                         + width + "x" + height + ".");
             }
@@ -175,7 +177,10 @@ public final class WineActivity extends Activity {
             public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
                 if (surface != null) {
                     try {
-                        wine_surface_changed(hwnd, null, opengl);
+                        // Native destroyWindow already retired this handle. Only
+                        // notify Wine of independent Android surface loss.
+                        if (windows.get(hwnd) == view && !isFinishing() && !isDestroyed())
+                            wine_surface_changed(hwnd, null, opengl);
                     } finally {
                         surface.release();
                         surface = null;
@@ -190,7 +195,10 @@ public final class WineActivity extends Activity {
             }
         });
         windows.put(hwnd, view);
-        desktop.addView(view, new FrameLayout.LayoutParams(width, height));
+        // Do not attach a provisional 1x1 view. A TextureView can become
+        // available before Wine sends the first style and position callback.
+        if (hwnd == desktopHwnd)
+            desktop.addView(view, new FrameLayout.LayoutParams(width, height));
     }
 
     // Only the isolated form can receive edits. The Windows EDIT and BUTTON
@@ -321,7 +329,7 @@ public final class WineActivity extends Activity {
             TextureView view = windows.get(hwnd);
             if (view == null) return;
             windows.remove(hwnd);
-            desktop.removeView(view);
+            if (view.getParent() == desktop) desktop.removeView(view);
         });
     }
 
@@ -336,14 +344,15 @@ public final class WineActivity extends Activity {
                     Math.max(1, right - left), Math.max(1, bottom - top));
             layout.leftMargin = left;
             layout.topMargin = top;
-            view.setLayoutParams(layout);
-            // Wine paints WS_CHILD controls into the parent's GDI surface.
-            // An empty sibling texture would obscure that paint and intercept taps.
-            if ((style & 0x40000000) != 0) {
-                view.setVisibility(TextureView.INVISIBLE);
+            // WS_CHILD controls share their parent's Wine GDI surface.
+            if (hwnd != desktopHwnd && ((style & 0x40000000) != 0 ||
+                    (style & WS_VISIBLE) == 0 || right <= left || bottom <= top)) {
+                if (view.getParent() != null) view.setVisibility(TextureView.INVISIBLE);
                 return;
             }
-            view.setVisibility((style & WS_VISIBLE) != 0 ? TextureView.VISIBLE : TextureView.INVISIBLE);
+            if (view.getParent() == null) desktop.addView(view, layout);
+            else view.setLayoutParams(layout);
+            view.setVisibility(TextureView.VISIBLE);
             if (hwnd != desktopHwnd && !recordedDrawableWindow
                     && (style & WS_VISIBLE) != 0
                     && right - left >= 16 && bottom - top >= 16) {
@@ -367,7 +376,7 @@ public final class WineActivity extends Activity {
     private static String readWindowLog(Activity portal, int requestedVersion) {
         File log = portal.getNoBackupFilesDir();
         int logVersion = 0;
-        for (int version = 41; version >= 1; version--) {
+        for (int version = 42; version >= 1; version--) {
             if (requestedVersion != 0 && version != requestedVersion) continue;
             log = new File(portal.getNoBackupFilesDir(),
                     "charoite-next-wine29-x64-window-v" + version + "/x64-window-native.log");
@@ -417,10 +426,12 @@ public final class WineActivity extends Activity {
         } catch (IOException failure) {
             report = "Could not read the preserved Wine window log.";
         }
-        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41) report = readInputCoordinates(log, logVersion) + report;
-        if (logVersion == 40 || logVersion == 41) report = readFormStages(log) + report;
-        if (logVersion == 41) report = "Routing: L/R left/right press, P paired release, M mismatch, "
+        if (logVersion == 37 || logVersion == 38 || logVersion == 39 || logVersion == 40 || logVersion == 41 || logVersion == 42) report = readInputCoordinates(log, logVersion) + report;
+        if (logVersion == 40 || logVersion == 41 || logVersion == 42) report = readFormStages(log) + report;
+        if (logVersion == 41 || logVersion == 42) report = "Routing: L/R left/right press, P paired release, M mismatch, "
                 + "X other target, K prior capture, 1/2 accepted buttons.\n" + report;
+        if (logVersion == 42) report = "Shutdown: G both teal pixels, Q closing, S edit restored, "
+                + "A controls destroyed, H parent destroyed, W message drain complete, Z exit requested.\n" + report;
         return logVersion == 0 ? report : "Native log from window test v" + logVersion + "\n" + report;
     }
 
@@ -434,7 +445,7 @@ public final class WineActivity extends Activity {
                     in.readFully(data);
                 }
                 String steps = new String(data, StandardCharsets.US_ASCII);
-                if (steps.matches("[FNDTUCEBXLRKPM12]{1,96}"))
+                if (steps.matches("[FNDTUCEBXLRKPM12QSAHWZG]{1,96}"))
                     return "Win32 numeric subclass stages " + steps +
                             " (F focus, N no focus, D down, T translation returned, U up, C character, E edited, B command).\n";
             }
@@ -646,11 +657,11 @@ public final class WineActivity extends Activity {
     }
 
     private static void launch(Activity portal, boolean window) {
-        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v41").exists()) {
+        if (window && new File(portal.getNoBackupFilesDir(), "charoite-next-wine29-x64-window-v42").exists()) {
             if (checkpoint(portal).getBaseFile().isFile()) showLastCheck(portal);
             else {
                 String prior = loadLastWindowReport(portal);
-                if (prior == null || recordedWindowVersion(prior) != 41) {
+                if (prior == null || recordedWindowVersion(prior) != 42) {
                     showWindowLog(portal);
                     return;
                 }
@@ -743,6 +754,7 @@ public final class WineActivity extends Activity {
                         case 15: return report + "\nNeither Windows client nor screen pixel matched.";
                         case 16: return report + "\nWindows client pixel matched; screen readback did not.";
                         case 17: return report + "\nWindows screen pixel matched; client readback did not.";
+                        case 67: return report + "\nWindows could not restore the edit procedure or destroy every test window.";
                         case 62: return report + "\nWindows verified 42 and routed clicks to 1 then 2 without prior capture. Both pixels turned teal.";
                         case 63: return report + "\nMouse capture was already active before a button press.";
                         case 64: return report + "\nWindows routed pointer input outside both buttons.";

@@ -1,3 +1,7 @@
+## 2026-12-18 — v43 full native report narrows shutdown failure
+
+Owner full report: installed/recorded 1267, API 37. Purple parent 2003e and blue owned popup 20022 independently verified. Popup press/release and confirmation recorded; J/F record popup destruction and focus restoration. Trace FDTCEUDTCEULPB1VIYPBOJFQSAHWZ lacks final parent click and G (both teal pixels). Android signal 11; final native log FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x7bb6fe3280), after destroyWindow_ioctl for 0002003a. This confirms invalid mutex lifetime, not the identity of the mutex or exact faulting code. Earlier popup surface lock -22 recovered after SURFACE_CHANGED and successful posts; do not assume it caused the shutdown failure. Inspect native surface registry and window destruction ownership, pending callbacks and references; require actual final parent click, teal readbacks and normal exit. Preserve v42 baseline and all prior data; no v43 rerun. Readiness remains 44%. No new APK verified.
+
 ## 2026-12-17 — Meteorite Alpha v43 partial popup result
 
 Owner report, recorded build 1267: Android signal 11; no Android teal confirmation; two forwarded releases; owned popup blue frame verified on separate hwnd 20022; popup release forwarded. Win32 stages FDTCEUDTCEULPB1VIYPBOJFQSAHWZ. Independent popup presentation demonstrated; return focus, final repaint and clean exit not verified. Z alone is not clean termination. Readiness estimate remains 44%. Preserve v42 baseline; no v43 repeat needed.

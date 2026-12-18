@@ -5,6 +5,7 @@ on:
       # Routine Next source pushes must receive a lightweight check even when
       # the milestone-only heavyweight APK job is skipped.
       - 'next-generation/**'
+      - 'analysis/wine29_bootstrap/tests/test_v20_apk_native_cohort.py'
       - '.github/workflows/charoite-agent-pr-check.yml'
       - '.github/workflows/charoite-next.yml'
       - '.github/workflows/wine29-first-provider-crossbuild.yml'
@@ -13,6 +14,7 @@ on:
     paths:
       # Match push coverage: proposed Next source changes also need static CI.
       - 'next-generation/**'
+      - 'analysis/wine29_bootstrap/tests/test_v20_apk_native_cohort.py'
       - '.github/workflows/charoite-agent-pr-check.yml'
       - '.github/workflows/charoite-next.yml'
       - '.github/workflows/wine29-first-provider-crossbuild.yml'
@@ -43,7 +45,7 @@ jobs:
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_surface_replay_patch.py -v
       - name: Verify v21 missing native GDI surface recovery without execution
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_surface_rearm_patch.py -v
-      - name: Verify source-matched v27 signed APK cohort hashes without executing Wine
+      - name: Verify source-matched v44 signed APK cohort hashes without executing Wine
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_v20_apk_native_cohort.py -v
       - name: Verify v22 scaled Win32u Android target without executing Wine
         run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_android_scaled_surface_target_patch.py -v

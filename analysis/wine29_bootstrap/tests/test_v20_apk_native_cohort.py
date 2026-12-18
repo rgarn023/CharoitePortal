@@ -18,18 +18,18 @@ class V28NativeCohortContract(unittest.TestCase):
 
     def test_immutable_artifacts_share_exact_provider_source(self):
         for expected in (
-            "actions/runs/50152125163/artifacts?per_page=100",
-            "de6b3de11e4a9c87832981e63e9c235538445f1d",
-            'origin["id"] == 50152125163',
+            "actions/runs/50299019112/artifacts?per_page=100",
+            "f7046b3260f0a6c91b3155198b5e0426fee51a34",
+            'origin["id"] == 50299019112',
             'origin["head_sha"]',
             'assert not artifact["expired"]',
             "WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH",
-            "17161432972",
-            "17161587579",
-            "17161058091",
-            "99e8f32f839536dd9c08e29fb35121bff5e6e39270c1b66c855b2f5051f5fe83",
-            "3137e101836b2e4ca5ee4158d5914cd0a53ce27d19373321caac9bbb9a2e42ea",
-            "fbea8a1577e90e9a711538047cd95f401c277982d9171dc126bc1df2bb718219",
+            "17226474738",
+            "17226769151",
+            "17228775513",
+            "f0874153d8f4c4f97875e7f67e3e5ae82bdc015492ef02fdaa17090431ca492a",
+            "dc7169143b8f8e8664a36d7db90f52098ed95af3ae946038cee33f53a85d5056",
+            "32bda379a3af9b2098c8f5591393b217d06728b01a191b129b3cc5d0ef548d72",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, self.stage)
@@ -41,7 +41,9 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertIn('unzip -p \"$display\" \"$file\" | cmp - \"$assets/$file\"', self.stage)
         self.assertIn("WINE29_SCREEN_PIXEL_NATIVE_HOST_DISPLAY_COHORT=MATCH", self.stage)
         self.assertLess(self.stage.index("WINE29_SCREEN_PIXEL_PROVIDER_COHORT=SOURCE_MATCH"),
-                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/17161432972/zip\"'))
+                        self.stage.index('gh api \"repos/$GITHUB_REPOSITORY/actions/artifacts/17226474738/zip\"'))
+        self.assertIn("Wine29 v44 retire native HWND", self.stage)
+        self.assertIn("Wine29 v44 replace scaled surface", self.stage)
         for old in ("14786954701", "14787417115", "14786854846",
                     "WINE29_V19_NATIVE_HOST_DISPLAY_COHORT",
                     "14965418391", "14965018928", "14965827499"):

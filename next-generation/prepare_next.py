@@ -3974,6 +3974,11 @@ ui = ui.replace(anchor, anchor + """
                 windowTest.setText("Run Wine29 x64 window test");
                 windowTest.setOnClickListener(v -> org.winehq.wine.WineActivity.launchWindow(this));
                 rpcssAction.addView(windowTest);
+                android.widget.Button wineResultSummary = new android.widget.Button(this);
+                wineResultSummary.setText("View or share Wine29 result");
+                wineResultSummary.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.showLastWindowSummary(this));
+                rpcssAction.addView(wineResultSummary);
                 android.widget.Button readWindowLog = new android.widget.Button(this);
                 readWindowLog.setText("Read last Wine29 window log");
                 readWindowLog.setOnClickListener(v -> org.winehq.wine.WineActivity.showWindowLog(this));

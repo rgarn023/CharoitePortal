@@ -477,15 +477,25 @@ public final class WineActivity extends Activity {
     }
 
     public static void showWindowLog(Activity portal) {
+        if (checkpoint(portal).getBaseFile().isFile()) {
+            showLastCheck(portal);
+            return;
+        }
         final String message = readWindowLog(portal);
-        new AlertDialog.Builder(portal).setTitle("Wine29 window log").setMessage(message)
-                .setNegativeButton("Close", null)
-                .setPositiveButton("Copy", (dialog, which) -> {
-                    android.content.ClipboardManager clipboard =
-                            portal.getSystemService(android.content.ClipboardManager.class);
-                    if (clipboard != null) clipboard.setPrimaryClip(
-                            android.content.ClipData.newPlainText("Wine29 window log", message));
-                }).show();
+        String saved = loadLastWindowReport(portal);
+        boolean matched = saved != null && recordedWindowVersion(saved) > 0 &&
+                message.startsWith("Native log from window test v" + recordedWindowVersion(saved) + "\n");
+        String title = matched ? reportStamp(saved) : "Native log only · Android result unavailable";
+        AlertDialog.Builder log = new AlertDialog.Builder(portal).setTitle(title)
+                .setMessage(message).setNegativeButton("Close", null);
+        if (matched) {
+            log.setNeutralButton("Summary", (d, w) -> showSummary(portal, saved))
+                    .setPositiveButton("Copy report", (d, w) -> copyCompleteWindowReport(portal, saved));
+        } else {
+            log.setPositiveButton("Copy log only", (d, w) -> copyReportText(portal, title, message))
+                    .setNeutralButton("Share log", (d, w) -> shareText(portal, message));
+        }
+        log.show();
     }
 
     private static AtomicFile checkpoint(Context context) {
@@ -595,6 +605,7 @@ public final class WineActivity extends Activity {
             new AlertDialog.Builder(portal).setTitle("Report copied and verified")
                     .setMessage(info + "\n\nPaste directly into the chat.")
                     .setPositiveButton("Done", null)
+                    .setNegativeButton("Share", (d, w) -> shareText(portal, body))
                     .setNeutralButton("View text", (d, w) -> showSelectableReport(portal, stamp, body))
                     .show();
         } else {
@@ -602,7 +613,7 @@ public final class WineActivity extends Activity {
                     .setMessage(info + "\n\nThe clipboard may still contain an older report.")
                     .setPositiveButton("Retry", (d, w) -> copyReportText(portal, stamp, body))
                     .setNeutralButton("Select text", (d, w) -> showSelectableReport(portal, stamp, body))
-                    .setNegativeButton("Close", null).show();
+                    .setNegativeButton("Share", (d, w) -> shareText(portal, body)).show();
         }
     }
 
@@ -617,6 +628,64 @@ public final class WineActivity extends Activity {
                 .setMessage("Long-press the report, select all and copy.")
                 .setView(scroll).setPositiveButton("Close", null)
                 .setNeutralButton("Retry", (d, w) -> copyReportText(portal, stamp, body)).show();
+    }
+
+    private static String resultSummary(String saved, String nativeLog) {
+        StringBuilder summary = new StringBuilder(reportStamp(saved)).append('\n');
+        boolean exit = false, teal = false;
+        for (String line : saved.split("\n")) {
+            if (line.startsWith("Android reports ") || line.startsWith("Android has no matching")) {
+                summary.append(line).append('\n');
+                exit = true;
+            }
+            if (line.startsWith("Android input response VERIFIED:")) teal = true;
+        }
+        if (!exit) summary.append("Android exit status unavailable.\n");
+        summary.append(teal ? "Android verified teal after release.\n" : "No Android teal confirmation recorded.\n");
+        for (String line : saved.split("\n")) {
+            if (line.startsWith("Windows ") || line.startsWith("Forwarded pointer release "))
+                summary.append(line).append('\n');
+        }
+        for (String line : nativeLog.split("\n")) {
+            if (line.startsWith("Win32 numeric subclass stages "))
+                summary.append(line.split(" \\(", 2)[0]).append('\n');
+        }
+        return summary.toString().trim();
+    }
+
+    private static void shareText(Activity portal, String body) {
+        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            portal.startActivity(Intent.createChooser(share, "Share Wine29 result"));
+        } catch (RuntimeException unavailable) {
+            showSelectableReport(portal, "Sharing unavailable", body);
+        }
+    }
+
+    private static void showSummary(Activity portal, String saved) {
+        int version = recordedWindowVersion(saved);
+        String summary = resultSummary(saved, version == 0 ? "" : readWindowLog(portal, version));
+        AlertDialog dialog = new AlertDialog.Builder(portal).setTitle("Wine29 result")
+                .setMessage(summary)
+                .setPositiveButton("Copy summary", (d, w) -> copyReportText(portal, reportStamp(saved), summary))
+                .setNeutralButton("Share", (d, w) -> shareText(portal, summary))
+                .setNegativeButton("Close", null).show();
+        TextView text = dialog.findViewById(android.R.id.message);
+        if (text != null) text.setTextIsSelectable(true);
+    }
+
+    public static void showLastWindowSummary(Activity portal) {
+        if (checkpoint(portal).getBaseFile().isFile()) {
+            showLastCheck(portal);
+            return;
+        }
+        String saved = loadLastWindowReport(portal);
+        if (saved == null || recordedWindowVersion(saved) == 0) {
+            showWindowLog(portal);
+            return;
+        }
+        showSummary(portal, saved);
     }
 
     public static void copyLastWindowReport(Activity portal) {
@@ -667,6 +736,7 @@ public final class WineActivity extends Activity {
                 }
                 new AlertDialog.Builder(portal).setTitle(reportStamp(prior))
                         .setMessage(prior).setNegativeButton("Close", null)
+                        .setNeutralButton("Summary", (d, w) -> showSummary(portal, prior))
                         .setPositiveButton("Copy report", (dialog, which) ->
                                 copyCompleteWindowReport(portal, prior)).show();
             }
@@ -715,6 +785,7 @@ public final class WineActivity extends Activity {
             final String displayedReport = report;
             new AlertDialog.Builder(portal).setTitle(reportStamp(displayedReport))
                     .setMessage(displayedReport)
+                    .setNeutralButton("Summary", (d, w) -> showSummary(portal, displayedReport))
                     .setNegativeButton("Close", null)
                     .setPositiveButton("Copy report", (dialog, which) ->
                             copyCompleteWindowReport(portal, displayedReport)).show();

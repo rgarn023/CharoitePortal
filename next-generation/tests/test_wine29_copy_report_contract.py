@@ -36,6 +36,14 @@ class Wine29CopyReportContract(unittest.TestCase):
         latest = WINE.split("public static void copyLastWindowReport(", 1)[1]
         self.assertLess(latest.index("showLastCheck(portal)"), latest.index("loadLastWindowReport(portal)"))
 
+    def test_visible_result_and_explicit_share(self):
+        self.assertIn("WineActivity.showLastWindowSummary(this)", SCREEN)
+        self.assertIn('setNeutralButton("Share", (d, w) -> shareText(portal, summary))', WINE)
+        self.assertIn("Intent.createChooser(share,", WINE)
+        self.assertIn("readWindowLog(portal, version)", WINE)
+        self.assertIn("Android exit status unavailable.", WINE)
+        self.assertIn("No Android teal confirmation recorded.", WINE)
+
     def test_system_copy_is_available_after_dialog_closes(self):
         self.assertIn('copyWindowReport.setText("Copy last Wine29 test report")', SCREEN)
         self.assertIn("org.winehq.wine.WineActivity.copyLastWindowReport(this)", SCREEN)
@@ -77,7 +85,10 @@ class Wine29CopyReportContract(unittest.TestCase):
         end = WINE.index("public static void copyLastWindowReport(", start)
         copy = WINE[start:end]
         self.assertIn("clipboard.setPrimaryClip", copy)
-        self.assertNotIn("copyCompleteWindowReport(portal", WINE[:start])
+        self.assertEqual(1, WINE.count("clipboard.setPrimaryClip("))
+        self.assertIn('setPositiveButton("Copy report", (d, w) -> copyCompleteWindowReport(portal, saved))', WINE)
+        self.assertIn('message.startsWith("Native log from window test v" + recordedWindowVersion(saved) + "\\n")', WINE)
+        self.assertIn('setPositiveButton("Copy log only"', WINE)
         self.assertNotIn("MediaStore.", WINE)
         self.assertNotIn("bitmap.compress(", WINE)
         self.assertNotIn("getExternalStorageDirectory(", WINE)

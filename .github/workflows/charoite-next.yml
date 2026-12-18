@@ -2547,7 +2547,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Charoite Portal (Meteorite Alpha) ${{ needs.build-runtime-preview.outputs.version_name }} (build ${{ needs.build-runtime-preview.outputs.version_code }})" \
-              --notes "Wine29 v42 two-button routing and clean shutdown test. Type 42 below the purple window, tap 1 on the left, then 2 on the right. Look for 42 VERIFIED on teal and a normal process exit with status 62." \
+              --notes "View or share Wine29 result shows the saved Android exit and frame checks. The log viewer now copies the complete matching report when available. No repeat of v42 needed." \
               --latest=false
           fi
           echo "NEXT_VERSIONED_PUBLIC_RELEASE_PUBLISHED=PASS"

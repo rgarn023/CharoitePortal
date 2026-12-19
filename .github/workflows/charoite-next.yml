@@ -1189,6 +1189,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s next-generation/tests -p 'test_next_inapp_install_contract.py' -v
+          python3 -m unittest discover -s next-generation/tests -p 'test_v70_update_order.py' -v
           echo NEXT_IN_APP_ANDROID_PACKAGE_INSTALLER_GATES=PASS
 
       - name: Verify consumed V28 preserved postmortem strict read-only consent
@@ -2875,6 +2876,7 @@ jobs:
           cp next-generation/CharoiteWine29V28ScopedTriage.java legal-bundle/CharoiteWine29V28ScopedTriage.java
           cp next-generation/tests/CharoiteWine29V28ScopedTriageHarness.java legal-bundle/CharoiteWine29V28ScopedTriageHarness.java
           cp next-generation/CharoiteNextInAppInstaller.java legal-bundle/CharoiteNextInAppInstaller.java
+          cp next-generation/CharoiteNextBootActivity.java legal-bundle/
           cp next-generation/CharoiteNextInstallStatusReceiver.java legal-bundle/CharoiteNextInstallStatusReceiver.java
           cp next-generation/triage_phone_report.py legal-bundle/triage_phone_report.py
           cp next-generation/stage_wine29_v23_setup.py legal-bundle/stage_wine29_v23_setup.py
@@ -3071,7 +3073,9 @@ jobs:
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
-            if unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v69-stream/symbols.json' >/dev/null; then
+            if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
+              notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v69-stream/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run DirectDraw v69 · Crystal Drift waveOut. Set media volume low, hold FIRE and steer for 40 seconds of play. Lift on orange, resume with fresh touches and release on green. Listen for music and effects before and after the pause."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v68-audio/manifest.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run Windows audio v68 · Three tones. Lower media volume and listen for three rising tones. After exit, copy Saved test reports → Windows audio v68. Update in place."

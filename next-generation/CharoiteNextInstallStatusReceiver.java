@@ -32,7 +32,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(!state(context).edit().putInt("session",session).putLong("expected",version)
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
                 .putString("progress","verified APK").remove("callback").remove("notice")
-                .remove("dispatch").remove("backup").commit())
+                .remove("dispatch").remove("backup").remove("v70_session")
+                .remove("boot_route").remove("boot_ms").remove("visible_ms")
+                .remove("package_ms").remove("success_ms").remove("skip").commit())
             throw new IllegalStateException("Could not save update session");
     }
 
@@ -48,6 +50,41 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     // Diagnostic only. Never use launcher extras to authorize a return or installation.
     private static final String RETURN_BUILD="com.charoitx.return_build";
     private static final String NOTICE_TAP="com.charoitx.notice_tap";
+    // Activity and installer callbacks run on the main thread. A process death
+    // must not leave behind a persistent "boot in progress" lock.
+    private static java.lang.ref.WeakReference<Activity> boot = new java.lang.ref.WeakReference<>(null);
+
+    static void bootStarted(Activity activity, Intent intent, boolean restored) {
+        boot = new java.lang.ref.WeakReference<>(activity);
+        try {
+            PackageInfo info=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
+            SharedPreferences prefs=state(activity);
+            long build=info.getLongVersionCode();
+            if (prefs.getLong("target",-1)!=build || prefs.contains("boot_ms")
+                    || prefs.getLong("opened",-1)==build) return;
+            String route=restored ? "restored activity" : "other entry";
+            if (!restored && intent!=null) {
+                if (Intent.ACTION_MAIN.equals(intent.getAction())) route="launcher intent";
+                else if ("com.charoitx.action.RETURN_AFTER_UPDATE".equals(intent.getAction()))
+                    route="update intent";
+            }
+            prefs.edit().putString("boot_route",route)
+                    .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime).apply();
+        } catch(Exception ignored) { }
+    }
+
+    static void bootDestroyed(Activity activity) {
+        if (boot.get()==activity) boot.clear();
+    }
+
+    static String skipReason(boolean visible, boolean received, boolean attempted, boolean starting) {
+        if (visible) return "Portal already visible";
+        if (received) return "return intent already received";
+        if (attempted) return "return already requested";
+        if (starting) return "Portal already starting";
+        return null;
+    }
+
     static void noteLauncher(Context context, Intent intent) {
         try {
             if(intent==null || !intent.hasExtra(RETURN_BUILD))return;
@@ -70,8 +107,11 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +" reached Portal";
         if(prefs.getLong("attempted",-1)==build)
             return label+(prefs.getLong("opened",-1)==build ? "Portal opened, route unconfirmed" : "requested, Portal not yet visible");
-        if(prefs.getLong("opened",-1)==build)
+        if(prefs.getLong("opened",-1)==build) {
+            if(prefs.getLong("target",-1)==build && prefs.contains("skip"))
+                return label+"Portal opened, duplicate launch skipped";
             return label+"Portal opened without a recorded return request";
+        }
         return label+"no request recorded for this build";
     }
 
@@ -86,12 +126,16 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             // Resuming the old build under Android's confirmation UI must not remove the fallback.
             if(prefs.getLong("expected",-1)>installed) return;
+            boot.clear();
             cancelNotice(context);
             if(prefs.getLong("opened",-1)!=installed) {
                 SharedPreferences.Editor edit=prefs.edit().putLong("opened",installed);
+                if(prefs.getLong("target",-1)==installed)
+                    edit.putLong("visible_ms",System.currentTimeMillis()-
+                            context.getPackageManager().getPackageInfo(context.getPackageName(),0).lastUpdateTime);
                 if(prefs.getLong("expected",-1)==installed)
-                    edit.remove("session").remove("expected").remove("started")
-                            .putString("progress","Portal visible before return callback");
+                    edit.putInt("v70_session",prefs.getInt("session",-1)).remove("session").remove("expected").remove("started")
+                            .putString("progress",prefs.contains("callback") ? "Portal visible" : "Portal visible before return callback");
                 edit.apply();
             }
         } catch(Exception ignored) { }
@@ -115,6 +159,20 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         boolean posted=postReturn(context,backup,true);
         prefs.edit().putString("progress","Android approval requested")
                 .putString("backup",posted ? "posted" : "unavailable").commit();
+    }
+
+    public static String notificationState(Context context) {
+        try {
+            if(Build.VERSION.SDK_INT>=33 && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    !=PackageManager.PERMISSION_GRANTED) return "notifications not allowed";
+            NotificationManager nm=context.getSystemService(NotificationManager.class);
+            if(!nm.areNotificationsEnabled())return "app notifications off";
+            if(Build.VERSION.SDK_INT>=26) {
+                NotificationChannel ch=nm.getNotificationChannel(CHANNEL);
+                if(ch!=null && ch.getImportance()==NotificationManager.IMPORTANCE_NONE) return "update channel off";
+            }
+            return "available";
+        } catch(RuntimeException unavailable) { return "unavailable"; }
     }
 
     static boolean canNotify(Context context) {
@@ -159,15 +217,15 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long installed=info.getLongVersionCode();
             long now=System.currentTimeMillis();
             SharedPreferences prefs=state(context);
-            if(prefs.getLong("opened",-1)==installed || prefs.getLong("received",-1)==installed
-                    || prefs.getLong("attempted",-1)==installed
-                    || now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
+            if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
+            int saved=prefs.getLong("target",-1)==installed ? prefs.getInt("v70_session",-1) : -1;
+            if (pending<0 && saved>=0 && !replaced && session!=saved) return;
             if(pending>=0) {
                 long age=now-prefs.getLong("started",0);
                 if(prefs.getLong("expected",-1)!=installed || age<0 || age>1800000
                         || (!replaced && pending!=session)) return;
-            } else {
+            } else if (saved<0) {
                 // Older builds supplied session_id but did not persist the target version.
                 if(replaced) {
                     String installer=Build.VERSION.SDK_INT>=30
@@ -176,8 +234,28 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     if(!name.equals(installer)) return;
                 } else if(session<0) return;
             }
+            String event=replaced ? "package_ms" : "success_ms";
+            Activity active=boot.get();
+            boolean starting=active!=null && !active.isFinishing() && !active.isDestroyed();
+            boolean attempted=prefs.getLong("attempted",-1)==installed;
+            String reason=skipReason(prefs.getLong("opened",-1)==installed,
+                    prefs.getLong("received",-1)==installed,attempted,starting);
+            SharedPreferences.Editor trace=prefs.edit();
+            if (!prefs.contains(event)) trace.putLong(event,now-info.lastUpdateTime);
+            if (pending>=0) trace.putInt("v70_session",pending);
+            if (reason!=null) {
+                if (prefs.getLong("target",-1)==installed) {
+                    if (!attempted && !prefs.contains("skip")) {
+                        trace.putString("skip",reason).putString("dispatch","skipped: "+reason)
+                                .putString("callback",replaced ? "package replaced" : "session success")
+                                .putString("notice","not needed");
+                    }
+                    trace.apply();
+                }
+                return;
+            }
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
-            if(!prefs.edit().putLong("attempted",installed).putLong("target",installed)
+            if(!trace.putLong("attempted",installed).putLong("target",installed)
                     .putString("callback",replaced ? "package replaced" : "session success")
                     .putString("progress","installed").remove("expected")
                     .remove("session").remove("started").commit())return;
@@ -224,6 +302,10 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return out.length()==0 ? "No matching exit recorded" : out.toString();
     }
 
+    private static String timing(SharedPreferences prefs,String key) {
+        return prefs.contains(key) ? prefs.getLong(key,0)+" ms" : "not observed";
+    }
+
     public static void showReport(Activity activity) {
         if(!"com.charoitx".equals(activity.getPackageName())) return;
         String body;
@@ -238,15 +320,35 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nReturn callback: "+prefs.getString("callback","not recorded")
                     +"\nLaunch: "+prefs.getString("dispatch","not recorded")
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
-                    +" / "+prefs.getString("notice","unknown");
+                    +" / "+prefs.getString("notice","unknown")
+                    +"\nFirst boot: "+prefs.getString("boot_route","not observed")
+                    +"\nTimes relative to APK replacement"
+                    +"\nBoot / Portal visible: "+timing(prefs,"boot_ms")+" / "+timing(prefs,"visible_ms")
+                    +"\nPackage replaced / session success: "+timing(prefs,"package_ms")+" / "+timing(prefs,"success_ms");
             }
+            body+="\nReopen shortcut now: "+notificationState(activity);
             body+="\nPortal exits relative to APK update: "+exitSummary(activity,info.lastUpdateTime);
         } catch(Exception unavailable) { body="Update history unavailable."; }
         final String report=body;
-        new AlertDialog.Builder(activity).setTitle("Last update").setMessage(report)
+        AlertDialog.Builder dialog=new AlertDialog.Builder(activity).setTitle("Last update").setMessage(report)
                 .setNegativeButton("Close",null).setPositiveButton("Copy report",(dialog,which)->
                     activity.getSystemService(android.content.ClipboardManager.class)
-                        .setPrimaryClip(android.content.ClipData.newPlainText("Meteorite update",report))).show();
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Meteorite update",report)));
+        if(Build.VERSION.SDK_INT>=26 && !canNotify(activity)) {
+            dialog.setNeutralButton("Notifications",(d,w)-> {
+                try {
+                    Intent settings=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName());
+                    if ("update channel off".equals(notificationState(activity)))
+                        settings.setAction(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,CHANNEL);
+                    activity.startActivity(settings);
+                } catch(RuntimeException unavailable) {
+                    Toast.makeText(activity,"Open Settings → Apps → Meteorite Alpha → Notifications.",Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+        dialog.show();
     }
 
     @Override public void onReceive(Context context,Intent intent) {

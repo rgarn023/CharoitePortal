@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — v68 Windows audio build 1308 released, awaiting Galaxy
+
+[Experimental update](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1308) com.charoitx 11.2-next.0.1277 from e677d0f3. [Build, asset comparison and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50540268221) passed. APK SHA256 d770e9f47de374688ee9959ece9bd83b2c84c205b3918f60b3092eca86503c8e. Stable Portal unchanged. Supersedes failed compile 1307.
+
+Update in place. Lower media volume. System → Run Windows audio v68 · Three tones → Run once. Keep open and listen for 440, 660, 880 Hz. After exit reopen if needed. System → Saved test reports → Windows audio v68 · waveOut → Copy report. Ask whether all three tones were audible. No uninstall, clearing storage, games, saves or existing prefix changes. Keep original and recheck reports.
+
+Uses fresh charoite-next-wine29-waveout-v68 scratch. Private SetupAPI INF selects directaudio and registers MMDeviceEnumerator with threading Both before isolated x64 WinMM playback. Registration effectiveness, driver load and sound remain unverified. Playback watchdog 30 s. Require fixture phase, normal exit 180, exact JNI marker and separate listener confirmation. 181–189 identify failures in the C probe. Keep 74% estimate pending device evidence.
+
 ## 2026-12-19 UTC — v68 WinMM compile and staging PASS, no new APK
 
 Build 1305 remains installed-test baseline. The pinned APK inventory found no Wine29 WinMM, MMDevAPI or DirectAudio assets by name. [Fixture CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50538322786) built AMD64 x64-waveout-v68.exe with seven waveOut imports, no private PCM bridge. It requests three ascending tones (440, 660, 880 Hz) in 48 kHz stereo. Exit 180 means timed WHDR_DONE and clean close. Codes 181–189 are explained in the C source. Neither playback nor Android loading has been tested.

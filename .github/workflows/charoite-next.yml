@@ -1498,6 +1498,22 @@ jobs:
           python3 next-generation/stage_wine29_v52_apk.py "$archive" upstream/app/src/main/assets
           test -s upstream/app/src/main/assets/wine29-v52-directdraw/symbols.json
 
+      - name: Stage immutable audited v53 conversion fixture
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v53]') && contains(github.event.head_commit.message, '[wine29-display]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A v53 release must retain every already verified DirectDraw test asset.
+          test -s upstream/app/src/main/assets/wine29-v49-directdraw/manifest.json
+          test -s upstream/app/src/main/assets/wine29-v50-directdraw/symbols.json
+          test -s upstream/app/src/main/assets/wine29-v51-directdraw/symbols.json
+          test -s upstream/app/src/main/assets/wine29-v52-directdraw/symbols.json
+          archive="$RUNNER_TEMP/wine29-v53-audited.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17287052236/zip" > "$archive"
+          python3 next-generation/stage_wine29_v53_apk.py "$archive" upstream/app/src/main/assets
+          test -s upstream/app/src/main/assets/wine29-v53-directdraw/symbols.json
+
       - name: Apply the allocated Android version
         env:
           NEXT_VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -1572,6 +1588,16 @@ jobs:
             unzip -p "$apk" "assets/wine29-v52-directdraw/${file##*/}" | cmp - "$file"
           done
           echo WINE29_V52_PINNED_AUDITED_FIXTURE_PACKAGED=PASS
+
+      - name: Verify packaged v53 DirectDraw asset bytes
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v53]') && contains(github.event.head_commit.message, '[wine29-display]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          for file in upstream/app/src/main/assets/wine29-v53-directdraw/*; do
+            unzip -p "$apk" "assets/wine29-v53-directdraw/${file##*/}" | cmp - "$file"
+          done
+          echo WINE29_V53_PINNED_AUDITED_FIXTURE_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
         run: |
@@ -2527,6 +2553,8 @@ jobs:
           cp next-generation/charoite-wine/fixtures/x64-ddraw-sprite-v51.c legal-bundle/
           cp next-generation/stage_wine29_v52_apk.py legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-palette-v52.c legal-bundle/
+          cp next-generation/stage_wine29_v53_apk.py legal-bundle/
+          cp next-generation/charoite-wine/fixtures/x64-ddraw-conversion-v53.c legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-primary-v50.c legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-offscreen.c legal-bundle/
           cp analysis/wine29_bootstrap/patch_no_vulkan_surface_update.py legal-bundle/
@@ -2659,7 +2687,9 @@ jobs:
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
-            if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v52-directdraw/symbols.json >/dev/null; then
+            if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v53-directdraw/symbols.json >/dev/null; then
+              notes="Experimental DirectDraw v53 (CPU-only indexed-to-RGB conversion). In-place update only; use System / Run or copy DirectDraw v53 test, confirm Run once, wait without tapping, then copy the v53 report. Previous v52/v51/v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU, Android presentation or game compatibility claim."
+            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v52-directdraw/symbols.json >/dev/null; then
               notes="Experimental DirectDraw v52 (CPU-only indexed palette). In-place update only; use System / Run or copy DirectDraw v52 test, confirm Run once, wait without tapping, then copy the v52 report. Previous v51/v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU, RGB conversion, Android presentation or game compatibility claim."
             elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v51-directdraw/symbols.json >/dev/null; then
               notes="Experimental DirectDraw v51 (CPU-only sprite composition). In-place update only; use System / Run or copy DirectDraw v51 test, confirm Run once, wait without tapping, then copy the v51 report. Previous v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU or game compatibility claim."

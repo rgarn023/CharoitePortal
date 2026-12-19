@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Galaxy v67 Crystal Drift Audio PASS, build 1304
+
+Owner report for com.charoitx on API 37. All 40 play seconds completed, normal exit 250 with isolated JNI marker. No cancellation. The update opened Portal, route unconfirmed.
+
+Windows generated 1,751 mono PCM blocks at 24 kHz, peak 8,063. Android playback advanced from 346,248 frames at pause to 1,048,320 by the last checkpoint. Pause and resume verified, zero underruns, three blocks maximum pending, no PCM error. All 235 shots and 44 hits matched between gameplay and audio counters. Audibility and sound quality still await listener confirmation.
+
+All eight directions, 132 key transitions, 32 ms first FIRE echo. Released mask 25 with neutral echo in 49 ms. Fresh movement and firing produced 36 more hits after eight at pause. Final release and readback verified. Android observed 928 distinct frames over 46,774 ms. Windows and Android averaged 19.8 FPS. Early and late samples both measured 19.8 FPS, longest gap 68 ms. Display PSS rose from 239,681 to 248,516 KiB (+8.6 MiB), insufficient to infer a leak.
+
+The x64 fixture writes a private PCM file consumed by Android AudioTrack. General Wine audio APIs, GPU rendering and external games remain unverified. Suggested next step for v68 is to check the packaged Wine audio modules and test a standard Windows playback API such as waveOut if supported. Keep the v67 report and preserve stable Portal, games, saves, prefixes, rootfs and historical scratch. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — Crystal Drift Audio v67 released, awaiting Galaxy run
 
 [Build 1304](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1304) from 952f414. Static checks and [Android build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50532579325) passed, including v67 packaged bytes. Stable Portal release unchanged. Keep runtime estimate at about 72% pending device evidence.

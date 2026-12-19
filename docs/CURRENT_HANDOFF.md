@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy v68 Windows waveOut PASS, build 1308
+
+The owner heard all three rising tones. The dedicated Windows audio v68 report supersedes the mixed v48 report below. On API 37, com.charoitx ran the x64 48 kHz stereo fixture, exited normally with status 180 and recorded the isolated JNI marker. WinMM pushed data through MMDevAPI, completed the buffer, unprepared the header and closed the device. The audio client stopped and the devices thread exited. No v67 PCM file bridge. No replay needed. Preserve this report and carry forward the source fix for v48 report isolation.
+
+Suggested v69 work is to stream multiple waveOut buffers during Crystal Drift gameplay and verify music, firing, hits, pause/restart and clean shutdown alongside frame pacing and input. Sustained playback and external games remain unverified.
+
 ## 2026-12-19 UTC — 1308 mixed window report, v68 status pending
 
 Owner received a v48 window report with status 180 after the audio test. WinMM desktop callbacks were allowed to write the window checkpoint, pairing fresh process evidence with an archived v48 native log. Do not count this as audio proof. Guard added in source for the next APK. Keep 1308 installed and retrieve System → Saved test reports → Windows audio v68 · waveOut → Copy report. Ask whether all three rising tones were heard. Do not rerun or clear storage.

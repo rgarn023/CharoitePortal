@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy DirectDraw v56 PASS, build 1289
+
+Owner report for com.charoitx API 37, fixture phase, renderer=no3d. Windows verified all 48 frames. Android observed 48/48 unique positions in order on HWND 0x3003c, zero reversed and zero unmatched updates after the first frame. First to last matched update took 6,927 ms. Normal Android exit reason 1 status 170 and isolated JNI marker confirmed. Seven palette changes and sampled background restoration passed. The fixture deliberately holds frames and performs synchronous readback, so this duration does not measure maximum rendering speed or gameplay FPS. Vulkan unavailable, 3D disabled, draw texture warnings 0x8876086a, OLE 0x80004002 and missing tabtip.exe remain separate limitations. None blocked this CPU path. Estimated readiness 62%, no GPU or game compatibility claim.
+
+No further owner action on v56. Preserve the saved report and consumed scratch. Suggested v57 milestone is interactive DirectDraw motion driven by real user input, with Win32 receipt and corresponding Android feedback verified separately. Keep earlier launchers retired, use fresh isolated test storage and preserve stable Portal, approved splash, user games, saves, prefixes and rootfs. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — DirectDraw v56 motion, build 1289 published
 
 [Experimental release 1289](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1289) for com.charoitx. Update in place. System → Run DirectDraw v56 · Indexed motion → Run once. Wait without tapping while the two-color diamond travels across three rows. After exit use System → Saved test reports → DirectDraw v56 → Copy report. Keep v55 and all prior results. No replay, uninstall or storage clearing. Preserve stable Portal, splash, games, saves, prefixes and rootfs.

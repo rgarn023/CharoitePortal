@@ -1655,7 +1655,7 @@ jobs:
 
       - name: Build integrated Windows runtime preview
         working-directory: upstream
-        run: gradle --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 assembleDebug bundleDebug
+        run: gradle --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=1 assembleDebug bundleDebug
 
       - name: Verify packaged Wine29 Java host assets
         if: (github.event_name == 'workflow_dispatch' && inputs.wine29_display_assets) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-display]'))

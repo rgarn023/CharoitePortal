@@ -1,0 +1,50 @@
+name: Wine29 v50 DirectDraw Primary Fixture (Compile Only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-directdraw-v50-fixture.yml'
+      - 'next-generation/charoite-wine/fixtures/x64-ddraw-primary-v50.c'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/v50-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/v50-llvm-mingw" --strip-components=1
+      - name: Compile and inspect new AMD64 probe without executing it
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/ddraw-v50-fixture"
+          BIN="$RUNNER_TEMP/v50-llvm-mingw/bin"
+          mkdir "$OUT"
+          "$BIN/x86_64-w64-mingw32-clang" -Wall -Wextra -Werror -Os -mwindows -static \
+            next-generation/charoite-wine/fixtures/x64-ddraw-primary-v50.c -o "$OUT/x64-ddraw-primary-v50.exe" -lgdi32
+          "$BIN/llvm-readobj" --file-headers --coff-imports "$OUT/x64-ddraw-primary-v50.exe" > "$OUT/fixture-pe.txt"
+          grep -F 'IMAGE_FILE_MACHINE_AMD64' "$OUT/fixture-pe.txt"
+          grep -F 'Symbol: GetPixel' "$OUT/fixture-pe.txt"
+          if grep -Ei 'Symbol: (BitBlt|StretchBlt|SetPixel|SetDIBitsToDevice|StretchDIBits|FillRect|PatBlt)' "$OUT/fixture-pe.txt"; then
+            echo 'Unexpected GDI drawing import'; exit 1
+          fi
+          (cd "$OUT"; sha256sum x64-ddraw-primary-v50.exe > fixture.sha256)
+          echo 'WINE29_V50_AMD64_COMPILE_ONLY=PASS'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v50-DirectDraw-Primary-AMD64-Compile-Only
+          path: ${{ runner.temp }}/ddraw-v50-fixture/
+          if-no-files-found: error
+          retention-days: 90

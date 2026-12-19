@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy v67 listening check confirmed
+
+The owner confirmed background music, firing sounds, hit chimes, silence on pause and audio returning after Resume on build 1305. Both instrumented runs passed. The v67 listening check is complete. Preserve both reports. No further v67 replay needed.
+
+The verified path is the Windows fixture generating PCM for Android AudioTrack via a private file. The display probe and reviewed staging scripts do not explicitly list winmm.dll or mmdevapi.dll. This does not establish absence from downloaded archives. For v68, verify the actual Wine29 runtime module inventory and audio backend before testing standard waveOut playback. General game audio remains unverified.
+
 ## 2026-12-19 UTC — Galaxy v67 recheck PASS, build 1305
 
 The API 37 recheck in com.charoitx completed all 40 seconds with normal exit 250 and JNI marker. Gameplay and PCM counters matched for 241 shots and 50 hits, including 38 hits after Resume. All eight directions, 138 transitions, 23 ms first FIRE echo and 50 ms neutral echo. Pause, fresh movement and firing, final release and readback passed.

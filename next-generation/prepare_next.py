@@ -86,6 +86,7 @@ ET.SubElement(application, "activity", {
 display_host_java = app / "java/org/winehq/wine/WineActivity.java"
 display_host_java.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(source_dir / "WineActivity.java", display_host_java)
+shutil.copy2(source_dir / "CrystalDriftAudio.java", display_host_java.with_name("CrystalDriftAudio.java"))
 launcher = [activity for activity in application.findall("activity")
             if activity.get(ns + "name") == "com.winlator.TouhouEntryActivity"]
 assert len(launcher) == 1
@@ -4159,8 +4160,6 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
-        // END RETIRED WINE CONTROLS
-
         if (!org.winehq.wine.WineActivity.v66Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v66-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
@@ -4170,6 +4169,20 @@ ui = ui.replace(anchor, anchor + """
                         org.winehq.wine.WineActivity.openEnduranceTest(this));
                 nextCoreCard.addView(palettePresentation);
             } catch (java.io.IOException absentV66) {
+                // The report archive remains available on builds without this test.
+            }
+        }
+        // END RETIRED WINE CONTROLS
+
+        if (!org.winehq.wine.WineActivity.v67Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v67-directdraw/symbols.json")) {
+                android.widget.Button palettePresentation = new android.widget.Button(this);
+                palettePresentation.setText("Run DirectDraw v67 · Crystal Drift Audio");
+                palettePresentation.setAllCaps(false);
+                palettePresentation.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.openAudioTest(this));
+                nextCoreCard.addView(palettePresentation);
+            } catch (java.io.IOException absentV67) {
                 // The report archive remains available on builds without this test.
             }
         }

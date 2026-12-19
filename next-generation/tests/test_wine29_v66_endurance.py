@@ -93,7 +93,8 @@ int main(void) {
                       'wine29-directdraw-v66-report.json'):
             self.assertIn(token,HOST)
         active=(ROOT/"prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertEqual(active.count("openEnduranceTest(this)"),1)
+        self.assertNotIn("openEnduranceTest(this)",active)
+        self.assertIn("showDirectDrawV66(portal)",HOST)
         self.assertNotIn("openDriftTest(this)",active)
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"bad.zip"

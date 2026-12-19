@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — v70 update return handling released, awaiting Galaxy
+
+[Build 1312](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1312), experimental com.charoitx 11.2-next.0.1281, source 24773d0a. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50554286940) passed callback-order simulation, packaging, signing and release. APK SHA256 7d4d6564c44307c47ac868cf85c84190967ca0652e8680c50dc53e289235e59b. Stable release unchanged. Build 1311 did not publish.
+
+The new receiver suppresses duplicate launches during boot, retains late callbacks for the matching session, and timestamps boot, visibility and the two update broadcasts separately. Last update report offers notification settings when blocked. Simulated tests passed. Real Android return behavior remains unverified. A launcher intent alone does not prove an automatic return.
+
+From 1310 use System → Check for updates → Update in app. After approval observe whether Portal reopens once without intervention. Wait about 30 seconds after installation before opening manually from Apps if needed. Copy System → Last update report and describe automatic, notification or manual return and any duplicate splash. No v69 replay. Preserve data, reports, games, saves, prefixes and rootfs. No uninstall or storage clearing. Runtime estimate remains 79%. Next planned work is Android background recovery.
+
 ## 2026-12-19 UTC — Galaxy v69 gameplay and audible waveOut PASS
 
 Owner confirmed music, firing and hit effects played smoothly throughout gameplay, including after Resume. Combined with the dedicated build 1310 test report below, this verifies streaming waveOut playback during the 40-second Crystal Drift run. No replay needed. Runtime readiness remains an engineering estimate of about 79%. External game compatibility remains unverified.

@@ -1,0 +1,54 @@
+name: Wine29 v68 x64 waveOut fixture (no APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-v68-waveout.yml'
+      - 'next-generation/charoite-wine/fixtures/x64-waveout-v68.c'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Compile x64 and check the exact WinMM import set
+        run: |
+          set -euo pipefail
+          BIN="$RUNNER_TEMP/charoite-llvm-mingw/bin"
+          mkdir out
+          "$BIN/x86_64-w64-mingw32-clang" -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-stack-protector \
+            -Wl,--entry,entry -Wl,--no-insert-timestamp -Wl,--subsystem,windows \
+            next-generation/charoite-wine/fixtures/x64-waveout-v68.c -o out/x64-waveout-v68.exe -lwinmm -lkernel32
+          "$BIN/llvm-readobj" --file-headers --coff-imports out/x64-waveout-v68.exe > out/imports.txt
+          cat out/imports.txt
+          python3 - <<'PY'
+          import re,pathlib
+          data=pathlib.Path("out/imports.txt").read_text()
+          assert 'IMAGE_FILE_MACHINE_AMD64' in data
+          assert set(re.findall(r'Name: (\S+\.dll)',data.lower(),re.I))=={'kernel32.dll','winmm.dll'}
+          want={'waveOut'+suffix for suffix in 'GetNumDevs Open PrepareHeader Write Reset UnprepareHeader Close'.split()}
+          assert set(re.findall(r'Symbol: (waveOut\w+)',data))==want
+          PY
+          (cd out && sha256sum *.exe imports.txt | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v68-x64-waveout
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

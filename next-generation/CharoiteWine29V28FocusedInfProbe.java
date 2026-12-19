@@ -890,7 +890,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, null);
     }
 
-    private static void stageWindowInputs(Context context, File scratch, File prefix, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, boolean patched, boolean touch)
+    private static void stageWindowInputs(Context context, File scratch, File prefix, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, boolean patched, boolean touch, boolean drag)
             throws Exception {
         stageX64Emulator(context, prefix);
         String root = "wine29-java-host/";
@@ -947,7 +947,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
 
         if (directDraw) {
-            if (patched) stageDirectDrawV54(context, scratch, prefix, host, primary, sprite, touch);
+            if (patched) stageDirectDrawV54(context, scratch, prefix, host, primary, sprite, touch, drag);
             else if (conversion) stageDirectDrawV53(context, scratch, prefix, host);
             else if (palette) stageDirectDrawV52(context, scratch, prefix, host);
             else if (sprite) stageDirectDrawV51(context, scratch, prefix, host);
@@ -1032,6 +1032,19 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (i < 3) stageV28SetupModule(raw, child(system32, name), V49_HASHES[i]);
         }
         stageV28SetupModule(readDirectDrawV50(context), child(host, V50_FIXTURE), V50_FIXTURE_SHA);
+    }
+
+    private static final String V59_SCRATCH = "charoite-next-wine29-directdraw-v59";
+    private static final String V59_FIXTURE = "x64-ddraw-drag-v59.exe";
+    private static final String V59_FIXTURE_SHA = "add69895cf1062f57ae19959ef36d4c3f7ddd59e5516c6d1edf8b4fcc42bed81";
+    private static final int V59_FIXTURE_SIZE = 74240;
+
+    private static byte[] readDirectDrawV59(Context context) throws Exception {
+        byte[] raw = readStandaloneAsset(context, "wine29-v59-directdraw/" + V59_FIXTURE, 512 * 1024);
+        if (raw.length != V59_FIXTURE_SIZE || !V59_FIXTURE_SHA.equals(
+                hex(MessageDigest.getInstance("SHA-256").digest(raw))))
+            throw new SecurityException("V59 pinned fixture mismatch");
+        return raw;
     }
 
     private static final String V58_SCRATCH = "charoite-next-wine29-directdraw-v58";
@@ -1179,9 +1192,9 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return dll;
     }
 
-    private static void stageDirectDrawV54(Context context, File scratch, File prefix, File host, boolean presentation, boolean motion, boolean touch)
+    private static void stageDirectDrawV54(Context context, File scratch, File prefix, File host, boolean presentation, boolean motion, boolean touch, boolean drag)
             throws Exception {
-        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), drag ? V59_SCRATCH : touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
         if (!scratch.equals(expected) || !prefix.equals(child(scratch, "prefix"))
                 || !host.equals(child(scratch, "display-host/lib/wine")))
             throw new SecurityException("V54 stage must be inside its new private scratch");
@@ -1196,7 +1209,9 @@ public final class CharoiteWine29V28FocusedInfProbe {
             stageV28SetupModule(raw, child(host, (i < 3 ? "aarch64-windows/" : "aarch64-unix/") + name), digest);
             if (i < 3) stageV28SetupModule(raw, child(system32, name), digest);
         }
-        if (touch)
+        if (drag)
+            stageV28SetupModule(readDirectDrawV59(context), child(host, V59_FIXTURE), V59_FIXTURE_SHA);
+        else if (touch)
             stageV28SetupModule(readDirectDrawV58(context), child(host, V58_FIXTURE), V58_FIXTURE_SHA);
         else if (motion)
             stageV28SetupModule(readDirectDrawV56(context), child(host, V56_FIXTURE), V56_FIXTURE_SHA);
@@ -1341,7 +1356,11 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, false, false, false, true, Provider.ORIGINAL);
     }
 
-    private enum Provider { ORIGINAL, PATCHED, TOUCH }
+    private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG }
+
+    public static String runDirectDrawV59(Context context, WindowLauncher launcher) {
+        return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.DRAG);
+    }
 
     public static String runDirectDrawV58(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.TOUCH);
@@ -1368,10 +1387,11 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private static String run(Context context, boolean verifyRunning, boolean testX64,
                               WindowLauncher launcher, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, Provider provider) {
+        final boolean drag = provider == Provider.DRAG;
         final boolean touch = provider == Provider.TOUCH;
         final boolean patched = provider != Provider.ORIGINAL;
-        if (touch && (!primary || !sprite || conversion || palette))
-            throw new IllegalArgumentException("V58 requires isolated primary touch mode");
+        if ((drag || touch) && (!primary || !sprite || conversion || palette))
+            throw new IllegalArgumentException("Pointer fixture requires isolated primary mode");
         final boolean presentation = patched && primary;
         final boolean motion = presentation && sprite;
         if (patched && !conversion && (!presentation || palette))
@@ -1401,11 +1421,12 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 if (patched) {
                     readDirectDrawV54(context);
                     for (int i = 1; i < 4; i++) readDirectDrawV49(context, i);
-                    if (touch) readDirectDrawV58(context);
+                    if (drag) readDirectDrawV59(context);
+                    else if (touch) readDirectDrawV58(context);
                     else if (motion) readDirectDrawV56(context);
                     else if (presentation) readDirectDrawV55(context);
                     else readDirectDrawV53(context);
-                    out.append(touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
+                    out.append(drag ? "V59 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
                             "V54 patched DirectDraw, three original companions and v53 oracle: PASS\n");
                 } else if (conversion) {
                     for (int i = 0; i < 4; i++) readDirectDrawV49(context, i);
@@ -1429,7 +1450,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     out.append("V49 DirectDraw five pinned APK assets: PASS\n");
                 }
             } catch (Exception e) {
-                return shortReport(out.append(touch ? "RESULT: BLOCKED — V58 assets failed preflight\n" : motion ? "RESULT: BLOCKED — V56 assets failed preflight\n" : presentation ? "RESULT: BLOCKED — V55 assets failed preflight\n" : patched ? "RESULT: BLOCKED — V54 assets failed preflight\n" : conversion ? "RESULT: BLOCKED — V53 assets failed preflight\n" : palette ? "RESULT: BLOCKED — V52 assets failed preflight\n" : sprite ? "RESULT: BLOCKED — V51 assets failed preflight\n" : primary ? "RESULT: BLOCKED — V50 assets failed preflight\n" : "RESULT: BLOCKED — V49 assets failed preflight\n"), true);
+                return shortReport(out.append(drag ? "RESULT: BLOCKED — V59 assets failed preflight\n" : touch ? "RESULT: BLOCKED — V58 assets failed preflight\n" : motion ? "RESULT: BLOCKED — V56 assets failed preflight\n" : presentation ? "RESULT: BLOCKED — V55 assets failed preflight\n" : patched ? "RESULT: BLOCKED — V54 assets failed preflight\n" : conversion ? "RESULT: BLOCKED — V53 assets failed preflight\n" : palette ? "RESULT: BLOCKED — V52 assets failed preflight\n" : sprite ? "RESULT: BLOCKED — V51 assets failed preflight\n" : primary ? "RESULT: BLOCKED — V50 assets failed preflight\n" : "RESULT: BLOCKED — V49 assets failed preflight\n"), true);
             }
         }
         if (verifyRunning) {
@@ -1499,7 +1520,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (primary) scratchName = V50_SCRATCH;
             if (sprite) scratchName = V51_SCRATCH;
             if (palette) scratchName = V52_SCRATCH;
-            if (touch) scratchName = V58_SCRATCH;
+            if (drag) scratchName = V59_SCRATCH;
+            else if (touch) scratchName = V58_SCRATCH;
             else if (motion) scratchName = V56_SCRATCH;
             else if (presentation) scratchName = V55_SCRATCH;
             else if (patched) scratchName = V54_SCRATCH;
@@ -1897,7 +1919,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                                     scratch, prefix, lib, scBuiltin, setupPassed);
                         out.insert(reportHeaderEnd, scmReport);
                         if (controlPassed && prepareWindow) {
-                            stageWindowInputs(context, scratch, prefix, directDraw, primary, sprite, palette, conversion, patched, touch);
+                            stageWindowInputs(context, scratch, prefix, directDraw, primary, sprite, palette, conversion, patched, touch, drag);
                             File host = child(scratch, "display-host/lib/wine");
                             Map<String,String> env = privateEnvironment(nativeDir, server, scratch, prefix, lib);
                             env.put("WINEDLLPATH", host.getCanonicalPath() + ":" + env.get("WINEDLLPATH"));
@@ -1905,7 +1927,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             // inherits the verified private runtime PE directory.
                             env.put("WINEDEBUG", motion ? "-all,err+all,warn+ddraw" : patched ? "-all,err+all,warn+module,+ddraw" : "-all,err+all,warn+module,+loaddll,+android,+explorer");
                             env.put("WINEDEBUGLOG", child(scratch, directDraw
-                                    ? (touch ? "directdraw-v58-native.log" : motion ? "directdraw-v56-native.log" : presentation ? "directdraw-v55-native.log" : patched ? "directdraw-v54-native.log" : conversion ? "directdraw-v53-native.log" : palette ? "directdraw-v52-native.log" : sprite ? "directdraw-v51-native.log" : primary ? "directdraw-v50-native.log" : "directdraw-v49-native.log") : "x64-window-native.log").getCanonicalPath());
+                                    ? (drag ? "directdraw-v59-native.log" : touch ? "directdraw-v58-native.log" : motion ? "directdraw-v56-native.log" : presentation ? "directdraw-v55-native.log" : patched ? "directdraw-v54-native.log" : conversion ? "directdraw-v53-native.log" : palette ? "directdraw-v52-native.log" : sprite ? "directdraw-v51-native.log" : primary ? "directdraw-v50-native.log" : "directdraw-v49-native.log") : "x64-window-native.log").getCanonicalPath());
                             if (directDraw) {
                                 env.put("WINE_D3D_CONFIG", "renderer=no3d");
                                 env.put("WINEDLLOVERRIDES", "ddraw,wined3d,opengl32=b");
@@ -1919,7 +1941,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
-                                    child(host, touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
+                                    child(host, drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

@@ -93,7 +93,8 @@ int main(void) {
                       "touch ? V58_SCRATCH : motion ? V56_SCRATCH"):
             self.assertIn(token, PROBE)
         active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertIn("openTouchTest(this)",active)
+        self.assertNotIn("openTouchTest(this)",active)
+        self.assertIn("showDirectDrawV58(portal)",HOST)
         self.assertNotIn("openIndexedMotion(this)",active)
 
     def test_capture_and_diagnostics(self):

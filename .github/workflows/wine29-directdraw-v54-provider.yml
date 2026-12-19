@@ -1,0 +1,103 @@
+name: Wine29 DirectDraw v54 Indexed RGB Provider (No APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-directdraw-v54-provider.yml'
+      - 'analysis/wine29_bootstrap/patch_directdraw_indexed_rgb.py'
+      - 'analysis/wine29_bootstrap/tests/test_directdraw_indexed_rgb.py'
+
+permissions:
+  contents: read
+concurrency:
+  group: wine29-directdraw-v54-provider
+  cancel-in-progress: false
+
+jobs:
+  directdraw-provider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify fail-closed inventory logic
+        run: python3 -m unittest discover -s next-generation/wine29-imports -p test_directdraw_inventory.py -v
+      - name: Verify no-Vulkan branch repair offline
+        run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_no_vulkan_surface_update.py -v
+      - name: Verify indexed RGB provider logic offline
+        run: python3 -m unittest discover -s analysis/wine29_bootstrap/tests -p test_directdraw_indexed_rgb.py -v
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'ndk;27.3.13750724'
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Prepare and cross-build pinned Wine in CI-only scratch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/charoite-ddraw-source"
+          bash next-generation/charoite-wine/prepare-source.sh "$ROOT"
+          test "$(git -C "$ROOT" rev-parse HEAD)" = c74acb09d51b447f5d5ac56c87608d3ec565a767
+          python3 analysis/wine29_bootstrap/patch_no_vulkan_surface_update.py "$ROOT"
+          python3 analysis/wine29_bootstrap/patch_directdraw_indexed_rgb.py "$ROOT"
+          git -C "$ROOT" diff --check
+          bash next-generation/charoite-wine/build-arm64ec-ntdll.sh "$ROOT" \
+            "$ANDROID_HOME/ndk/27.3.13750724" "$RUNNER_TEMP/charoite-llvm-mingw"
+      - name: Build three PE providers and inspect Unix companion independently
+        run: |
+          set -euo pipefail
+          BUILD="$RUNNER_TEMP/charoite-ddraw-source/charoite-arm64ec-android"
+          OUT="$RUNNER_TEMP/ddraw-provider"
+          mkdir "$OUT"
+          make -C "$BUILD" -j2 dlls/ddraw/aarch64-windows/ddraw.dll \
+            dlls/wined3d/aarch64-windows/wined3d.dll \
+            dlls/opengl32/aarch64-windows/opengl32.dll \
+            dlls/opengl32/opengl32.so > "$RUNNER_TEMP/ddraw-build.log" 2>&1 || {
+              tail -c 131072 "$RUNNER_TEMP/ddraw-build.log"
+              exit 1
+            }
+          for m in ddraw wined3d opengl32; do
+            cp "$BUILD/dlls/$m/aarch64-windows/$m.dll" "$OUT/$m.dll"
+            "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj" --coff-exports --coff-imports --file-headers "$OUT/$m.dll" > "$OUT/$m-pe.txt"
+          done
+          cp "$BUILD/dlls/opengl32/opengl32.so" "$OUT/opengl32.so"
+          readelf -h -d -lW "$OUT/opengl32.so" > "$OUT/opengl32-elf.txt"
+          grep -Eq 'Name: DirectDrawCreateEx$' "$OUT/ddraw-pe.txt"
+          grep -Eq 'Name: wined3d_create$' "$OUT/wined3d-pe.txt"
+          python3 next-generation/wine29-imports/directdraw_inventory.py "$OUT"
+          grep -aFq CHAROITE_WINE29_V54_INDEXED_RGB_BLT "$OUT/ddraw.dll"
+          git -C "$RUNNER_TEMP/charoite-ddraw-source" diff -- dlls/ddraw/surface.c > "$OUT/v54-indexed-rgb.patch"
+          sha256sum "$OUT/v54-indexed-rgb.patch"
+          echo WINE29_V54_PROVIDER_COMPILE_ONLY=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-DirectDraw-v54-Provider-NOT-APK
+          path: ${{ runner.temp }}/ddraw-provider
+          if-no-files-found: error
+          retention-days: 7
+      - name: Bound cross-build failure evidence
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/ddraw-build.log"; then
+            tail -c 131072 "$RUNNER_TEMP/ddraw-build.log" > "$RUNNER_TEMP/ddraw-build-tail.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Wine29-DirectDraw-v54-Build-Failure-Tail
+          path: ${{ runner.temp }}/ddraw-build-tail.log
+          if-no-files-found: ignore
+          retention-days: 7

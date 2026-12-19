@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — v68 WinMM compile and staging PASS, no new APK
+
+Build 1305 remains installed-test baseline. The pinned APK inventory found no Wine29 WinMM, MMDevAPI or DirectAudio assets by name. [Fixture CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50538322786) built AMD64 x64-waveout-v68.exe with seven waveOut imports, no private PCM bridge. It requests three ascending tones (440, 660, 880 Hz) in 48 kHz stereo. Exit 180 means timed WHDR_DONE and clean close. Codes 181–189 are explained in the C source. Neither playback nor Android loading has been tested.
+
+[Provider build](https://github.com/rgarn023/CharoitePortal/actions/runs/50538545400) artifact 17330172954 and fixture artifact 17329822401 feed [symbol and staging CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50539000347). Exact 1305 sealed baseline plus four providers and fixture yielded 21 reached modules, 4029 ordinary references including 174 forwarded, zero unresolved. All 66 strong native references resolved against the host ntdll.so and Android API 35 NDK stubs. Fourteen unresolved delay references involve winspool.drv, iphlpapi.dll and dinput8.dll. DirectInput itself requires missing hid.dll, so it was excluded. No general compatibility claim.
+
+Staged artifact 17330163502 ZIP SHA256 dc4a273af8e98b69dd8b36f47f9b7adc763f116c655ee1e1529af1bf31e86dda, 440726 bytes, 30-day retention. Contains the six files pinned in next-generation/stage_wine29_v68_audio.py and manifest.json. Malformed and existing destination checks passed. If regenerated, review new digests before changing pins.
+
+Next integrate the bundle in com.charoitx only with a fresh v68 prefix, isolated launcher, timeout, saved report and source attribution. Check driver selection and MMDeviceEnumerator registration in the private prefix. Stage winmm.dll, msacm32.dll, mmdevapi.dll, winedirectaudio.drv and companion winedirectaudio.so in their matching PE and Unix directories. Require exit evidence, JNI marker and listener confirmation. Preserve both v67 reports, all previous scratch, stable Portal, games, saves, prefixes and rootfs. No device update yet. Keep 74% estimate pending device proof.
+
 ## 2026-12-19 UTC — Galaxy v67 listening check confirmed
 
 The owner confirmed background music, firing sounds, hit chimes, silence on pause and audio returning after Resume on build 1305. Both instrumented runs passed. The v67 listening check is complete. Preserve both reports. No further v67 replay needed.

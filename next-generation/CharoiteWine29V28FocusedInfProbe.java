@@ -1478,7 +1478,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 inf.getBytes(java.nio.charset.StandardCharsets.US_ASCII),java.nio.file.StandardOpenOption.CREATE_NEW);
         int status = runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,child(lib,"rundll32.exe"),
                 child(scratch,"v68-setup.log"),"setupapi,InstallHinfSection","DefaultInstall","128","C:\\v68.inf");
-        if (status != 0) throw new IOException("v68 audio registration helper exit " + status);
+        if (status != 0) throw new java.io.IOException("v68 audio registration helper exit " + status);
     }
 
     private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE }

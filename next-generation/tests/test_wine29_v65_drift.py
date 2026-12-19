@@ -80,7 +80,7 @@ int main(void) {
         probe = (ROOT / "CharoiteWine29V28FocusedInfProbe.java").read_text()
         for token in (stage.FIXTURE_SHA, "drift ? V65_FIXTURE", "if (drift) scratchName = V65_SCRATCH"):
             self.assertIn(token,probe)
-        for token in ("driftReady && driftDone", "normal230 && marker", "sent>=4 && !cancelled",
+        for token in ("driftReady && driftDone", "normalExit && marker", "sent>=4 && !cancelled",
                       'row.optBoolean("released")', "response>=0 && shots>=3 && hits>0",
                       "cancelDrift(", "event.findPointerIndex(directionId)", "driftData(image)",
                       "serial<=driftSerial", "wine29-directdraw-v65-report.json"):
@@ -89,6 +89,7 @@ int main(void) {
         self.assertNotIn("openDriftTest(this)",active)
         self.assertIn("showDirectDrawV65(portal)",HOST)
         self.assertNotIn("openSwitchTest(this)",active)
+        self.assertIn("expected=endurance ? 240 : 230",HOST)
         self.assertNotIn("SendInput",SOURCE)
         self.assertNotIn("PostMessage",SOURCE)
         with tempfile.TemporaryDirectory() as tmp:

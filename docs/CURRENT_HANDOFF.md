@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Crystal Drift waveOut v69 released, awaiting Galaxy
+
+[Build 1310](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1310) com.charoitx from 3bb339ea. [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50542474507) compiled, checked packaged bytes, signed and published. APK SHA256 a9fec6c674f9e137edcbdb48cfcc463d0b5bd82b953ef3c2d4daecb13c125f6f. Stable release unchanged. Runtime estimate around 77% by engineering judgment after v68. Await Galaxy evidence before revising.
+
+[Windows build](https://github.com/rgarn023/CharoitePortal/actions/runs/50542258913) artifact 17331283905. 4525 ordinary references resolved against 1308, 23 delay references unresolved. Six 25 ms 48 kHz stereo buffers with duplicated mono samples. No file-based audio bridge. Local simulated buffer tests passed success and seven failure scenarios. Actual audio quality, pauses and performance require device testing.
+
+Update in place. System → Run DirectDraw v69 · Crystal Drift waveOut → Run once. Low volume, portrait. Listen briefly, hold FIRE, steer to hit targets, release both thumbs at orange, use fresh touches on Resume and hit again. Release on green after 40 play seconds. Copy System → Saved test reports → DirectDraw v69 · Crystal Drift waveOut. Ask whether music, shots and hits came through before and after the pause and whether any stutter or lag occurred.
+
+Require normal exit 253, JNI marker, full gameplay and recovery evidence plus listener confirmation. 241–249 and 251–252 isolate audio errors. Buffer completion does not prove glitch-free sound. Preserve all prior reports, scratch, stable Portal, games, saves, prefixes and rootfs. Never uninstall or clear storage.
+
 ## 2026-12-19 UTC — Galaxy v68 Windows waveOut PASS, build 1308
 
 The owner heard all three rising tones. The dedicated Windows audio v68 report supersedes the mixed v48 report below. On API 37, com.charoitx ran the x64 48 kHz stereo fixture, exited normally with status 180 and recorded the isolated JNI marker. WinMM pushed data through MMDevAPI, completed the buffer, unprepared the header and closed the device. The audio client stopped and the devices thread exited. No v67 PCM file bridge. No replay needed. Preserve this report and carry forward the source fix for v48 report isolation.

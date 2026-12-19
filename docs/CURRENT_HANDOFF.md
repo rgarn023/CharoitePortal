@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — Galaxy v62 build 1295 PASS, captured DirectDraw drag verified
+
+Owner report, com.charoitx API 37, CPU no3d. Android forwarded down, 999 moves and up across both zones with zero excursions and no cancellation. Gesture 8402 ms, dispatch 8399 ms, first move 16 ms. All five ordered Android checkpoints matched on HWND 0x3003c. Release (555,211) was about 16.6 pixels from (540,204). Windows verified capture and readback, normal Android exit reason 1 status 200 and isolated JNI marker true. V62 is the new verified drag baseline. No replay needed. No GPU or gameplay claim.
+
+The guide fired once. The final saved green flag can be overwritten by the post-release frame and is diagnostic only. Preserve the release-time cue separately if reused. Retire the completed launcher on the next experimental build and keep saved reports accessible. Preserve stable Portal, splash, games, saves, prefixes, rootfs and earlier scratch. Never uninstall or clear storage.
+
+Update return is a separate open question. Confirm whether 1294 → 1295 reopened automatically, via notification or manually. Suggested next input check is a held directional key and independent action key with Windows press and release verification and Android frame checks.
+
 ## 2026-12-19 UTC — Galaxy v61 released just outside goal, v62 and update return published
 
 Build 1294 API 37 forwarded press, 808 moves and up, no cancellation or excursions, 6739 ms, both zones and 4/5 checkpoints. Last point (560,293) is 91.22 Wine pixels from (540,204), outside radius 90. Normal status 193 with JNI marker. No verified drop. Last complete baseline remains v58, estimated readiness 63%.

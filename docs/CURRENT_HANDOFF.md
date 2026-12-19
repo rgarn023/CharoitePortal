@@ -1,3 +1,8 @@
+## 2026-12-19 UTC — v67 listening recheck released, awaiting Galaxy
+Owner tentatively heard audio on 1304 and requested another run. [Experimental build 1305](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1305), source 1adbf6e7, [CI and release passed](https://github.com/rgarn023/CharoitePortal/actions/runs/50534274280). Stable release unchanged. Runtime estimate about 74% by engineering judgment after 1304. No additional increase for a repeat.
+
+Update com.charoitx in place. System → Run DirectDraw v67 · Crystal Drift Audio. One additional run with separate scratch v67r and recheck JSON. Original audio and Audio recheck appear separately in Saved test reports. Same fixture. Listen briefly before FIRE, distinguish firing sweeps and hit chimes, check silence on orange and return on Resume. Copy Audio recheck and describe sound. Preserve all data. Never uninstall or clear storage.
+
 ## 2026-12-19 UTC — Galaxy v67 Crystal Drift Audio PASS, build 1304
 
 Owner report for com.charoitx on API 37. All 40 play seconds completed, normal exit 250 with isolated JNI marker. No cancellation. The update opened Portal, route unconfirmed.

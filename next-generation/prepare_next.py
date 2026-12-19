@@ -4149,6 +4149,18 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
+        if (!org.winehq.wine.WineActivity.v65Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v65-directdraw/symbols.json")) {
+                android.widget.Button palettePresentation = new android.widget.Button(this);
+                palettePresentation.setText("Run DirectDraw v65 · Crystal Drift");
+                palettePresentation.setAllCaps(false);
+                palettePresentation.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.openDriftTest(this));
+                nextCoreCard.addView(palettePresentation);
+            } catch (java.io.IOException absentV65) {
+                // The report archive remains available on builds without this test.
+            }
+        }
         android.widget.Button savedWineReports = new android.widget.Button(this);
         savedWineReports.setText("Saved test reports");
         savedWineReports.setAllCaps(false);

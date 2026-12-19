@@ -108,7 +108,7 @@ public final class WineActivity extends Activity {
         // V49 is offscreen CPU readback, not a v48 Android-frame test.
         if (directDrawV49) return;
         if (directDrawV50) return;
-        if (directDrawV64 || directDrawV63) return;
+        if (directDrawV65 || directDrawV64 || directDrawV63) return;
         if (directDrawV62) return;
         if (directDrawV58) return;
         if (directDrawV56) return;
@@ -147,7 +147,7 @@ public final class WineActivity extends Activity {
         TextureView view = new TextureView(this);
         // Only verified Wine textures receive input. The active popup blocks its owner.
         view.setOnTouchListener((target, event) -> {
-            if (directDrawV64 || directDrawV63) return false;
+            if (directDrawV65 || directDrawV64 || directDrawV63) return false;
             if (directDrawV62) return forwardDrag(view, hwnd, event);
             if (directDrawV58) return forwardTap(view, hwnd, event);
             if (windows.get(hwnd) != view || (popupWindow != 0 ? hwnd != popupWindow || !popupShown : hwnd != inputWindow)
@@ -234,7 +234,8 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-                if (directDrawV64 || directDrawV63) sampleV63Frame(view, hwnd);
+                if (directDrawV65) sampleDrift(view, hwnd);
+                else if (directDrawV64 || directDrawV63) sampleV63Frame(view, hwnd);
                 else if (directDrawV62) sampleV62Frame(view, hwnd);
                 else if (directDrawV58) sampleV58Frame(view, hwnd);
                 else if (directDrawV56) sampleV56Frame(view, hwnd);
@@ -357,6 +358,181 @@ public final class WineActivity extends Activity {
         } finally {
             if (sample != null) sample.recycle();
         }
+    }
+
+    private boolean directDrawV65, driftReady, driftDone, driftOverlap, driftMoved;
+    private int driftMask, driftSerial, driftFirstSerial, driftShots, driftHits, driftDirections;
+    private int driftX, driftY, driftLastEcho;
+    private long driftStart, driftLast, driftFireAt, driftResponse = -1;
+    private final TextView[] driftCells = new TextView[9];
+    private static final int[] DRIFT_CODES = {android.view.KeyEvent.KEYCODE_A, android.view.KeyEvent.KEYCODE_D,
+            android.view.KeyEvent.KEYCODE_W, android.view.KeyEvent.KEYCODE_S, android.view.KeyEvent.KEYCODE_Z};
+    private static final int[] DRIFT_PAD = {5,4,6,1,0,2,9,8,10};
+
+    // Decode only the Wine texture. The control overlay is a sibling view.
+    private static long driftData(Bitmap image) {
+        long data = 0;
+        for (int i=0; i<64; i++) {
+            int rgb = image.getPixel(i*5+2,3);
+            if (frameColor(rgb,85,245,236)) data |= 1L << i;
+            else if (!frameColor(rgb,115,83,199)) return 0;
+        }
+        if ((data & 63) != 45 || (data >>> 62) != 2) return 0;
+        int x = (int)(data >>> 23 & 1023), y = (int)(data >>> 33 & 511);
+        if (x<26 || x>613 || y<174 || y>376 || !frameColor(image.getPixel(x/2,y/2),255,255,255)) return 0;
+        boolean ready = (data & (1L<<60)) != 0;
+        if (ready && !frameColor(image.getPixel(308,202),35,204,150)) return 0;
+        return data;
+    }
+
+    private void sampleDrift(TextureView view, int hwnd) {
+        if (keysCancelled || driftDone || !validTapWindow(view,hwnd)
+                || (keysView!=null && (view!=keysView || hwnd!=keysHwnd))) return;
+        Bitmap image = view.getBitmap(320,205);
+        if (image==null) return;
+        long data;
+        try { data=driftData(image); } finally { image.recycle(); }
+        int serial=(int)(data>>>6 & 4095), echo=(int)(data>>>18 & 31);
+        int shots=(int)(data>>>50 & 1023), hits=(int)(data>>>42 & 255);
+        if (serial<=driftSerial || shots<driftShots || hits<driftHits || hits>shots) return;
+        int x=(int)(data>>>23 & 1023), y=(int)(data>>>33 & 511);
+        long now=android.os.SystemClock.uptimeMillis();
+        if (keysFrames==0) {
+            keysView=view;
+            keysHwnd=hwnd;
+            driftStart=now;
+            driftFirstSerial=serial;
+            desktop.post(this::installDriftPad);
+        } else if (x!=driftX || y!=driftY) {
+            driftMoved=true;
+            if ((echo & 16)!=0 && (echo & 15)!=0) driftOverlap=true;
+        }
+        if ((echo & 16)!=0 && driftFireAt>0 && driftResponse<0) driftResponse=now-driftFireAt;
+        for (int i=0;i<9;i++) if (i!=4 && DRIFT_PAD[i]==(echo & 15)) driftDirections |= 1<<i;
+        driftX=x;
+        driftY=y;
+        driftLastEcho=echo;
+        driftSerial=serial;
+        driftLast=now;
+        driftShots=shots;
+        driftHits=hits;
+        driftReady=(data & (1L<<60))!=0;
+        driftDone=(data & (1L<<61))!=0;
+        keysFrames++;
+        updateDrift();
+        if (keysFrames==1 || keysFrames%20==0 || driftDone) saveDrift();
+    }
+
+    private void saveDrift() {
+        try {
+            org.json.JSONObject row=readV65(this);
+            if (!"fixture".equals(row.getString("phase")) || row.getInt("pid")!=android.os.Process.myPid()) return;
+            row.put("frames",keysFrames).put("hwnd",keysHwnd).put("sent",keysSent)
+                    .put("cancelled",keysCancelled).put("reason",keysReason)
+                    .put("intervals",driftSerial-driftFirstSerial).put("elapsed",driftLast-driftStart)
+                    .put("shots",driftShots).put("hits",driftHits).put("response",driftResponse)
+                    .put("directions",Integer.bitCount(driftDirections)).put("overlap",driftOverlap)
+                    .put("moved",driftMoved).put("released",driftMask==0 && driftLastEcho==0)
+                    .put("complete",driftReady && driftDone);
+            writeV65(this,row);
+        } catch (Exception e) { android.util.Log.w("Wine29Display","Drift checkpoint failed",e); }
+    }
+
+    private void installDriftPad() {
+        if (!validTapWindow(keysView,keysHwnd) || keysPrompt!=null) return;
+        int width=Math.min(1280,desktop.getWidth()-80);
+        int height=Math.min(594, Math.min(width/2,Math.max(138,(desktop.getHeight()-176)/3)));
+        float scale=Math.min(width/640f,(desktop.getHeight()-height-186)/410f);
+        if (scale<=0 || width<300) { cancelDrift("Window too small"); return; }
+        keysView.setPivotX(0);
+        keysView.setPivotY(0);
+        keysView.setScaleX(scale);
+        keysView.setScaleY(scale);
+        keysView.setTranslationX((width-640*scale)/2);
+        int top=50+Math.round(410*scale);
+        keysPrompt=keyLabel("",width,104,40,top,desktop);
+        keysPrompt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(36,width/23));
+        FrameLayout pad=new FrameLayout(this);
+        pad.setMotionEventSplittingEnabled(false);
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(width,height);
+        params.leftMargin=40;
+        params.topMargin=top+112;
+        desktop.addView(pad,params);
+        String[] labels={"↖","↑","↗","←","•","→","↙","↓","↘"};
+        for (int i=0;i<9;i++) {
+            driftCells[i]=keyLabel(labels[i],width/6-5,height/3-5,(i%3)*width/6,(i/3)*height/3,pad);
+            driftCells[i].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(70,height/6));
+        }
+        actionPad=keyLabel("FIRE",width/2-14,height,width/2+14,0,pad);
+        actionPad.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(64,width/12));
+        pad.setOnTouchListener((v,e)->handleDrift(e,v.getWidth(),v.getHeight()));
+        updateDrift();
+    }
+
+    private void updateDrift() {
+        if (keysPrompt==null) return;
+        for (int i=0;i<9;i++) driftCells[i].setBackgroundColor(DRIFT_PAD[i]==(driftMask&15) ? 0xff7248be : 0xff30204e);
+        actionPad.setBackgroundColor((driftMask&16)!=0 ? 0xffb64263 : 0xff582653);
+        keysPrompt.setBackgroundColor(driftReady && driftOverlap ? 0xff116349 : 0xff201632);
+        String cue=keysCancelled ? keysReason : driftDone ? "Reporting…" :
+                !driftOverlap ? "Hold FIRE + slide on arrows" : driftReady ? "Lift both thumbs now" :
+                driftHits==0 ? "Aim below an orange target" : "Keep moving and firing";
+        keysPrompt.setText("Crystal Drift   ·   Hits "+driftHits+"   ·   Shots "+driftShots+"\n"+cue);
+    }
+
+    private void cancelDrift(String reason) {
+        keysCancelled=true;
+        keysReason=reason;
+        for (int i=0;i<DRIFT_CODES.length;i++) if ((driftMask & (1<<i))!=0)
+            wine_keyboard_event(keysHwnd,android.view.KeyEvent.ACTION_UP,DRIFT_CODES[i],0);
+        directionId=actionId=-1;
+        updateDrift();
+        saveDrift();
+    }
+
+    private boolean handleDrift(android.view.MotionEvent event,int width,int height) {
+        if (keysCancelled || driftDone) return true;
+        int action=event.getActionMasked(), index=event.getActionIndex();
+        if (action==android.view.MotionEvent.ACTION_CANCEL || !validTapWindow(keysView,keysHwnd)) {
+            cancelDrift("Gesture or window cancelled"); return true;
+        }
+        int id=event.getPointerId(index);
+        if (action==android.view.MotionEvent.ACTION_DOWN || action==android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            if (event.getX(index)<width/2f) {
+                if (directionId<0) directionId=id;
+            } else if (actionId<0) {
+                actionId=id;
+                driftFireAt=event.getEventTime();
+            }
+        } else if (action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_POINTER_UP) {
+            if (id==directionId) directionId=-1;
+            if (id==actionId) actionId=-1;
+        }
+        int desired=actionId<0 ? 0 : 16;
+        if (actionId>=0 && event.findPointerIndex(actionId)<0) { cancelDrift("Fire pointer lost"); return true; }
+        if (directionId>=0) {
+            int p=event.findPointerIndex(directionId);
+            if (p<0) { cancelDrift("Direction pointer lost"); return true; }
+            int col=Math.max(0,Math.min(2,(int)(event.getX(p)*6/width)));
+            int row=Math.max(0,Math.min(2,(int)(event.getY(p)*3/height)));
+            desired |= DRIFT_PAD[row*3+col];
+        }
+        if (desired==driftMask) return true;
+        // Release old axes first so a direction change cannot assert opposites.
+        for (int pass=0;pass<2;pass++) for (int i=0;i<DRIFT_CODES.length;i++) {
+            int bit=1<<i;
+            boolean down=(desired & bit)!=0;
+            if (((desired^driftMask)&bit)==0 || down!=(pass==1)) continue;
+            if (!wine_keyboard_event(keysHwnd,down ? android.view.KeyEvent.ACTION_DOWN :
+                    android.view.KeyEvent.ACTION_UP,DRIFT_CODES[i],0)) {
+                cancelDrift("Key dispatch failed"); return true;
+            }
+            driftMask ^= bit;
+            keysSent++;
+        }
+        updateDrift();
+        if (driftMask==0) saveDrift();
+        return true;
     }
 
     private boolean directDrawV64;
@@ -555,6 +731,7 @@ public final class WineActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (directDrawV65 && driftMask!=0 && !keysCancelled) cancelDrift("Paused with held input");
         if ((directDrawV64 || directDrawV63) && (directionId >= 0 || actionId >= 0)) cancelKeys("Paused while a key was held");
         super.onPause();
     }
@@ -1079,7 +1256,7 @@ public final class WineActivity extends Activity {
     }
 
     private void samplePostedFrame(TextureView view, int hwnd) {
-        if (directDrawV64 || directDrawV63) return;
+        if (directDrawV65 || directDrawV64 || directDrawV63) return;
         if (directDrawV62) return;
         if (directDrawV58) return;
         if (directDrawV56) return;
@@ -1621,6 +1798,8 @@ public final class WineActivity extends Activity {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         if (v57Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v57 · Touch control", () -> showDirectDrawV57(portal));
+        if (v65Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v65 · Crystal Drift", () -> showDirectDrawV65(portal));
         if (v64Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v64 · Direction switch", () -> showDirectDrawV64(portal));
         if (v63Checkpoint(portal).getBaseFile().isFile())
@@ -2444,6 +2623,19 @@ public final class WineActivity extends Activity {
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
     }
 
+    private static final String V65_SCRATCH = "charoite-next-wine29-directdraw-v65";
+
+    private static AtomicFile v65Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), "wine29-directdraw-v65-report.json"));
+    }
+
+    private static org.json.JSONObject readV65(Context context) throws Exception {
+        AtomicFile file = v65Checkpoint(context);
+        if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
+            throw new IOException("No bounded v65 report");
+        return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+    }
+
     private static final String V64_SCRATCH = "charoite-next-wine29-directdraw-v64";
 
     private static AtomicFile v64Checkpoint(Context context) {
@@ -2507,6 +2699,55 @@ public final class WineActivity extends Activity {
         if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
             throw new IOException("No bounded v60 report");
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+    }
+
+    private static void writeV65(Context context, org.json.JSONObject row) throws IOException {
+        AtomicFile file = v65Checkpoint(context);
+        FileOutputStream output = file.startWrite();
+        try {
+            output.write(row.toString().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(output);
+        } catch (IOException failure) {
+            file.failWrite(output);
+            throw failure;
+        }
+    }
+
+    private static void recordV65(Context context, String phase, String detail) throws Exception {
+        org.json.JSONObject row = new org.json.JSONObject();
+        row.put("phase", phase);
+        row.put("pid", android.os.Process.myPid());
+        row.put("timestamp", System.currentTimeMillis());
+        row.put("build", context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode());
+        row.put("frames", 0);
+        row.put("hwnd", 0);
+        String safe = detail.replaceAll("/[^\\s'\"]+", "[path]");
+        row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
+        writeV65(context, row);
+    }
+
+    public static boolean v65Consumed(Activity portal) {
+        return v65Checkpoint(portal).getBaseFile().exists()
+                || new File(portal.getNoBackupFilesDir(), V65_SCRATCH).exists();
+    }
+
+    public static void openDriftTest(Activity portal) {
+        if (!"com.charoitx".equals(portal.getPackageName())) return;
+        if (v65Consumed(portal)) { showDirectDrawV65(portal); return; }
+        new AlertDialog.Builder(portal).setTitle("Run DirectDraw v65 once?")
+                .setMessage("Crystal Drift • Use portrait. Hold FIRE and slide your other thumb across the arrow pad. Line up under the orange targets. Hit one and move while firing until the prompt turns green, then lift both thumbs. Finish within 50 seconds. After exit, open Saved test reports. Uses a new private prefix. No games or saves are used.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Run once", (dialog, which) -> {
+                    if (v65Consumed(portal)) { showDirectDrawV65(portal); return; }
+                    try {
+                        recordV65(portal, "reserved", "Owner consent received; reserved one shot.");
+                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV65", true));
+                    } catch (Exception failure) {
+                        new AlertDialog.Builder(portal).setTitle("Could not start v65")
+                                .setMessage("One-shot reservation preserved. " + failure.getClass().getSimpleName())
+                                .setPositiveButton("Close", null).show();
+                    }
+                }).show();
     }
 
     private static void writeV64(Context context, org.json.JSONObject row) throws IOException {
@@ -2673,6 +2914,23 @@ public final class WineActivity extends Activity {
         }
     }
 
+    private static String directDrawV65Log(Activity portal) throws IOException {
+        File base = portal.getNoBackupFilesDir().getCanonicalFile();
+        File log = new File(base, V65_SCRATCH + "/directdraw-v65-native.log");
+        if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
+            long size = input.length();
+            byte[] tail = new byte[(int)Math.min(size, 16384L)];
+            input.seek(size - tail.length);
+            input.readFully(tail);
+            String value = new String(tail, StandardCharsets.UTF_8);
+            if (size > tail.length && value.indexOf('\n') >= 0)
+                value = value.substring(value.indexOf('\n') + 1);
+            return value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
+                    .replaceAll("/[^\\s'\"]+", "[path]");
+        }
+    }
+
     private static String directDrawV64Log(Activity portal) throws IOException {
         File base = portal.getNoBackupFilesDir().getCanonicalFile();
         File log = new File(base, V64_SCRATCH + "/directdraw-v64-native.log");
@@ -2812,6 +3070,82 @@ public final class WineActivity extends Activity {
             case 221: return "Key activity or stuck key after release";
             default: return keysCheckpoint(status);
         }
+    }
+
+    private static String driftCheckpoint(int status) {
+        switch (status) {
+            case 222: return "No target hit";
+            case 223: return "Need more movement while firing";
+            case 224: return "Still waiting for key release";
+            case 225: return "Window lost focus";
+            case 226: return "Unexpected key during final readback";
+            default: return keysCheckpoint(status);
+        }
+    }
+
+    public static void showDirectDrawV65(Activity portal) {
+        String version = "v65";
+        StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test v65 — Crystal Drift\n");
+        report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append('\n');
+        try {
+            org.json.JSONObject row = readV65(portal);
+            String phase = row.getString("phase");
+            report.append("Recorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
+                    .append("\n").append(row.getString("detail")).append('\n');
+            int frames = row.getInt("frames");
+            int sent = row.optInt("sent",0);
+            boolean cancelled = row.optBoolean("cancelled");
+            int shots=row.optInt("shots"), hits=row.optInt("hits");
+            long elapsed=row.optLong("elapsed"), response=row.optLong("response",-1);
+            int intervals=row.optInt("intervals");
+            report.append("Shots / hits: ").append(shots).append(" / ").append(hits)
+                    .append("\nKey transitions / directions observed: ").append(sent).append(" / ").append(row.optInt("directions")).append(" of 8")
+                    .append("\nMovement while firing / released / final frame: ").append(row.optBoolean("overlap"))
+                    .append(" / ").append(row.optBoolean("released")).append(" / ").append(row.optBoolean("complete"))
+                    .append("\nDistinct Android frames / span ms: ").append(frames).append(" / ").append(elapsed)
+                    .append("\nWindow: ").append(Integer.toHexString(row.getInt("hwnd")));
+            if (elapsed>0) report.append(String.format(java.util.Locale.US,
+                    "\nWindows frame sequence / Android sampled FPS: %.1f / %.1f",
+                    intervals*1000.0/elapsed,(frames-1)*1000.0/elapsed));
+            report.append("\nFIRE touch to first observed key echo ms (-1 unavailable): ").append(response)
+                    .append("\nCancelled: ").append(cancelled).append(" ").append(row.optString("reason")).append('\n');
+            report.append(com.charoitegames.core.CharoiteNextInstallStatusReceiver.returnReport(portal,row.getLong("build"))).append('\n');
+            boolean normal230 = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !"reserved".equals(phase)) {
+                ActivityManager manager = portal.getSystemService(ActivityManager.class);
+                if (manager != null) {
+                    for (ApplicationExitInfo exit : manager.getHistoricalProcessExitReasons(
+                            portal.getPackageName(), row.getInt("pid"), 20)) {
+                        if (!((portal.getPackageName() + ":wine29_display").equals(exit.getProcessName()))
+                                || exit.getPid() != row.getInt("pid")
+                                || exit.getTimestamp() < row.getLong("timestamp")) continue;
+                        report.append("Android exit reason: ").append(exit.getReason())
+                                .append(", status: ").append(exit.getStatus()).append('\n');
+                        if (exit.getReason() == ApplicationExitInfo.REASON_EXIT_SELF && exit.getStatus() != 230)
+                            report.append("Windows checkpoint: ").append(driftCheckpoint(exit.getStatus())).append('\n');
+                        normal230 = exit.getReason() == ApplicationExitInfo.REASON_EXIT_SELF && exit.getStatus() == 230;
+                        break;
+                    }
+                }
+            }
+            String log = directDrawV65Log(portal);
+            boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
+            report.append("Isolated JNI exit marker: ").append(marker).append('\n');
+            boolean windowsVerified = "fixture".equals(phase) && normal230 && marker;
+            report.append("Win32 collision, motion while firing, all keys up and readback: ").append(windowsVerified ? "VERIFIED" : "NOT VERIFIED").append('\n');
+            if (windowsVerified && sent>=4 && !cancelled && frames>=3 && elapsed>0 && intervals>=frames-1
+                    && response>=0 && shots>=3 && hits>0 && row.optBoolean("overlap") && row.optBoolean("moved")
+                    && row.optBoolean("released") && row.optBoolean("complete") && row.getInt("hwnd")!=0)
+                report.append("RESULT: PASS — Crystal Drift motion, firing, collision and release verified.\n");
+            else report.append("RESULT: NOT VERIFIED — require movement while firing, hit, release, final frame, exit 230 and JNI marker.\n");
+            report.append("CPU fixture only. No GPU or external game claim.\nBounded native log (last 16 KiB, paths redacted):\n").append(log);
+        } catch (Exception failure) {
+            report.append("RESULT: NOT VERIFIED — ").append(failure.getClass().getSimpleName());
+        }
+        String body = report.toString();
+        new AlertDialog.Builder(portal).setTitle("Wine29 DirectDraw " + version + " report")
+                .setMessage(body).setNegativeButton("Close", null)
+                .setPositiveButton("Copy report", (dialog, which) -> copyReportText(portal, "DirectDraw " + version, body)).show();
     }
 
     public static void showDirectDrawV64(Activity portal) {
@@ -3709,6 +4043,33 @@ public final class WineActivity extends Activity {
         directDrawV62 = getIntent().getBooleanExtra("directDrawV62", false);
         directDrawV63 = getIntent().getBooleanExtra("directDrawV63", false);
         directDrawV64 = getIntent().getBooleanExtra("directDrawV64", false);
+        directDrawV65 = getIntent().getBooleanExtra("directDrawV65", false);
+        if (directDrawV65) {
+            if (state != null || window || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
+                finish(); return;
+            }
+            try {
+                if (!"reserved".equals(readV65(this).getString("phase"))) { finish(); return; }
+                recordV65(this, "preparing", "Preparing only the new v65 private prefix.");
+            } catch (Exception failure) { finish(); return; }
+            result.setText("Preparing private DirectDraw v65 test… wait for the arrows and FIRE.");
+            layout.addView(result);
+            setContentView(layout);
+            new Thread(() -> {
+                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV65(this, this::launchDirectDrawV65Fixture);
+                runOnUiThread(() -> {
+                    try {
+                        org.json.JSONObject row = readV65(this);
+                        row.put("phase", "returned");
+                        String safe = checked.replaceAll("/[^\\s'\"]+", "[path]");
+                        row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
+                        writeV65(this, row);
+                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v65 result", failure); }
+                    if (!isDestroyed()) finish();
+                });
+            }, "Wine29DirectDrawV65").start();
+            return;
+        }
         if (directDrawV64) {
             if (state != null || window || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
@@ -4050,6 +4411,20 @@ public final class WineActivity extends Activity {
             System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
         }
         recordV51(this, "fixture", "Starting x64 sprite fixture; renderer=no3d; expected status 111.");
+        android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
+        timeout.postDelayed(stop, 95000);
+        try { wine_init(command, environment); }
+        finally { timeout.removeCallbacks(stop); }
+        throw new IOException("Wine returned without isolated exit.");
+    }
+
+    private void launchDirectDrawV65Fixture(File host, String[] command, String[] environment) throws Exception {
+        for (String library : new String[] {"ntdll.so", "win32u.so", "wineandroid.so"}) {
+            recordV65(this, "loading", "Loading v65 display host " + library);
+            System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
+        }
+        recordV65(this, "fixture", "Starting x64 Crystal Drift fixture; renderer=no3d; expected status 230.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
         timeout.postDelayed(stop, 95000);

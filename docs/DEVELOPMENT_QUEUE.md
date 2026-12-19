@@ -1,3 +1,7 @@
+## 2026-12-18 — v49 build 1279 static CI PASS
+
+[Static CI 50416955931](https://github.com/rgarn023/CharoitePortal/actions/runs/50416955931) job 155557305127 SUCCESS. Android run 50416956011 job 155557305528 still in progress; no signed/public release claim. Pinned Wine source wined3d_main.c confirms WINE_D3D_CONFIG supports renderer=no3d (gdi/no3d branch). Actual device execution remains unverified. Owner action NO until release verified; do not repeat v48. Readiness 51%.
+
 ## 2026-12-18 — v49 candidate build 1279 queued/running
 
 Source [cdb9d240](https://github.com/rgarn023/CharoitePortal/commit/cdb9d240b7ce25d3fa7d5c8e9f2983a014950486), [Android CI 50416956011](https://github.com/rgarn023/CharoitePortal/actions/runs/50416956011) run number 1106 (allocated version 1279); [Static CI 50416955931](https://github.com/rgarn023/CharoitePortal/actions/runs/50416955931) pending. Local 43 targeted source tests PASS. Notification run 50416963021 failed independently: GitHub issue #8 hit 2500-comment maximum; not APK compilation failure. Hourly fallback status not independently checked. Do not rely on old issue posting as proof of release. Owner action NO until build and public publication verified. V49 separate report requires matching PID/time + status88 + exact exit marker; report reads Android exit record on demand (copy after test before exit history ages out). Previous v48 archive/splash retained unchanged. Readiness 51%.

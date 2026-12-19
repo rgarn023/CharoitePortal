@@ -124,22 +124,30 @@ class StartupExperienceTest(unittest.TestCase):
                 error=ImageChops.difference(expected.crop(area), core.crop(area))
                 self.assertLess(max(ImageStat.Stat(error).mean), 5.0)
 
-    def test_crystal_title_has_contrasting_dark_faceted_plaque(self):
+    def test_native_title_slogan_and_adaptive_contrast(self):
         view = BOOT.split("private static final class CrystalWordmark extends View {",1)[1].split("private static final class CrystalShimmer",1)[0]
         self.assertIn('WORDMARK = "CHAROITE PORTAL"', view)
-        self.assertIn("panel.setShader(new LinearGradient(", view)
-        self.assertIn("canvas.drawRoundRect(plateLeft, plateTop", view)
-        self.assertIn("Color.argb(247, 12, 6, 42)", view)
+        self.assertIn('SLOGAN = "Every world. One portal."', view)
+        self.assertIn("veil.setShader(new LinearGradient(", view)
+        self.assertNotIn("canvas.drawRoundRect(plateLeft", view)
+        self.assertIn("footer.getTop()", view)
+        self.assertIn('canvas.drawText("CHAROITE"', view)
+        self.assertIn('canvas.drawText("PORTAL"', view)
+        self.assertIn('canvas.drawText(SLOGAN, x, sloganY, slogan)', view)
+        self.assertIn('paint.measureText(line)', view)
         self.assertIn("canvas.drawText(WORDMARK, x, y, lettering)", view)
         self.assertIn("diamond(canvas,", view)
-        self.assertIn("setContentDescription(\"Charoite Portal\")", BOOT)
+        self.assertIn('setContentDescription("Charoite Portal. " + CrystalWordmark.SLOGAN)', BOOT)
         self.assertNotIn("ProgressBar", view)
 
     def test_installed_apk_version_is_visible_on_boot_and_system(self):
         self.assertIn("public static String installedVersionLabel(Context context)", BOOT)
         self.assertIn("getPackageInfo(context.getPackageName(), 0)", BOOT)
         self.assertIn("pkg.getLongVersionCode()", BOOT)
-        self.assertIn("version.setText(installedVersionLabel(activity))", BOOT)
+        self.assertIn('long build = installedVersion(activity);', BOOT)
+        self.assertIn('"Meteorite Alpha  ·  Build " + build', BOOT)
+        self.assertIn("version.setContentDescription(installedVersionLabel(activity))", BOOT)
+        self.assertNotIn("Metorite Pre-Alpha", BOOT)
         self.assertIn("Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL", BOOT)
         self.assertIn("boot.addView(version, versionLayout)", BOOT)
         self.assertIn("CharoiteNextBootActivity.installedVersionLabel(this)", PREP)
@@ -244,7 +252,7 @@ class StartupExperienceTest(unittest.TestCase):
         self.assertIn("portalMovie.postDelayed(portalMovie::fadeForBootEnd, BOOT_DURATION_MS - 950L)", BOOT)
         # The Java title must render ABOVE the video: exactly one native title.
         boot = BOOT.split("private static FrameLayout createBootView(Activity activity) {",1)[1].split("private static final class CrystalArtwork",1)[0]
-        self.assertEqual(boot.count("new CrystalWordmark(activity)"), 1)
+        self.assertEqual(boot.count("new CrystalWordmark(activity, version)"), 1)
         self.assertLess(boot.index("boot.addView(portalMovie"), boot.index("boot.addView(title"))
         self.assertNotIn("new CrystalCloudMovie", BOOT)
 
@@ -338,7 +346,7 @@ class StartupExperienceTest(unittest.TestCase):
         self.assertIn("R.drawable.charoite_next_boot_unframed", view)
         self.assertIn("setImageResource(w <= h", view)
         self.assertNotIn("ImageView.ScaleType.MATRIX", view)
-        self.assertIn("new CrystalWordmark(activity)", view)
+        self.assertIn("new CrystalWordmark(activity, version)", view)
         self.assertIn('WORDMARK = "CHAROITE PORTAL"', view)
         self.assertIn("new LinearGradient(", view)
         self.assertIn("canvas.drawText(WORDMARK, x, y, lettering)", view)

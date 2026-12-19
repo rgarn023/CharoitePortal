@@ -90,7 +90,8 @@ int main(void) {
         for token in (stage.FIXTURE_SHA, "switching ? V64_FIXTURE", "if (switching) scratchName = V64_SCRATCH"):
             self.assertIn(token,probe)
         active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertIn("openSwitchTest(this)",active)
+        self.assertNotIn("openSwitchTest(this)",active)
+        self.assertIn("showDirectDrawV64(portal)",HOST)
         self.assertNotIn("openKeysTest(this)",active)
         self.assertNotIn("openDragTest(this)",active)
 

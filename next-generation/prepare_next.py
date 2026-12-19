@@ -4135,8 +4135,6 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
-        // END RETIRED WINE CONTROLS
-
         if (!org.winehq.wine.WineActivity.v64Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v64-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
@@ -4149,6 +4147,8 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
+        // END RETIRED WINE CONTROLS
+
         android.widget.Button savedWineReports = new android.widget.Button(this);
         savedWineReports.setText("Saved test reports");
         savedWineReports.setAllCaps(false);

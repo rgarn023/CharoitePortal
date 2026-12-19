@@ -42,8 +42,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Charoite Next-only launch screen: approved crystal art with a silent, 5-second
- * cloud-only Mystic C movie and a synchronized seven-second crystal sound.
+ * Charoite Next-only launch screen: approved crystal art with a silent, seven-second
+ * crystal portal movie and a synchronized seven-second crystal sound.
  * No Wine/prefix work occurs and no chime plays after Portal appears.
  */
 public final class CharoiteNextBootActivity extends Activity {
@@ -101,10 +101,10 @@ public final class CharoiteNextBootActivity extends Activity {
             String name = pkg.versionName;
             long code = pkg.getLongVersionCode();
             if (name == null || name.trim().isEmpty())
-                return "Charoite Portal (Metorite Pre-Alpha) • build " + code;
-            return "Charoite Portal (Metorite Pre-Alpha) • " + name + " • build " + code;
+                return "Charoite Portal (Meteorite Alpha) • build " + code;
+            return "Charoite Portal (Meteorite Alpha) • " + name + " • build " + code;
         } catch (Exception ignored) {
-            return "Charoite Portal (Metorite Pre-Alpha) • version unavailable";
+            return "Charoite Portal (Meteorite Alpha) • version unavailable";
         }
     }
 
@@ -290,20 +290,22 @@ public final class CharoiteNextBootActivity extends Activity {
         portalMovie.postDelayed(portalMovie::fadeForBootEnd, BOOT_DURATION_MS - 950L);
         // The title must ALWAYS be the same native view: the video contains
         // zero title pixels and is deliberately behind CrystalWordmark.
-        CrystalWordmark title = new CrystalWordmark(activity);
+        TextView version = new TextView(activity);
+        CrystalWordmark title = new CrystalWordmark(activity, version);
         title.setClickable(false);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        title.setContentDescription("Charoite Portal");
+        title.setContentDescription("Charoite Portal. " + CrystalWordmark.SLOGAN);
         boot.addView(title, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         // Small, legible APK version beneath the crystal title; no bitmap edit.
         // It also appears on direct cold-start Portal fallback via createBootView.
-        TextView version = new TextView(activity);
-        version.setText(installedVersionLabel(activity));
+        long build = installedVersion(activity);
+        version.setText(build > 0 ? "Meteorite Alpha  ·  Build " + build : "Meteorite Alpha");
+        version.setLetterSpacing(.08f);
         version.setTextSize(12f);
-        version.setTextColor(Color.rgb(225, 209, 246));
-        version.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        version.setTextColor(Color.rgb(192, 174, 220));
+        version.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
         version.setGravity(Gravity.CENTER);
         version.setShadowLayer(5f, 0f, 2f, Color.rgb(19, 6, 45));
         version.setContentDescription(installedVersionLabel(activity));
@@ -473,103 +475,107 @@ public final class CharoiteNextBootActivity extends Activity {
         }
     }
 
-    /** A native crystal-cut typographic treatment with luminous facets;
-     * the art itself does not zoom or move. */
+    /** Native lettering shared by the normal boot and the direct-task fallback. */
     private static final class CrystalWordmark extends View {
         private static final String WORDMARK = "CHAROITE PORTAL";
-        private final Paint lettering = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final String SLOGAN = "Every world. One portal.";
+        private final Paint lettering = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint portal = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint slogan = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint veil = new Paint();
+        private final Paint rules = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sparkle = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path facets = new android.graphics.Path();
+        private final View footer;
         private long firstFrameAt = -1L;
+        private float x, y, ruleY, ruleGap, ruleEnd, sloganY, star;
+        private boolean stacked;
 
-        CrystalWordmark(Context context) {
+        CrystalWordmark(Context context, View footer) {
             super(context);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            this.footer = footer;
+            lettering.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+            portal.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            slogan.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            for (Paint paint : new Paint[]{lettering, portal, slogan}) paint.setTextAlign(Paint.Align.CENTER);
+            footer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+                if (t != ot) { compose(getWidth(), getHeight()); invalidate(); }
+            });
         }
+
+        private static void fit(Paint paint, String line, float size, float maxWidth, float spacing) {
+            paint.setLetterSpacing(spacing);
+            paint.setTextSize(size);
+            float measured = paint.measureText(line);
+            if (measured > maxWidth) paint.setTextSize(size * maxWidth / measured);
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w,h,oldw,oldh);
+            compose(w,h);
+        }
+
+        // Reserve the measured footer even on a short DeX window or with larger system text.
+        private void compose(float w, float h) {
+            if (w <= 0 || h <= 0) return;
+            float bottom = footer.getTop() > 0 ? Math.min(h, footer.getTop()) : h * .94f;
+            stacked = bottom > w * 1.24f;
+            x = w * .5f;
+            String primary = stacked ? "CHAROITE" : WORDMARK;
+            fit(lettering, primary, bottom * (stacked ? .087f : .093f), w * .84f, stacked ? .085f : .062f);
+            float size = lettering.getTextSize();
+            sloganY = bottom - Math.min(bottom * .053f, w * .093f);
+            fit(slogan, SLOGAN, Math.min(w * .044f, bottom * .046f), w * .82f, .07f);
+            slogan.setColor(0xfff3eaff);
+            slogan.setShadowLayer(size * .055f, 0, size * .014f, 0xff10082b);
+            ruleY = sloganY - slogan.getTextSize() * 1.47f - size * (stacked ? .24f : .04f);
+            y = ruleY - size * (stacked ? .58f : .34f);
+            fit(portal, "PORTAL", size * .48f, w * .47f, .38f);
+            portal.setColor(0xffe3ccff);
+            portal.setShadowLayer(size * .075f, 0, 0, 0xff7137d1);
+            ruleGap = stacked ? portal.measureText("PORTAL") * .5f + size * .23f : size * .21f;
+            ruleEnd = Math.min(w * .42f, lettering.measureText(primary) * .49f);
+            star = size * (stacked ? .055f : .072f);
+            rules.setStrokeWidth(Math.max(1f, size * .012f));
+            rules.setShader(new LinearGradient(x-ruleEnd,0,x+ruleEnd,0,
+                    new int[]{0x00c999ff,0xffcdaaff,0xfff6edff,0xffcdaaff,0x00c999ff},
+                    new float[]{0f,.22f,.5f,.78f,1f},Shader.TileMode.CLAMP));
+            veil.setShader(new LinearGradient(0, y-size*1.7f,0,h,
+                    new int[]{0x000b0420,0xd312072e,0xef100622,0xfc090419},
+                    new float[]{0f,.34f,.72f,1f},Shader.TileMode.CLAMP));
+            lettering.setShadowLayer(size * .065f, 0, size * .02f, 0xff17052d);
+            lettering.setShader(new LinearGradient(0,y-size*.78f,0,y+size*.04f,
+                    new int[]{0xffc0e2ff,0xffffffff,0xfff5eeff,0xffc19bf9,0xfff4deff},
+                    new float[]{0f,.24f,.52f,.55f,1f},Shader.TileMode.CLAMP));
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            float w = getWidth(), h = getHeight();
-            if (w <= 0f || h <= 0f) return;
-            if (firstFrameAt < 0L) firstFrameAt = SystemClock.uptimeMillis();
-            long elapsed = Math.max(0L, SystemClock.uptimeMillis() - firstFrameAt);
-            float t = Math.min(elapsed / 1000f, BOOT_DURATION_MS / 1000f);
-            float size = Math.min(w * .079f, h * .095f);
-            float x = w * .50f, y = h * .85f;
-            lettering.reset();
-            lettering.setAntiAlias(true);
-            lettering.setTypeface(Typeface.create("serif", Typeface.BOLD));
-            lettering.setTextAlign(Paint.Align.CENTER);
-            lettering.setTextSize(size);
-            float measured = lettering.measureText(WORDMARK);
-            if (measured > w * .81f) lettering.setTextSize(size * w * .81f / measured);
-            size = lettering.getTextSize();
-            float textWidth = lettering.measureText(WORDMARK);
-
-            // Opaque enough to remain legible against the luminous glass
-            // floor and portal highlights, unlike the old outlined-only text.
-            // Faceted dark crystal plaque with bright silver-lilac rim.
-            float plateLeft = Math.max(w * .045f, x - textWidth * .5f - size * .34f);
-            float plateRight = Math.min(w * .955f, x + textWidth * .5f + size * .34f);
-            float plateTop = y - size * 1.22f;
-            float plateBottom = y + size * .55f;
-            float corner = size * .34f;
-            Paint panel = new Paint(Paint.ANTI_ALIAS_FLAG);
-            panel.setStyle(Paint.Style.FILL);
-            panel.setShader(new LinearGradient(0f, plateTop, 0f, plateBottom,
-                    new int[]{Color.argb(247, 12, 6, 42),
-                            Color.argb(243, 39, 14, 89), Color.argb(246, 16, 6, 51)},
-                    null, Shader.TileMode.CLAMP));
-            panel.setShadowLayer(size * .33f, 0f, 0f, Color.argb(205, 131, 70, 255));
-            canvas.drawRoundRect(plateLeft, plateTop, plateRight, plateBottom,
-                    corner, corner, panel);
-            panel.clearShadowLayer();
-            panel.setShader(null);
-            panel.setColor(Color.rgb(206, 163, 255));
-            panel.setStyle(Paint.Style.STROKE);
-            panel.setStrokeWidth(Math.max(2f, size * .045f));
-            canvas.drawRoundRect(plateLeft, plateTop, plateRight, plateBottom,
-                    corner, corner, panel);
-            panel.setStrokeWidth(Math.max(1f, size * .014f));
-            panel.setColor(Color.argb(225, 238, 224, 255));
-            canvas.drawRoundRect(plateLeft + size * .07f, plateTop + size * .07f,
-                    plateRight - size * .07f, plateBottom - size * .07f,
-                    corner * .65f, corner * .65f, panel);
-
-            // Deep-violet glass outline with a cool pale rim, then facets
-            // shifting from icy-white to lilac to polished amethyst.
-            lettering.setStyle(Paint.Style.STROKE);
-            lettering.setStrokeJoin(Paint.Join.ROUND);
-            lettering.setStrokeWidth(Math.max(2f, size * .13f));
-            lettering.setColor(Color.argb(245, 29, 7, 75));
-            lettering.setShadowLayer(size * .28f, 0f, 0f, Color.argb(170, 173, 111, 255));
-            canvas.drawText(WORDMARK, x, y, lettering);
-            lettering.clearShadowLayer();
-            lettering.setStrokeWidth(Math.max(1f, size * .045f));
-            lettering.setColor(Color.argb(225, 203, 178, 255));
-            canvas.drawText(WORDMARK, x, y, lettering);
-
-            lettering.setStyle(Paint.Style.FILL);
-            lettering.setShader(new LinearGradient(0f, y - size, 0f, y + size * .15f,
-                    new int[]{Color.rgb(246, 252, 255), Color.rgb(175, 219, 255),
-                            Color.rgb(209, 152, 255), Color.rgb(106, 50, 190)},
-                    new float[]{0f, .36f, .64f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawText(WORDMARK, x, y, lettering);
-            lettering.setShader(null);
-
-            // Two quiet diamond glints frame the crystal lettering; sparkle
-            // amplitude changes gently within the same seven-second boot.
-            float glow = .45f + .55f * (float)Math.pow(
-                    Math.max(0f, Math.sin(t * 2.1f)), 2f);
-            diamond(canvas, x - textWidth * .54f, y - size * .42f,
-                    Math.max(2f, size * .095f), glow);
-            diamond(canvas, x + textWidth * .54f, y - size * .22f,
-                    Math.max(2f, size * .075f), glow * .85f);
+            if (ruleEnd <= 0) return;
+            long now = SystemClock.uptimeMillis();
+            if (firstFrameAt < 0L) firstFrameAt = now;
+            long elapsed = now - firstFrameAt;
+            float glow = .76f + .24f * (float)Math.cos(elapsed * .0028);
+            canvas.drawRect(0,0,getWidth(),getHeight(),veil);
+            if (stacked) {
+                canvas.drawText("CHAROITE", x, y, lettering);
+                canvas.drawText("PORTAL", x, ruleY - (portal.ascent()+portal.descent())*.5f, portal);
+                diamond(canvas,x-ruleGap,ruleY,star,glow);
+                diamond(canvas,x+ruleGap,ruleY,star,glow);
+            } else {
+                canvas.drawText(WORDMARK, x, y, lettering);
+                diamond(canvas,x,ruleY,star,glow);
+            }
+            canvas.drawLine(x-ruleEnd,ruleY,x-ruleGap,ruleY,rules);
+            canvas.drawLine(x+ruleGap,ruleY,x+ruleEnd,ruleY,rules);
+            canvas.drawText(SLOGAN, x, sloganY, slogan);
             if (elapsed < BOOT_DURATION_MS && isAttachedToWindow())
                 postInvalidateOnAnimation();
         }
         private void diamond(Canvas canvas, float x, float y, float radius, float glow) {
             sparkle.setStyle(Paint.Style.FILL);
             sparkle.setColor(Color.argb((int)(200 * glow), 236, 221, 255));
-            android.graphics.Path facets = new android.graphics.Path();
+            facets.rewind();
             facets.moveTo(x, y - radius * 2.8f);
             facets.lineTo(x + radius * .62f, y);
             facets.lineTo(x, y + radius * 2.8f);

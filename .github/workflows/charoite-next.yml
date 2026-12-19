@@ -1489,7 +1489,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/wine29-v52-audited.zip"
+          # A v52 release must retain every already verified DirectDraw test asset.\n          test -s upstream/app/src/main/assets/wine29-v49-directdraw/manifest.json\n          test -s upstream/app/src/main/assets/wine29-v50-directdraw/symbols.json\n          test -s upstream/app/src/main/assets/wine29-v51-directdraw/symbols.json\n          archive="$RUNNER_TEMP/wine29-v52-audited.zip"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17284107331/zip" > "$archive"
           python3 next-generation/stage_wine29_v52_apk.py "$archive" upstream/app/src/main/assets
           test -s upstream/app/src/main/assets/wine29-v52-directdraw/symbols.json

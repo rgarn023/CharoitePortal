@@ -39,6 +39,18 @@ int main(void) {
     assert(color_at(1,440,280)==BASE_RGB);
     assert(color_at(1,364,224)==BASE_RGB);
     assert(color_at(1,140,140)==BASE_RGB && color_at(0,400,260)==BASE_RGB);
+    static const unsigned samples[][3] = {
+        {2,2,0},{62,60,0},{18,25,0},{10,16,0},{44,43,0},{36,35,0},
+        {14,22,1},{22,22,2},{40,40,3},{48,40,4}
+    };
+    for (unsigned f=0;f<2;f++) for (unsigned i=0;i<10;i++) {
+        unsigned x=(2*samples[i][0]+1)*WIDTH/128;
+        unsigned y=(2*samples[i][1]+1)*HEIGHT/128;
+        unsigned slot=samples[i][2];
+        DWORD expected=(slot==1 && !f) || (slot==3 && f) ? LEFT_RGB :
+                       (slot==2 && !f) || (slot==4 && f) ? RIGHT_RGB : BASE_RGB;
+        assert(color_at(f,x,y)==expected);
+    }
     return 0;
 }
 """

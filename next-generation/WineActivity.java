@@ -108,7 +108,7 @@ public final class WineActivity extends Activity {
         // V49 is offscreen CPU readback, not a v48 Android-frame test.
         if (directDrawV49) return;
         if (directDrawV50) return;
-        if (directDrawV60) return;
+        if (directDrawV61) return;
         if (directDrawV58) return;
         if (directDrawV56) return;
         if (directDrawV55) return;
@@ -146,7 +146,7 @@ public final class WineActivity extends Activity {
         TextureView view = new TextureView(this);
         // Only verified Wine textures receive input. The active popup blocks its owner.
         view.setOnTouchListener((target, event) -> {
-            if (directDrawV60) return forwardDrag(view, hwnd, event);
+            if (directDrawV61) return forwardDrag(view, hwnd, event);
             if (directDrawV58) return forwardTap(view, hwnd, event);
             if (windows.get(hwnd) != view || (popupWindow != 0 ? hwnd != popupWindow || !popupShown : hwnd != inputWindow)
                     || hwnd == desktopHwnd || !presentedPurpleWindow ||
@@ -232,7 +232,7 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-                if (directDrawV60) sampleV60Frame(view, hwnd);
+                if (directDrawV61) sampleV61Frame(view, hwnd);
                 else if (directDrawV58) sampleV58Frame(view, hwnd);
                 else if (directDrawV56) sampleV56Frame(view, hwnd);
                 else if (directDrawV55) sampleV55Frame(view, hwnd);
@@ -356,11 +356,15 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private boolean directDrawV60, dragDown, dragUp, dragCancelled;
+    private boolean directDrawV61, dragDown, dragUp, dragCancelled;
     private int dragFrames, dragHwnd, dragMoves;
     private TextureView dragView;
 
     private TextView dragGuide;
+    private final TextView[] railLabels = new TextView[2];
+    private boolean outsideRail;
+    private int edgeTrips, pointerId;
+    private String dragEnd = "pending";
     private long pressTime, pressDispatch, gestureMs = -1, dispatchMs = -1, firstMoveMs = -1;
     private int dragZones, dragX, dragY;
     private boolean holdElapsed;
@@ -369,9 +373,12 @@ public final class WineActivity extends Activity {
         if (frames == 5) return "Drop seen • Waiting for Windows";
         if (ended) return "Gesture ended • Waiting for Windows";
         if (!down) return "Press and hold the left diamond";
+        if (y > 259) return "Slide UP to the line";
+        if (y < 149) return "Slide DOWN to the line";
         if (frames < 2 || !elapsed) return "HOLD • Keep your finger down";
         if (frames == 2) return x > 315 ? "Slide back to 1 and pause" : "Slide to 1 and pause";
         if (frames == 3) return x > 470 ? "Slide back to 2 and pause" : "Slide to 2 and pause";
+        if (x > 595) return "Slide LEFT to the circle";
         int dx = x - 540, dy = y - 204;
         return dx*dx + dy*dy <= 55*55 ? "LIFT • Release now" : "Slide into the right circle";
     }
@@ -379,17 +386,25 @@ public final class WineActivity extends Activity {
     private void updateDragGuide() {
         if (dragFrames == 0 || desktop == null || isFinishing() || isDestroyed()) return;
         if (dragGuide == null) {
-            // Labels sit below the Wine texture. They cannot contribute to its readback.
+            // Scale presentation only. Android inverse-transforms touch into Wine's 640x410 view.
+            // Guides are sibling views, excluded from TextureView.getBitmap().
+            float scale = Math.max(1f, Math.min(2f, Math.min((desktop.getWidth()-80)/640f,
+                    (desktop.getHeight()-240)/410f)));
+            dragView.setPivotX(0);
+            dragView.setPivotY(0);
+            dragView.setScaleX(scale);
+            dragView.setScaleY(scale);
             for (int i = 0; i < 2; i++) {
-                TextView label = new TextView(this);
+                TextView label = railLabels[i] = new TextView(this);
+                label.setClickable(false);
                 label.setText(i == 0 ? "1" : "2");
                 label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 38);
                 label.setGravity(android.view.Gravity.CENTER);
                 label.setTextColor(0xffffffff);
-                label.setBackgroundColor(0xff553680);
+                label.setBackgroundColor(0xde553680);
                 FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(90,64);
-                box.leftMargin = 40 + (i == 0 ? 240 : 400) - 45;
-                box.topMargin = 452;
+                box.leftMargin = 40 + Math.round(scale * (i == 0 ? 240 : 400)) - 45;
+                box.topMargin = 40 + Math.round(scale * 204) - 32;
                 desktop.addView(label, box);
             }
             dragGuide = new TextView(this);
@@ -398,46 +413,55 @@ public final class WineActivity extends Activity {
             dragGuide.setTextColor(0xffffffff);
             dragGuide.setBackgroundColor(0xff31244b);
             dragGuide.setPadding(12,16,12,16);
-            FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(640, FrameLayout.LayoutParams.WRAP_CONTENT);
+            FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(Math.round(scale * 640), FrameLayout.LayoutParams.WRAP_CONTENT);
             box.leftMargin = 40;
-            box.topMargin = 522;
+            box.topMargin = 52 + Math.round(scale * 410);
             desktop.addView(dragGuide, box);
         }
-        String cue = dragCue(dragFrames, dragDown, dragUp || dragCancelled, holdElapsed, dragX, dragY);
+        for (int i = 0; i < 2; i++)
+            railLabels[i].setVisibility(dragFrames >= 3+i ? TextView.INVISIBLE : TextView.VISIBLE);
+        String cue = outsideRail && !dragCancelled && !dragUp ? "Slide back onto the line without lifting" : dragCue(dragFrames, dragDown, dragUp || dragCancelled, holdElapsed, dragX, dragY);
         if (!cue.contentEquals(dragGuide.getText())) dragGuide.setText(cue);
     }
 
     private void saveDrag(int frames, int hwnd) {
         try {
-            org.json.JSONObject row = readV60(this);
+            org.json.JSONObject row = readV61(this);
             if (!"fixture".equals(row.getString("phase")) || row.getInt("pid") != android.os.Process.myPid()
                     || row.getInt("frames") != dragFrames || row.getInt("hwnd") != dragHwnd) return;
             row.put("frames", frames).put("hwnd", hwnd).put("down", dragDown)
                     .put("moves", dragMoves).put("up", dragUp).put("cancelled", dragCancelled);
             row.put("gestureMs", gestureMs).put("dispatchMs", dispatchMs).put("firstMoveMs", firstMoveMs)
                     .put("zones", dragZones).put("x", dragX).put("y", dragY);
-            writeV60(this, row);
+            row.put("edgeTrips", edgeTrips).put("dragEnd", dragEnd);
+            writeV61(this, row);
             dragFrames = frames;
             dragHwnd = hwnd;
             desktop.post(this::updateDragGuide);
         } catch (Exception e) {
-            android.util.Log.w("Wine29Display", "V60 checkpoint failed", e);
+            android.util.Log.w("Wine29Display", "V61 checkpoint failed", e);
         }
+    }
+
+    private static boolean insideDragView(float x, float y) {
+        return x >= 0 && x < 640 && y >= 0 && y < 410;
     }
 
     private boolean forwardDrag(TextureView view, int hwnd, android.view.MotionEvent event) {
         if (view != dragView || hwnd != dragHwnd || dragUp || dragCancelled) return false;
         int action = event.getActionMasked();
         int x = (int)event.getX(), y = (int)event.getY();
-        boolean valid = validTapWindow(view, hwnd) && event.getPointerCount() == 1
-                && (event.getButtonState() & ~1) == 0 && event.getX() >= 0 && x < 640
-                && event.getY() >= 0 && y < 410;
+        boolean single = validTapWindow(view, hwnd) && event.getPointerCount() == 1
+                && (event.getButtonState() & ~1) == 0 && (!dragDown || event.getPointerId(0) == pointerId);
+        boolean inside = insideDragView(event.getX(), event.getY());
+        boolean valid = single && inside;
         if (!dragDown) {
             int dx = x-100, dy = y-204;
             if (!valid || action != android.view.MotionEvent.ACTION_DOWN || dragFrames != 1
                     || dx*dx + dy*dy > 8100) return false;
             dragDown = wine_motion_event(hwnd, action, view.getLeft()+x, view.getTop()+y, 1, 0);
             if (dragDown) {
+                pointerId = event.getPointerId(0);
                 pressTime = event.getEventTime();
                 pressDispatch = android.os.SystemClock.uptimeMillis();
                 dragX = x;
@@ -450,7 +474,15 @@ public final class WineActivity extends Activity {
             }
             return dragDown;
         }
-        if (valid && action == android.view.MotionEvent.ACTION_MOVE) {
+        if (single && action == android.view.MotionEvent.ACTION_MOVE) {
+            // Keep capture across excursions, without sending off-window or fabricated points.
+            if (!inside) {
+                if (!outsideRail) edgeTrips++;
+                outsideRail = true;
+                updateDragGuide();
+                return true;
+            }
+            outsideRail = false;
             if (wine_motion_event(hwnd, action, view.getLeft()+x, view.getTop()+y, 1, 0)) {
                 if (dragMoves++ == 0) firstMoveMs = event.getEventTime() - pressTime;
                 dragX = x;
@@ -464,10 +496,16 @@ public final class WineActivity extends Activity {
         gestureMs = event.getEventTime() - pressTime;
         dispatchMs = android.os.SystemClock.uptimeMillis() - pressDispatch;
         if (valid && action == android.view.MotionEvent.ACTION_UP) {
-            dragX = x;
-            dragY = y;
             dragUp = wine_motion_event(hwnd, action, view.getLeft()+x, view.getTop()+y, 0, 0);
+            if (dragUp) {
+                dragX = x;
+                dragY = y;
+            }
         }
+        dragEnd = dragUp ? "up" : action == android.view.MotionEvent.ACTION_CANCEL ? "Android cancel"
+                : !single ? "window, pointer or buttons changed"
+                : action != android.view.MotionEvent.ACTION_UP ? "unexpected action"
+                : !inside ? "lift outside window" : "Wine rejected up";
         if (!dragUp) {
             dragCancelled = true;
             wine_motion_event(hwnd, android.view.MotionEvent.ACTION_CANCEL, 0, 0, 0, 0);
@@ -502,7 +540,7 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private void sampleV60Frame(TextureView view, int hwnd) {
+    private void sampleV61Frame(TextureView view, int hwnd) {
         if (!validTapWindow(view, hwnd) || dragFrames >= 5 || dragCancelled
                 || (dragFrames > 0 && (view != dragView || hwnd != dragHwnd || !dragDown))
                 || (dragFrames >= 2 && dragMoves == 0) || (dragFrames == 4) != dragUp) return;
@@ -770,7 +808,7 @@ public final class WineActivity extends Activity {
     }
 
     private void samplePostedFrame(TextureView view, int hwnd) {
-        if (directDrawV60) return;
+        if (directDrawV61) return;
         if (directDrawV58) return;
         if (directDrawV56) return;
         if (directDrawV55) return;
@@ -1311,6 +1349,8 @@ public final class WineActivity extends Activity {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         if (v57Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v57 · Touch control", () -> showDirectDrawV57(portal));
+        if (v61Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v61 · Rail drag", () -> showDirectDrawV61(portal));
         if (v60Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v60 · Guided drag", () -> showDirectDrawV60(portal));
         if (v59Checkpoint(portal).getBaseFile().isFile())
@@ -2126,6 +2166,19 @@ public final class WineActivity extends Activity {
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
     }
 
+    private static final String V61_SCRATCH = "charoite-next-wine29-directdraw-v61";
+
+    private static AtomicFile v61Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), "wine29-directdraw-v61-report.json"));
+    }
+
+    private static org.json.JSONObject readV61(Context context) throws Exception {
+        AtomicFile file = v61Checkpoint(context);
+        if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
+            throw new IOException("No bounded v61 report");
+        return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+    }
+
     private static final String V60_SCRATCH = "charoite-next-wine29-directdraw-v60";
 
     private static AtomicFile v60Checkpoint(Context context) {
@@ -2139,8 +2192,8 @@ public final class WineActivity extends Activity {
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
     }
 
-    private static void writeV60(Context context, org.json.JSONObject row) throws IOException {
-        AtomicFile file = v60Checkpoint(context);
+    private static void writeV61(Context context, org.json.JSONObject row) throws IOException {
+        AtomicFile file = v61Checkpoint(context);
         FileOutputStream output = file.startWrite();
         try {
             output.write(row.toString().getBytes(StandardCharsets.UTF_8));
@@ -2151,7 +2204,7 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private static void recordV60(Context context, String phase, String detail) throws Exception {
+    private static void recordV61(Context context, String phase, String detail) throws Exception {
         org.json.JSONObject row = new org.json.JSONObject();
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());
@@ -2161,27 +2214,27 @@ public final class WineActivity extends Activity {
         row.put("hwnd", 0);
         String safe = detail.replaceAll("/[^\\s'\"]+", "[path]");
         row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
-        writeV60(context, row);
+        writeV61(context, row);
     }
 
-    public static boolean v60Consumed(Activity portal) {
-        return v60Checkpoint(portal).getBaseFile().exists()
-                || new File(portal.getNoBackupFilesDir(), V60_SCRATCH).exists();
+    public static boolean v61Consumed(Activity portal) {
+        return v61Checkpoint(portal).getBaseFile().exists()
+                || new File(portal.getNoBackupFilesDir(), V61_SCRATCH).exists();
     }
 
     public static void openDragTest(Activity portal) {
         if (!"com.charoitx".equals(portal.getPackageName())) return;
-        if (v60Consumed(portal)) { showDirectDrawV60(portal); return; }
-        new AlertDialog.Builder(portal).setTitle("Run DirectDraw v60 once?")
-                .setMessage("Hold the left diamond until prompted. Stay on the line and pause above 1 and 2 until the prompt changes. Lift in the right circle only when LIFT appears. Finish within 35 seconds. After exit, open Saved test reports. Uses a new private prefix. No games or saves are used.")
+        if (v61Consumed(portal)) { showDirectDrawV61(portal); return; }
+        new AlertDialog.Builder(portal).setTitle("Run DirectDraw v61 once?")
+                .setMessage("Hold the left diamond until prompted. Slide horizontally through 1 and 2 on the line. Pause until each number disappears. If you drift off, slide back without lifting. Lift in the right circle only when LIFT appears. Finish within 35 seconds. After exit, open Saved test reports. Uses a new private prefix. No games or saves are used.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Run once", (dialog, which) -> {
-                    if (v60Consumed(portal)) { showDirectDrawV60(portal); return; }
+                    if (v61Consumed(portal)) { showDirectDrawV61(portal); return; }
                     try {
-                        recordV60(portal, "reserved", "Owner consent received; reserved one shot.");
-                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV60", true));
+                        recordV61(portal, "reserved", "Owner consent received; reserved one shot.");
+                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV61", true));
                     } catch (Exception failure) {
-                        new AlertDialog.Builder(portal).setTitle("Could not start v60")
+                        new AlertDialog.Builder(portal).setTitle("Could not start v61")
                                 .setMessage("One-shot reservation preserved. " + failure.getClass().getSimpleName())
                                 .setPositiveButton("Close", null).show();
                     }
@@ -2191,6 +2244,23 @@ public final class WineActivity extends Activity {
     private static String directDrawV59Log(Activity portal) throws IOException {
         File base = portal.getNoBackupFilesDir().getCanonicalFile();
         File log = new File(base, V59_SCRATCH + "/directdraw-v59-native.log");
+        if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
+            long size = input.length();
+            byte[] tail = new byte[(int)Math.min(size, 16384L)];
+            input.seek(size - tail.length);
+            input.readFully(tail);
+            String value = new String(tail, StandardCharsets.UTF_8);
+            if (size > tail.length && value.indexOf('\n') >= 0)
+                value = value.substring(value.indexOf('\n') + 1);
+            return value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
+                    .replaceAll("/[^\\s'\"]+", "[path]");
+        }
+    }
+
+    private static String directDrawV61Log(Activity portal) throws IOException {
+        File base = portal.getNoBackupFilesDir().getCanonicalFile();
+        File log = new File(base, V61_SCRATCH + "/directdraw-v61-native.log");
         if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
         try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
             long size = input.length();
@@ -2241,15 +2311,17 @@ public final class WineActivity extends Activity {
         }
     }
 
-    public static void showDirectDrawV59(Activity portal) { showDragReport(portal, false); }
-    public static void showDirectDrawV60(Activity portal) { showDragReport(portal, true); }
+    public static void showDirectDrawV59(Activity portal) { showDragReport(portal, 59); }
+    public static void showDirectDrawV61(Activity portal) { showDragReport(portal, 61); }
+    public static void showDirectDrawV60(Activity portal) { showDragReport(portal, 60); }
 
-    private static void showDragReport(Activity portal, boolean guided) {
-        String version = guided ? "v60" : "v59";
-        StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test " + (guided ? "v60 — Guided drag" : "v59 — Drag control") + "\n");
+    private static void showDragReport(Activity portal, int revision) {
+        String version = "v" + revision;
+        boolean guided = revision >= 60;
+        StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test " + (revision == 61 ? "v61 — Rail drag" : guided ? "v60 — Guided drag" : "v59 — Drag control") + "\n");
         report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append('\n');
         try {
-            org.json.JSONObject row = guided ? readV60(portal) : readV59(portal);
+            org.json.JSONObject row = revision == 61 ? readV61(portal) : guided ? readV60(portal) : readV59(portal);
             String phase = row.getString("phase");
             report.append("Recorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
                     .append("\n").append(row.getString("detail")).append('\n');
@@ -2271,6 +2343,8 @@ public final class WineActivity extends Activity {
                         .append("\nLast forwarded point: ").append(row.optInt("x",-1)).append(",")
                         .append(row.optInt("y",-1)).append('\n');
             }
+            if (revision == 61) report.append("Window excursions: ").append(row.optInt("edgeTrips"))
+                    .append("\nGesture end: ").append(row.optString("dragEnd", "pending")).append('\n');
             boolean normal200 = false;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !"reserved".equals(phase)) {
                 ActivityManager manager = portal.getSystemService(ActivityManager.class);
@@ -2289,7 +2363,7 @@ public final class WineActivity extends Activity {
                     }
                 }
             }
-            String log = guided ? directDrawV60Log(portal) : directDrawV59Log(portal);
+            String log = revision == 61 ? directDrawV61Log(portal) : guided ? directDrawV60Log(portal) : directDrawV59Log(portal);
             boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
             report.append("Isolated JNI exit marker: ").append(marker).append('\n');
             boolean windowsVerified = "fixture".equals(phase) && normal200 && marker;
@@ -3015,31 +3089,31 @@ public final class WineActivity extends Activity {
         directDrawV55 = getIntent().getBooleanExtra("directDrawV55", false);
         directDrawV56 = getIntent().getBooleanExtra("directDrawV56", false);
         directDrawV58 = getIntent().getBooleanExtra("directDrawV58", false);
-        directDrawV60 = getIntent().getBooleanExtra("directDrawV60", false);
-        if (directDrawV60) {
+        directDrawV61 = getIntent().getBooleanExtra("directDrawV61", false);
+        if (directDrawV61) {
             if (state != null || window || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
             }
             try {
-                if (!"reserved".equals(readV60(this).getString("phase"))) { finish(); return; }
-                recordV60(this, "preparing", "Preparing only the new v60 private prefix.");
+                if (!"reserved".equals(readV61(this).getString("phase"))) { finish(); return; }
+                recordV61(this, "preparing", "Preparing only the new v61 private prefix.");
             } catch (Exception failure) { finish(); return; }
-            result.setText("Preparing private DirectDraw v60 test… follow the instructions below the diamond.");
+            result.setText("Preparing private DirectDraw v61 test… follow the instructions below the diamond.");
             layout.addView(result);
             setContentView(layout);
             new Thread(() -> {
-                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV60(this, this::launchDirectDrawV60Fixture);
+                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV61(this, this::launchDirectDrawV61Fixture);
                 runOnUiThread(() -> {
                     try {
-                        org.json.JSONObject row = readV60(this);
+                        org.json.JSONObject row = readV61(this);
                         row.put("phase", "returned");
                         String safe = checked.replaceAll("/[^\\s'\"]+", "[path]");
                         row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
-                        writeV60(this, row);
-                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v60 result", failure); }
+                        writeV61(this, row);
+                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v61 result", failure); }
                     if (!isDestroyed()) finish();
                 });
-            }, "Wine29DirectDrawV60").start();
+            }, "Wine29DirectDrawV61").start();
             return;
         }
         if (directDrawV58) {
@@ -3313,12 +3387,12 @@ public final class WineActivity extends Activity {
         throw new IOException("Wine returned without isolated exit.");
     }
 
-    private void launchDirectDrawV60Fixture(File host, String[] command, String[] environment) throws Exception {
+    private void launchDirectDrawV61Fixture(File host, String[] command, String[] environment) throws Exception {
         for (String library : new String[] {"ntdll.so", "win32u.so", "wineandroid.so"}) {
-            recordV60(this, "loading", "Loading v60 display host " + library);
+            recordV61(this, "loading", "Loading v61 display host " + library);
             System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
         }
-        recordV60(this, "fixture", "Starting x64 captured drag fixture; renderer=no3d; expected status 200.");
+        recordV61(this, "fixture", "Starting x64 captured drag fixture; renderer=no3d; expected status 200.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
         timeout.postDelayed(stop, 95000);

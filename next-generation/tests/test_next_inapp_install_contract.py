@@ -88,12 +88,29 @@ class InAppUpdater(unittest.TestCase):
         for token in ('ACTION_MY_PACKAGE_REPLACED', 'pending!=session', 'getInstallingPackageName()',
                       'getLong("expected",-1)!=installed', 'getLong("opened",-1)==installed',
                       'getLong("attempted",-1)==installed', 'session<0', 'lastUpdateTime>120000',
-                      'Intent.makeMainActivity', 'CharoiteNextBootActivity.class',
+                      'RETURN_AFTER_UPDATE', 'Intent.FLAG_ACTIVITY_CLEAR_TOP', 'CharoiteNextBootActivity.class',
                       'PendingIntent.FLAG_IMMUTABLE', 'cancel(NOTICE)'):
             self.assertIn(token, R)
         self.assertLess(R.index('putLong("attempted",installed)'), R.index('context.startActivity(launch)'))
         self.assertIn('if(status==PackageInstaller.STATUS_SUCCESS) {\n            reopen(context,session,false);', R)
-        self.assertNotIn('reopen(', R.split('failed(context,session);',1)[1])
+        self.assertIn('if(confirmation==null) { failed(context,session); return; }',R)
+        self.assertNotIn('reopen(', R.rsplit('failed(context,session);',1)[1])
         self.assertNotIn('FLAG_ACTIVITY_CLEAR_TASK', R)
+
+    def test_update_fallback_and_exit_history(self):
+        self.assertIn('if(!state(context).edit()',R)
+        self.assertLess(R.index('prepareReturn(context,session);'),R.index('showInstallerConfirmation(context,confirmation)'))
+        self.assertIn('prefs.getInt("session",-1)!=session',R)
+        self.assertIn('if(prefs.getLong("expected",-1)>installed) return;',R)
+        self.assertIn('!name.equals(exit.getProcessName())',R)
+        self.assertIn('delta < -120000 || delta > 300000',R)
+        self.assertIn('getHistoricalProcessExitReasons(name,0,32)',R)
+        for code in ('REASON_PACKAGE_UPDATED','REASON_CRASH_NATIVE','REASON_CRASH','REASON_ANR'):
+            self.assertIn(code,R)
+        self.assertIn('CharoiteNextInstallStatusReceiver.showReport(this)',P)
+        self.assertIn('ACTION_APP_NOTIFICATION_SETTINGS',C)
+        self.assertIn('if(!ownerAlive(activity))return;',I)
+        self.assertNotIn('FLAG_ACTIVITY_RESET_TASK_IF_NEEDED',R)
+        self.assertNotIn('getTraceInputStream',R)
 
 if __name__=="__main__":unittest.main()

@@ -4147,8 +4147,6 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
-        // END RETIRED WINE CONTROLS
-
         if (!org.winehq.wine.WineActivity.v65Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v65-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
@@ -4161,6 +4159,8 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
+        // END RETIRED WINE CONTROLS
+
         android.widget.Button savedWineReports = new android.widget.Button(this);
         savedWineReports.setText("Saved test reports");
         savedWineReports.setAllCaps(false);
@@ -4243,6 +4243,12 @@ ui = ui.replace(anchor, anchor + """
         nextCheckUpdates.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextUpdateChecker.checkNow(this));
         nextUpdatesAction.addView(nextCheckUpdates);
+        android.widget.Button nextUpdateReport = new android.widget.Button(this);
+        nextUpdateReport.setText("Last update report");
+        nextUpdateReport.setAllCaps(false);
+        nextUpdateReport.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextInstallStatusReceiver.showReport(this));
+        nextUpdatesAction.addView(nextUpdateReport);
         nextCoreCard.addView(nextUpdatesAction);
 
         // Optional auto-upload is not part of the V16 manual test; retire it.

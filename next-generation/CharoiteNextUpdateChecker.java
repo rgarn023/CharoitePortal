@@ -160,13 +160,16 @@ public final class CharoiteNextUpdateChecker {
                     ((android.view.ViewGroup) progress.getParent()).removeView(progress);
                 if(activity.isFinishing() || activity.isDestroyed())return;
                 if(result!=null && result.versionCode>installed) {
-                    new AlertDialog.Builder(activity)
+                    boolean notifications=CharoiteNextInstallStatusReceiver.canNotify(activity);
+                    AlertDialog.Builder prompt=new AlertDialog.Builder(activity)
                         .setTitle("Charoite Portal (Meteorite Alpha) update available")
                         .setMessage(result.versionLabel+" (build "+result.versionCode+")\n"
                             +"Installed build: "+installed+"\n\n"
                             +"Download the APK inside Charoite Portal (Meteorite Alpha) and ask Android to install "
                             +"the verified update? No browser or file manager is needed. "
-                            +"Android will ask for installation approval. Meteorite Alpha will try to reopen after installation. If it stays closed, launch it from Apps. "
+                            +"Android will ask for approval and close the old build. Meteorite Alpha will try to reopen. "
+                            +(notifications ? "If it stays closed, tap the update notification or open it from Apps. "
+                                : "Notifications are off. You can enable them for a reopen shortcut or open the app manually. ")
                             +"Install OVER the existing com.charoitx app; never uninstall, "
                             +"clear storage or touch stable Portal or Wine prefixes.\n\n"
                             +"Release checksum: "+result.sha256)
@@ -174,8 +177,18 @@ public final class CharoiteNextUpdateChecker {
                         .setPositiveButton("Update in app",(d,w) ->
                             CharoiteNextInAppInstaller.updateWithConsent(
                                 activity,result.downloadUrl,result.expectedSize,
-                                result.sha256,result.versionCode))
-                        .show();
+                                result.sha256,result.versionCode));
+                    if(!notifications && android.os.Build.VERSION.SDK_INT>=26)
+                        prompt.setNeutralButton("Notifications",(d,w)-> {
+                            try {
+                                activity.startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName()));
+                            } catch(RuntimeException unavailable) {
+                                Toast.makeText(activity,"Open Settings → Apps → Meteorite Alpha → Notifications.",
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    prompt.show();
                 } else if(manual) {
                     String message=error ? "Could not check GitHub releases. Try again later."
                         : result==null ? "No signed Charoite Portal (Meteorite Alpha) APK releases available yet."

@@ -86,7 +86,8 @@ int main(void) {
                       "serial<=driftSerial", "wine29-directdraw-v65-report.json"):
             self.assertIn(token,HOST)
         active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertEqual(active.count("openDriftTest(this)"),1)
+        self.assertNotIn("openDriftTest(this)",active)
+        self.assertIn("showDirectDrawV65(portal)",HOST)
         self.assertNotIn("openSwitchTest(this)",active)
         self.assertNotIn("SendInput",SOURCE)
         self.assertNotIn("PostMessage",SOURCE)

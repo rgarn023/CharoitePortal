@@ -110,13 +110,14 @@ public final class CharoiteNextInAppInstaller {
         progress.setCancelable(false);
         progress.show();
         new Thread(() -> {
-            PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
+
             PackageInstaller.Session session=null;
             HttpURLConnection connection=null;
             boolean committed=false;
             int pendingSession=-1;
             try {
                 if(cancel.get())throw new InterruptedException("Download canceled");
+                PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(PACKAGE);
@@ -149,7 +150,7 @@ public final class CharoiteNextInAppInstaller {
                         if(percent>=prevPercent+2){
                             prevPercent=percent;
                             MAIN.post(() -> {
-                                if(progress.isShowing()){
+                                if(ownerAlive(activity) && progress.isShowing()){
                                     bar.setProgress(percent);
                                     state.setText("Verified download: "+percent+"%");
                                 }
@@ -175,6 +176,7 @@ public final class CharoiteNextInAppInstaller {
                 session.commit(callback.getIntentSender());
                 committed=true;
                 MAIN.post(()->{
+                    if(!ownerAlive(activity))return;
                     if(progress.isShowing()){
                         state.setText("Verified. Opening Android installation approval…");
                         progress.dismiss();
@@ -190,6 +192,7 @@ public final class CharoiteNextInAppInstaller {
                         : "In-app update could not complete ("+ex.getClass().getSimpleName()
                           +"). Nothing was installed. Try Check for updates again.";
                 MAIN.post(()->{
+                    if(!ownerAlive(activity))return;
                     if(progress.isShowing())progress.dismiss();
                     if(!activity.isFinishing() && !activity.isDestroyed())error(activity,message);
                 });
@@ -253,6 +256,7 @@ public final class CharoiteNextInAppInstaller {
         Activity owner=currentOwner.get();
         if(owner!=null && !owner.isFinishing() && !owner.isDestroyed()){
             MAIN.post(()->{
+                if(!ownerAlive(owner)) { showFallbackApproval(context,confirmation); return; }
                 try {owner.startActivity(confirmation);}
                 catch(Exception ignored){showFallbackApproval(context,confirmation);}
             });
@@ -270,6 +274,10 @@ public final class CharoiteNextInAppInstaller {
                 "Android install confirmation could not open. Return to Charoite Next.",
                 android.widget.Toast.LENGTH_LONG).show();
         }
+    }
+
+    private static boolean ownerAlive(Activity activity) {
+        return activity!=null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     private static void error(Activity activity,String message){

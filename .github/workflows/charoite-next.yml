@@ -2944,10 +2944,7 @@ jobs:
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
-            notes="Meteorite Alpha • Update in place and keep storage. Saved reports are available under System."
-            if unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v65-directdraw/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • System → Run DirectDraw v65 · Crystal Drift. Hold FIRE and slide on the arrows to hit orange targets. Release both thumbs on green. Open Saved test reports after exit. CPU test only. Update in place and keep storage."
-            fi
+            notes="Meteorite Alpha • Improved update return and optional reopen notification. System → Last update report shows recent Portal exits. Crystal Drift v65 passed on Galaxy. Prior test reports are preserved. Update in place and keep storage."
             gh release create "$TAG" \
               signed-next/Charoite-Next-Android.apk \
               Charoite-Next-LGPL-Sources.zip \

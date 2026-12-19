@@ -330,12 +330,12 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             body+="\nPortal exits relative to APK update: "+exitSummary(activity,info.lastUpdateTime);
         } catch(Exception unavailable) { body="Update history unavailable."; }
         final String report=body;
-        AlertDialog.Builder dialog=new AlertDialog.Builder(activity).setTitle("Last update").setMessage(report)
+        AlertDialog.Builder reportBuilder=new AlertDialog.Builder(activity).setTitle("Last update").setMessage(report)
                 .setNegativeButton("Close",null).setPositiveButton("Copy report",(dialog,which)->
                     activity.getSystemService(android.content.ClipboardManager.class)
                         .setPrimaryClip(android.content.ClipData.newPlainText("Meteorite update",report)));
         if(Build.VERSION.SDK_INT>=26 && !canNotify(activity)) {
-            dialog.setNeutralButton("Notifications",(d,w)-> {
+            reportBuilder.setNeutralButton("Notifications",(d,w)-> {
                 try {
                     Intent settings=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName());
@@ -348,7 +348,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 }
             });
         }
-        dialog.show();
+        reportBuilder.show();
     }
 
     @Override public void onReceive(Context context,Intent intent) {

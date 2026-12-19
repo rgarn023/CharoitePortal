@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — DirectDraw v59 drag published, Galaxy result pending
+
+[Experimental build 1292](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1292) for com.charoitx. Update in place. System → Run DirectDraw v59 · Drag control → Run once. Hold the left diamond for one second. Slide along the line over about three seconds without lifting, then lift in the center of the right circle. Finish within 35 seconds. After exit, use System → Saved test reports → DirectDraw v59 → Copy report. Preserve storage and all earlier scratch directories. The v58 launcher is retired and its report remains available.
+
+Require forwarded down, at least two moves, up and no cancellation. Android must observe five ordered checkpoints on the same window (idle, held, two intermediate positions and dropped). The captured Win32 pointer drives the sprite. Require verified indexed conversion, client and screen DC checks, normal fixture exit 200 and isolated JNI marker. No replay. CPU no3d only. Estimated readiness remains 63% on the v58 baseline pending device evidence. No GPU or gameplay claim.
+
+[Fixture audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50464551989) passed. [Android build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50464965296) passed including pinned packaged bytes, APK v2 signature and unchanged stable Portal release. APK SHA-256 b0ab251e37b177f52dd5b05b5d5252b9dd6835b8b9e22e05bdfd31f9443265d9. Preserve stable Portal, splash, games, saves, prefixes and rootfs. Never uninstall or clear storage.
+
 ## 2026-12-19 UTC — Galaxy v58 build 1291 PASS, interactive DirectDraw touch baseline
 
 Owner report for com.charoitx API 37, fixture phase, CPU renderer no3d. Android forwarded down events for 2/2 targets and 2/2 taps, then verified 3/3 ordered scenes on HWND 0x3003c. Windows verified both target clicks and readback. Normal Android exit reason 1 status 190 with isolated JNI exit marker true. The v57 first-down failure did not recur with the combined focus, cursor bounds, message wait and capture changes. This run cannot isolate which change was decisive. Retain that routing for subsequent interactive work.

@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — Galaxy v63 build 1297 PASS and app restart observed
+
+Owner report for com.charoitx on Android API 37, fixture phase, CPU no3d. All four transitions reached the bridge in order (D down, Z down, Z up, D up), with 8,380 ms of overlap and no cancellation. Android verified 5/5 ordered scenes on HWND 0x3003c. Win32 verified overlapping D/Z key states, separate releases and readback. Normal Android exit reason 1 status 210, isolated JNI marker true. V63 is the verified two-button baseline. No replay needed. This establishes simultaneous input in the fixture only. GPU and gameplay remain unverified.
+
+The owner confirmed Meteorite Alpha reopened automatically during the update to 1297. The app recorded a return request but could not identify the launch route. Treat the user-visible restart as confirmed for this update. The exact Android launch path remains unknown. No need to repeat the update.
+
+Suggested next check is changing direction while ACTION stays held, then releasing both controls and checking for stuck keys. Preserve prior reports and scratch, retire the completed launcher on the next experimental build, and leave stable Portal, splash, games, saves, prefixes and rootfs intact. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — Build 1297 published, v63 two-button device verification pending
 
 [Experimental build 1297](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1297) for com.charoitx. Update in place. System → Run DirectDraw v63 · Two-button control → Run once. Hold RIGHT with one finger. Keep it held while pressing and holding ACTION with another finger when prompted. Wait for the instruction to lift ACTION only. Lift RIGHT on the next prompt. Complete within 40 seconds. Copy System → Saved test reports → DirectDraw v63. No replay. V62 is the last verified drag baseline, with its launcher retired and saved report retained.

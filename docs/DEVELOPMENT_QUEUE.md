@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Build 1298 published, v64 direction switch awaits Galaxy verification
+
+[Experimental build 1298](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1298) for com.charoitx. Update in place. System → Run DirectDraw v64 · Direction switch → Run once. Hold ACTION continuously. Follow each prompt with a second finger to hold RIGHT, release RIGHT, hold LEFT, release LEFT, then release ACTION last. Complete within 50 seconds. Copy System → Saved test reports → DirectDraw v64.
+
+Require 6/6 transitions (Z down, D down/up, A down/up, Z up), positive overlaps for each direction, no cancellation and seven ordered Android scenes. Windows checks the A/D/Z keyboard state throughout, including both neutral intervals and an all-up check after the final 1.2-second observation. Require normal status 220 and isolated JNI marker. Codes 211–216 indicate next awaited input, 217 lost focus, 218 wrong order, 219 state mismatch and 221 unexpected final key activity. CPU no3d only. GPU and actual gameplay remain unverified.
+
+Release checks ██████████ 5/5. Runtime readiness █████████████░░░░░░░ 65% estimated, multi-button controls ██████░░░░ 60% estimated pending device proof. Keep progress bars in milestone updates. V63 remains the verified baseline. Its launcher is retired, saved reports retained. No replay, uninstall, storage clearing or changes to stable Portal, splash, prior scratch, games, saves, prefixes or rootfs.
+
+[Fixture audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50512883616) and [build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50513118945) passed including pinned packaged bytes, APK v2 signature and stable release unchanged. APK SHA-256 75fe88489ae9ba71162dc66fb2b35773aac2803430b5bc39c58fe9b94b3d7857.
+
 ## 2026-12-19 UTC — Galaxy v63 build 1297 PASS and app restart observed
 
 Owner report for com.charoitx on Android API 37, fixture phase, CPU no3d. All four transitions reached the bridge in order (D down, Z down, Z up, D up), with 8,380 ms of overlap and no cancellation. Android verified 5/5 ordered scenes on HWND 0x3003c. Win32 verified overlapping D/Z key states, separate releases and readback. Normal Android exit reason 1 status 210, isolated JNI marker true. V63 is the verified two-button baseline. No replay needed. This establishes simultaneous input in the fixture only. GPU and gameplay remain unverified.

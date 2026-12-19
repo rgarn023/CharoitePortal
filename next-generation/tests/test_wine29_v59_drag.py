@@ -84,7 +84,7 @@ int main(void) {
 
     def test_isolation_and_release(self):
         probe = (ROOT / "CharoiteWine29V28FocusedInfProbe.java").read_text()
-        for token in (stage.FIXTURE_SHA, "drag ? V59_FIXTURE", "if (drag) scratchName = V61_SCRATCH"):
+        for token in (stage.FIXTURE_SHA, "drag ? V59_FIXTURE", "if (drag) scratchName = V62_SCRATCH"):
             self.assertIn(token, probe)
         for token in ("normal200 && marker", "moves >= 2 && up && !cancelled && frames == 5",
                       "view != dragView || hwnd != dragHwnd", "wine29-directdraw-v59-report.json"):
@@ -112,7 +112,9 @@ int main(void) {
 #include <assert.h>
 #include <stdbool.h>
 #include <string.h>
-static const char *cue(""" + cue.replace("boolean ", "bool ") + """
+#include <stdlib.h>
+#define SAFE_RADIUS 45
+static const char *cue(""" + cue.replace("boolean ", "bool ").replace("Math.abs","abs") + """
 }
 int main(void) {
     assert(strstr(cue(1,true,false,true,100,204),"HOLD"));
@@ -120,6 +122,10 @@ int main(void) {
     assert(strstr(cue(2,true,false,true,240,204),"to 1"));
     assert(strstr(cue(3,true,false,true,400,204),"to 2"));
     assert(strstr(cue(3,true,false,true,540,204),"back to 2"));
+    assert(strstr(cue(4,true,false,true,560,293),"UP"));
+    assert(!strstr(cue(4,true,false,true,560,293),"LIFT"));
+    assert(strstr(cue(4,true,false,true,585,204),"LIFT"));
+    assert(!strstr(cue(4,true,false,true,586,204),"LIFT"));
     assert(strstr(cue(4,true,false,true,512,409),"UP"));
     assert(strstr(cue(4,true,false,true,512,10),"DOWN"));
     assert(strstr(cue(4,true,false,true,630,204),"LEFT"));

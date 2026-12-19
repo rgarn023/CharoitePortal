@@ -79,4 +79,21 @@ class InAppUpdater(unittest.TestCase):
         self.assertNotIn("gh release delete",W)
         self.assertNotIn("gh release upload --clobber",W)
 
+    def test_update_return_is_private_and_once_per_build(self):
+        self.assertIn('android.intent.action.MY_PACKAGE_REPLACED', P)
+        self.assertIn('CharoiteNextInstallStatusReceiver.portalVisible(this)', P)
+        self.assertLess(I.index('expectedDigest.equals(sha.toString())'), I.index('Receiver.expect('))
+        self.assertLess(I.index('Receiver.expect('), I.index('session.commit('))
+        self.assertIn('!committed && pendingSession>=0', I)
+        for token in ('ACTION_MY_PACKAGE_REPLACED', 'pending!=session', 'getInstallingPackageName()',
+                      'getLong("expected",-1)!=installed', 'getLong("opened",-1)==installed',
+                      'getLong("attempted",-1)==installed', 'session<0', 'lastUpdateTime>120000',
+                      'Intent.makeMainActivity', 'CharoiteNextBootActivity.class',
+                      'PendingIntent.FLAG_IMMUTABLE', 'cancel(NOTICE)'):
+            self.assertIn(token, R)
+        self.assertLess(R.index('putLong("attempted",installed)'), R.index('context.startActivity(launch)'))
+        self.assertIn('if(status==PackageInstaller.STATUS_SUCCESS) {\n            reopen(context,session,false);', R)
+        self.assertNotIn('reopen(', R.split('failed(context,session);',1)[1])
+        self.assertNotIn('FLAG_ACTIVITY_CLEAR_TASK', R)
+
 if __name__=="__main__":unittest.main()

@@ -114,6 +114,7 @@ public final class CharoiteNextInAppInstaller {
             PackageInstaller.Session session=null;
             HttpURLConnection connection=null;
             boolean committed=false;
+            int pendingSession=-1;
             try {
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(
@@ -169,6 +170,8 @@ public final class CharoiteNextInAppInstaller {
                 statusIntent.putExtra("session_id",id);
                 PendingIntent callback=PendingIntent.getBroadcast(activity,id,statusIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
+                pendingSession=id;
+                CharoiteNextInstallStatusReceiver.expect(activity,id,newVersionCode);
                 session.commit(callback.getIntentSender());
                 committed=true;
                 MAIN.post(()->{
@@ -191,6 +194,8 @@ public final class CharoiteNextInAppInstaller {
                     if(!activity.isFinishing() && !activity.isDestroyed())error(activity,message);
                 });
             }finally{
+                if(!committed && pendingSession>=0)
+                    CharoiteNextInstallStatusReceiver.failed(activity,pendingSession);
                 if(connection!=null)connection.disconnect();
                 if(session!=null){
                     if(!committed)try{session.abandon();}catch(Exception ignored){}

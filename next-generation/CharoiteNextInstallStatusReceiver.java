@@ -1,26 +1,122 @@
 package com.charoitegames.core;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.widget.Toast;
 
-/**
- * Explicit non-exported callback from Android's PackageInstaller.
- * Never launches APK itself; only opens Android's mandatory confirmation UI.
- * No source downloads, tokens, Wine commands, files, or user-prefix access.
- */
+/** Private installer callback. Only the approved Next update can request a return to Portal. */
 public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     public static final String ACTION="com.charoitx.action.NEXT_APK_INSTALL_STATUS";
+    private static final String CHANNEL="next_update_complete";
+    private static final int NOTICE=27412;
+
+    private static SharedPreferences state(Context context) {
+        return context.getSharedPreferences("next_update_return", Context.MODE_PRIVATE);
+    }
+
+    static void expect(Context context, int session, long version) {
+        state(context).edit().putInt("session",session).putLong("expected",version)
+                .putLong("started",System.currentTimeMillis()).commit();
+    }
+
+    static void failed(Context context, int session) {
+        SharedPreferences prefs=state(context);
+        if(session>=0 && prefs.getInt("session",-1)==session)
+            prefs.edit().remove("session").remove("expected").remove("started").apply();
+    }
+
+    public static void portalVisible(Context context) {
+        try {
+            context.getSystemService(NotificationManager.class).cancel(NOTICE);
+            long installed=context.getPackageManager().getPackageInfo(context.getPackageName(),0).getLongVersionCode();
+            SharedPreferences prefs=state(context);
+            if(prefs.getLong("opened",-1)!=installed)
+                prefs.edit().putLong("opened",installed).apply();
+        } catch(Exception ignored) { }
+    }
+
+    private static boolean postReturn(Context context, Intent launch) {
+        try {
+            NotificationManager notifications=context.getSystemService(NotificationManager.class);
+            if(!notifications.areNotificationsEnabled())return false;
+            if(Build.VERSION.SDK_INT>=26) {
+                notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
+                        "Update complete",NotificationManager.IMPORTANCE_DEFAULT));
+                if(notifications.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)
+                    return false;
+            }
+            PendingIntent open=PendingIntent.getActivity(context,NOTICE,launch,
+                    PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder builder=Build.VERSION.SDK_INT>=26
+                    ? new Notification.Builder(context,CHANNEL) : new Notification.Builder(context);
+            notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Meteorite Alpha updated")
+                    .setContentText("Tap to reopen Charoite Portal.")
+                    .setContentIntent(open).setAutoCancel(true).build());
+            return true;
+        } catch(Exception unavailable) { return false; }
+    }
+
+    private static void reopen(Context context, int session, boolean replaced) {
+        try {
+            String name=context.getPackageName();
+            PackageManager manager=context.getPackageManager();
+            PackageInfo info=manager.getPackageInfo(name,0);
+            long installed=info.getLongVersionCode();
+            long now=System.currentTimeMillis();
+            SharedPreferences prefs=state(context);
+            if(prefs.getLong("opened",-1)==installed || prefs.getLong("attempted",-1)==installed
+                    || now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
+            int pending=prefs.getInt("session",-1);
+            if(pending>=0) {
+                long age=now-prefs.getLong("started",0);
+                if(prefs.getLong("expected",-1)!=installed || age<0 || age>1800000
+                        || (!replaced && pending!=session)) return;
+            } else {
+                // Older builds supplied session_id but did not persist the target version.
+                if(replaced) {
+                    String installer=Build.VERSION.SDK_INT>=30
+                            ? manager.getInstallSourceInfo(name).getInstallingPackageName()
+                            : manager.getInstallerPackageName(name);
+                    if(!name.equals(installer)) return;
+                } else if(session<0) return;
+            }
+            // Both broadcasts can arrive. Consume once before requesting the normal launcher.
+            if(!prefs.edit().putLong("attempted",installed).remove("expected")
+                    .remove("session").remove("started").commit())return;
+            Intent launch=Intent.makeMainActivity(new android.content.ComponentName(
+                    context,CharoiteNextBootActivity.class));
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            // A restricted background launch may silently return without showing an activity.
+            boolean notified=postReturn(context,launch);
+            if(!notified)Toast.makeText(context,"Update installed. If Meteorite Alpha stays closed, open it from Apps.",
+                    Toast.LENGTH_LONG).show();
+            context.startActivity(launch);
+        } catch(Exception blocked) {
+            android.util.Log.w("NextUpdate","Could not reopen Meteorite Alpha",blocked);
+        }
+    }
 
     @Override public void onReceive(Context context,Intent intent) {
-        if(intent==null || !ACTION.equals(intent.getAction())
-                || !"com.charoitx".equals(context.getPackageName()))
+        if(intent==null || !"com.charoitx".equals(context.getPackageName()))return;
+        if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            reopen(context,-1,true);
             return;
-        int status=intent.getIntExtra(PackageInstaller.EXTRA_STATUS,
-                PackageInstaller.STATUS_FAILURE);
+        }
+        if(!ACTION.equals(intent.getAction()))return;
+        int session=intent.getIntExtra("session_id",-1);
+        if(session<0 || intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,session)!=session)return;
+        int status=intent.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
         if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
             Intent confirmation;
             if(Build.VERSION.SDK_INT>=33)
@@ -31,12 +127,10 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             return;
         }
         if(status==PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(context,"Charoite Next updated successfully.",
-                    Toast.LENGTH_LONG).show();
+            reopen(context,session,false);
             return;
         }
-        // User cancellation and signature/version mismatch are handled by
-        // Android; do NOT retry install, reset data, or fall back to old APK.
+        failed(context,session);
         Toast.makeText(context,
                 "Android did not install the update (status "+status+"). "
                 +"Your existing Charoite Next data was preserved.",

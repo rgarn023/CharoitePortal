@@ -2843,7 +2843,7 @@ jobs:
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
             if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v59-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v61. Update in place. System → Run DirectDraw v61 → Run once. Hold the diamond. Follow the prompts along the line, pausing on 1 and 2 without moving down. Lift in the right circle when prompted. After exit copy the v61 report from Saved test reports. Preserve app storage. No GPU or gameplay claim."
+              notes="Experimental DirectDraw v62. Update in place. System → Run DirectDraw v62 → Run once. Hold the diamond. Follow the prompts along the line, pausing on 1 and 2 without moving down. Release when the banner turns green. After an approved update the app requests a restart. If Android keeps it closed, open it from Apps. After exit copy the v62 report from Saved test reports. Preserve app storage. No GPU or gameplay claim."
             else
               notes="Meteorite Alpha System cleanup. Completed test launchers have been retired. Use System → Saved test reports to review earlier results. No new device test is needed. Update in place and preserve app storage."
             fi

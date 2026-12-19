@@ -115,10 +115,17 @@ if not any(p.get(ns + "name") == "android.permission.REQUEST_INSTALL_PACKAGES"
                         {ns + "name": "android.permission.REQUEST_INSTALL_PACKAGES"}))
 assert not any(r.get(ns + "name") == "com.charoitegames.core.CharoiteNextInstallStatusReceiver"
                for r in application.findall("receiver"))
-ET.SubElement(application, "receiver", {
+update_receiver = ET.SubElement(application, "receiver", {
     ns + "name": "com.charoitegames.core.CharoiteNextInstallStatusReceiver",
     ns + "exported": "false",
 })
+update_filter = ET.SubElement(update_receiver, "intent-filter")
+ET.SubElement(update_filter, "action", {ns + "name": "android.intent.action.MY_PACKAGE_REPLACED"})
+# A notification is optional. Never gate installation on a notification grant.
+if not any(p.get(ns + "name") == "android.permission.POST_NOTIFICATIONS"
+           for p in tree.getroot().findall("uses-permission")):
+    tree.getroot().insert(0, ET.Element("uses-permission",
+                        {ns + "name": "android.permission.POST_NOTIFICATIONS"}))
 # Opt-in GitHub issue uploader: no automatic execution without consent.
 # The Android JobService only reads bounded preserved v9 logs; never runs Wine.
 if not any(p.get(ns + "name") == "android.permission.INTERNET"
@@ -4106,15 +4113,15 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
-        if (!org.winehq.wine.WineActivity.v61Consumed(this)) {
+        if (!org.winehq.wine.WineActivity.v62Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v59-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
-                palettePresentation.setText("Run DirectDraw v61 · Rail drag");
+                palettePresentation.setText("Run DirectDraw v62 · Precision drag");
                 palettePresentation.setAllCaps(false);
                 palettePresentation.setOnClickListener(v ->
                         org.winehq.wine.WineActivity.openDragTest(this));
                 nextCoreCard.addView(palettePresentation);
-            } catch (java.io.IOException absentV61) {
+            } catch (java.io.IOException absentV62) {
                 // The report archive remains available on builds without this test.
             }
         }
@@ -4272,6 +4279,7 @@ ui = ui.replace(resume_anchor, (
     "        super.onResume();\n"
     "        com.charoitegames.core.CharoiteNextBootActivity"
     ".onPortalResumed(this);\n"
+    "        com.charoitegames.core.CharoiteNextInstallStatusReceiver.portalVisible(this);\n"
     "        org.winehq.wine.WineActivity.showLastCheck(this);\n"
     "        if (main != null && isDexActive() != lastDexState) {\n"
     "            render();\n"

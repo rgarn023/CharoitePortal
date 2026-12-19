@@ -1034,7 +1034,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         stageV28SetupModule(readDirectDrawV50(context), child(host, V50_FIXTURE), V50_FIXTURE_SHA);
     }
 
-    private static final String V61_SCRATCH = "charoite-next-wine29-directdraw-v61";
+    private static final String V62_SCRATCH = "charoite-next-wine29-directdraw-v62";
     private static final String V59_FIXTURE = "x64-ddraw-drag-v59.exe";
     private static final String V59_FIXTURE_SHA = "add69895cf1062f57ae19959ef36d4c3f7ddd59e5516c6d1edf8b4fcc42bed81";
     private static final int V59_FIXTURE_SIZE = 74240;
@@ -1194,7 +1194,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private static void stageDirectDrawV54(Context context, File scratch, File prefix, File host, boolean presentation, boolean motion, boolean touch, boolean drag)
             throws Exception {
-        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), drag ? V61_SCRATCH : touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), drag ? V62_SCRATCH : touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
         if (!scratch.equals(expected) || !prefix.equals(child(scratch, "prefix"))
                 || !host.equals(child(scratch, "display-host/lib/wine")))
             throw new SecurityException("V54 stage must be inside its new private scratch");
@@ -1358,7 +1358,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG }
 
-    public static String runDirectDrawV61(Context context, WindowLauncher launcher) {
+    public static String runDirectDrawV62(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.DRAG);
     }
 
@@ -1426,7 +1426,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     else if (motion) readDirectDrawV56(context);
                     else if (presentation) readDirectDrawV55(context);
                     else readDirectDrawV53(context);
-                    out.append(drag ? "V61 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
+                    out.append(drag ? "V62 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
                             "V54 patched DirectDraw, three original companions and v53 oracle: PASS\n");
                 } else if (conversion) {
                     for (int i = 0; i < 4; i++) readDirectDrawV49(context, i);
@@ -1450,7 +1450,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     out.append("V49 DirectDraw five pinned APK assets: PASS\n");
                 }
             } catch (Exception e) {
-                return shortReport(out.append(drag ? "RESULT: BLOCKED — V61 assets failed preflight\n" : touch ? "RESULT: BLOCKED — V58 assets failed preflight\n" : motion ? "RESULT: BLOCKED — V56 assets failed preflight\n" : presentation ? "RESULT: BLOCKED — V55 assets failed preflight\n" : patched ? "RESULT: BLOCKED — V54 assets failed preflight\n" : conversion ? "RESULT: BLOCKED — V53 assets failed preflight\n" : palette ? "RESULT: BLOCKED — V52 assets failed preflight\n" : sprite ? "RESULT: BLOCKED — V51 assets failed preflight\n" : primary ? "RESULT: BLOCKED — V50 assets failed preflight\n" : "RESULT: BLOCKED — V49 assets failed preflight\n"), true);
+                return shortReport(out.append(drag ? "RESULT: BLOCKED — V62 assets failed preflight\n" : touch ? "RESULT: BLOCKED — V58 assets failed preflight\n" : motion ? "RESULT: BLOCKED — V56 assets failed preflight\n" : presentation ? "RESULT: BLOCKED — V55 assets failed preflight\n" : patched ? "RESULT: BLOCKED — V54 assets failed preflight\n" : conversion ? "RESULT: BLOCKED — V53 assets failed preflight\n" : palette ? "RESULT: BLOCKED — V52 assets failed preflight\n" : sprite ? "RESULT: BLOCKED — V51 assets failed preflight\n" : primary ? "RESULT: BLOCKED — V50 assets failed preflight\n" : "RESULT: BLOCKED — V49 assets failed preflight\n"), true);
             }
         }
         if (verifyRunning) {
@@ -1520,7 +1520,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (primary) scratchName = V50_SCRATCH;
             if (sprite) scratchName = V51_SCRATCH;
             if (palette) scratchName = V52_SCRATCH;
-            if (drag) scratchName = V61_SCRATCH;
+            if (drag) scratchName = V62_SCRATCH;
             else if (touch) scratchName = V58_SCRATCH;
             else if (motion) scratchName = V56_SCRATCH;
             else if (presentation) scratchName = V55_SCRATCH;
@@ -1927,7 +1927,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             // inherits the verified private runtime PE directory.
                             env.put("WINEDEBUG", motion ? "-all,err+all,warn+ddraw" : patched ? "-all,err+all,warn+module,+ddraw" : "-all,err+all,warn+module,+loaddll,+android,+explorer");
                             env.put("WINEDEBUGLOG", child(scratch, directDraw
-                                    ? (drag ? "directdraw-v61-native.log" : touch ? "directdraw-v58-native.log" : motion ? "directdraw-v56-native.log" : presentation ? "directdraw-v55-native.log" : patched ? "directdraw-v54-native.log" : conversion ? "directdraw-v53-native.log" : palette ? "directdraw-v52-native.log" : sprite ? "directdraw-v51-native.log" : primary ? "directdraw-v50-native.log" : "directdraw-v49-native.log") : "x64-window-native.log").getCanonicalPath());
+                                    ? (drag ? "directdraw-v62-native.log" : touch ? "directdraw-v58-native.log" : motion ? "directdraw-v56-native.log" : presentation ? "directdraw-v55-native.log" : patched ? "directdraw-v54-native.log" : conversion ? "directdraw-v53-native.log" : palette ? "directdraw-v52-native.log" : sprite ? "directdraw-v51-native.log" : primary ? "directdraw-v50-native.log" : "directdraw-v49-native.log") : "x64-window-native.log").getCanonicalPath());
                             if (directDraw) {
                                 env.put("WINE_D3D_CONFIG", "renderer=no3d");
                                 env.put("WINEDLLOVERRIDES", "ddraw,wined3d,opengl32=b");

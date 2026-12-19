@@ -166,7 +166,7 @@ public final class CharoiteNextUpdateChecker {
                             +"Installed build: "+installed+"\n\n"
                             +"Download the APK inside Charoite Portal (Meteorite Alpha) and ask Android to install "
                             +"the verified update? No browser or file manager is needed. "
-                            +"Android will ask for installation approval. "
+                            +"Android will ask for installation approval. Meteorite Alpha will try to reopen after installation. If it stays closed, launch it from Apps. "
                             +"Install OVER the existing com.charoitx app; never uninstall, "
                             +"clear storage or touch stable Portal or Wine prefixes.\n\n"
                             +"Release checksum: "+result.sha256)

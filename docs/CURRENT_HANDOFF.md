@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy update into 1302
+
+API 37 reported one main-process exit at −5 ms relative to the update, Android replaced APK (status 0). No crash or ANR appears in this report. Portal opened without a recorded return request. The route remains unknown. The 1301 updater persisted expected but did not write the target field that 1302 uses to display callback and notification details. Portal becoming visible before callback processing can also suppress a duplicate return attempt.
+
+APK replacement ██████████ 1/1. Automatic reopening ░░░░░░░░░░ unverified. On the next in-app update from 1302, record whether Portal returned automatically, through the notification or from Apps. Collect System → Last update report. Preserve the v65 pass and existing data. No reinstall or reset.
+
 ## 2026-12-19 UTC — Galaxy Crystal Drift v65 PASS and update recovery
 
 Galaxy API 37, com.charoitx build 1301. Normal exit 230, isolated JNI marker, 102 shots, 21 hits, 214 key transitions, 3/8 directions observed, 687 distinct frames in 34,774 ms. Both sequence and sampled rates were 19.7 FPS with a 20 FPS cap. FIRE to first observed key echo was 60 ms. Windows motion while firing, collision, release and readback passed. No cancellation. This verifies the CPU no3d fixture. Remaining five directions on Galaxy, GPU and external games are unverified. Do not rerun v65. Saved reports retained.

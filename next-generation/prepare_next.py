@@ -1504,7 +1504,6 @@ ui = ui.replace(anchor, anchor + """
                 }).show();
         });
         nextCoreCard.addView(wine29Version);
-
         // Manual DATA-only Wine29 .0.7 PE/NLS stage. Only this consent
         // button may write a NEW isolated no_backup slot; NEVER Wineboot.
         android.widget.Button wine29Data = new android.widget.Button(this);
@@ -3990,6 +3989,14 @@ ui = ui.replace(anchor, anchor + """
                 copyWindowReport.setOnClickListener(v ->
                         org.winehq.wine.WineActivity.copyLastWindowReport(this));
                 rpcssAction.addView(copyWindowReport);
+                try (java.io.InputStream directDraw = getAssets().open("wine29-v49-directdraw/manifest.json")) {
+                    android.widget.Button directDrawTest = new android.widget.Button(this);
+                    directDrawTest.setText("Run / copy DirectDraw v49 test");
+                    directDrawTest.setOnClickListener(v -> org.winehq.wine.WineActivity.launchDirectDrawV49(this));
+                    rpcssAction.addView(directDrawTest);
+                } catch (java.io.IOException ignoredV49) {
+                    // Only explicitly packaged v49 builds expose the one-shot.
+                }
             }
         } catch (java.io.IOException ignored) {
             // The display bundle is available only in dedicated test builds.

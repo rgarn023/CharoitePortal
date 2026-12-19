@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — Crystal Drift Audio v67 released, awaiting Galaxy run
+
+[Build 1304](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1304) from 952f414. Static checks and [Android build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50532579325) passed, including v67 packaged bytes. Stable Portal release unchanged. Keep runtime estimate at about 72% pending device evidence.
+
+Update com.charoitx in place. System → Run DirectDraw v67 · Crystal Drift Audio → Run once. Low media volume, portrait, 40 play seconds. Hold FIRE and steer into hits. Lift both thumbs on orange, touch again after Resume, move and hit again. Release on green. Copy Saved test reports → DirectDraw v67 and describe music, firing sweeps, hit chimes and pause/resume by ear. Require exit 250, JNI marker, gameplay recovery and PCM counters. This uses Win32-generated 24 kHz mono PCM via a private file and Android AudioTrack. General Wine audio support remains unverified. Preserve all reports, games, saves, prefixes, rootfs and historical scratch. Never uninstall or clear storage.
+
+Notification job 155922329967 failed because GitHub issue #8 reached the comment limit. Check runs directly until notifications are restored.
+
 ## 2026-12-19 UTC — Galaxy v66 endurance PASS, build 1303
 
 The owner reported a complete API 37 run in com.charoitx. Normal exit 240 and isolated JNI marker present. All 90 play seconds, 302 input transitions, 8/8 directions, motion while firing and final release verified. FIRE was released at the in-game pause (mask 16), with neutral echo after 51 ms. Fresh firing and movement produced 81 more hits after the first 25, for 106 hits from 552 shots. First FIRE echo took 68 ms. No cancellation. Portal opened after the update, route unconfirmed.

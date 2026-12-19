@@ -1,0 +1,44 @@
+name: Wine29 v53 Conversion Static Symbol Gate (No APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-directdraw-v53-symbols.yml'
+      - 'next-generation/wine29-imports/directdraw_v53_symbols.py'
+      - 'next-generation/wine29-imports/test_directdraw_v53_symbols.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify static comparison contracts
+        run: |
+          python3 -m pip install --user --break-system-packages 'pefile==2024.8.26'
+          python3 -m unittest discover -s next-generation/wine29-imports -p 'test_directdraw*.py' -v
+      - name: Verify new fixture against exact v49 provider and host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ddraw-v53-audit"
+          cd "$RUNNER_TEMP/ddraw-v53-audit"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17272884961/zip" > provider.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17233426991/zip" > host.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17286608817/zip" > fixture.zip
+          gh run download 41947164001 --repo "$GITHUB_REPOSITORY" --name Wine29-07-34-DLL-76-NLS-Sealed-Data-Only-NOT-APK --dir .
+          python3 "$GITHUB_WORKSPACE/next-generation/wine29-imports/directdraw_v53_symbols.py" \
+            provider.zip host.zip wine29-07-34-dll-76-nls-data-only.tar.gz fixture.zip "$RUNNER_TEMP/v53-audit-out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Wine29-v53-Conversion-Static-Audit-NOT-APK
+          path: ${{ runner.temp }}/v53-audit-out/
+          if-no-files-found: error
+          retention-days: 90

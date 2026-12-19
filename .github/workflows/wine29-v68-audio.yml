@@ -1,0 +1,104 @@
+name: Wine29 v68 audio providers (compile only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-v68-audio.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Inspect pinned 1305 Wine29 assets
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 400 https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1305/Charoite-Next-Android.apk -o app.apk
+          echo 'b8806c4608b07429e52ebea44b3c151917e90684f4229a3a1d7c008b1d1a9bca  app.apk' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('app.apk') as apk:
+              names=[n for n in apk.namelist() if 'wine29' in n.lower()]
+              assert any(n.endswith('/x64-ddraw-drift-v67.exe') for n in names)
+              modules=[n for n in names if re.search(r'\.(dll|drv|so)(\.bin)?$',n,re.I)]
+              print('V68_MODULES',len(modules))
+              for n in sorted(modules): print('V68_FILE',n)
+              for m in ('winmm','mmdevapi','dsound','directaudio','winealsa','winepulse','wineoss','aaudio','audioclient'):
+                  print('V68_AUDIO',m,[n for n in names if m in n.lower()])
+              assert len(modules)>=34
+          PY
+  providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'ndk;27.3.13750724'
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Prepare and cross-build pinned Wine in CI-only scratch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/charoite-audio-source"
+          bash next-generation/charoite-wine/prepare-source.sh "$ROOT"
+          test "$(git -C "$ROOT" rev-parse HEAD)" = c74acb09d51b447f5d5ac56c87608d3ec565a767
+          git -C "$ROOT" diff --check
+          bash next-generation/charoite-wine/build-arm64ec-ntdll.sh "$ROOT" \
+            "$ANDROID_HOME/ndk/27.3.13750724" "$RUNNER_TEMP/charoite-llvm-mingw"
+      - name: Compile and inspect WinMM and endpoint providers
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/charoite-audio-source"
+          BUILD="$ROOT/charoite-arm64ec-android"
+          OUT="$RUNNER_TEMP/v68"
+          mkdir "$OUT"
+          cat "$ROOT/dlls/winedirectaudio.drv/Makefile.in"
+          grep -E '^dlls/(winedirectaudio.drv|mmdevapi|winmm)/[^ :]+\.(so|dll|drv):' "$BUILD/Makefile" | cut -c1-160 || true
+          for m in winmm mmdevapi winedirectaudio.drv; do
+            file="$m.dll"
+            if [[ "$m" == *.drv ]]; then file="$m"; fi
+            target="dlls/$m/aarch64-windows/$file"
+            make -C "$BUILD" -j2 "$target" > "$RUNNER_TEMP/build.log" 2>&1 || { tail -c 5000 "$RUNNER_TEMP/build.log"; exit 1; }
+            cp "$BUILD/$target" "$OUT/"
+            "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj" --file-headers --coff-exports --coff-imports "$OUT/$file" > "$OUT/$file.txt"
+            grep -Ei 'Machine:|Name: (.*\.dll|waveOut.*|DllGetClassObject|GetAudioEndpoint.*)$' "$OUT/$file.txt"
+          done
+          for f in Open Write PrepareHeader UnprepareHeader Close Reset GetNumDevs; do
+            grep -Fqx "  Name: waveOut$f" "$OUT/winmm.dll.txt"
+          done
+          for m in mmdevapi winedirectaudio.drv; do
+            target=$(grep -E "^dlls/$m/[^ :]+\.so:" "$BUILD/Makefile" | cut -d: -f1 | head -1 || true)
+            if [ -n "$target" ]; then
+              make -C "$BUILD" -j2 "$target" > "$RUNNER_TEMP/build.log" 2>&1 || { tail -c 5000 "$RUNNER_TEMP/build.log"; exit 1; }
+              cp "$BUILD/$target" "$OUT/"
+              readelf -h -d -lW "$BUILD/$target" | tee "$OUT/$m.elf.txt"
+            else
+              echo "V68_NO_UNIX_TARGET $m"
+            fi
+          done
+          cd "$OUT"
+          sha256sum * | tee ../v68-sha256
+          cp ../v68-sha256 .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v68-compile-only
+          path: ${{ runner.temp }}/v68/
+          if-no-files-found: error
+          retention-days: 30

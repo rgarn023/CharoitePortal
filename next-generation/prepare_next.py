@@ -4068,8 +4068,6 @@ ui = ui.replace(anchor, anchor + """
                 android.net.Uri.parse("https://github.com/rgarn023/CharoitePortal/blob/main/docs/CURRENT_HANDOFF.md"))));
         rpcssAction.addView(rpcssHandoff);
         nextCoreCard.addView(rpcssAction);
-        // END RETIRED WINE CONTROLS
-
         if (!org.winehq.wine.WineActivity.v55Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v55-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
@@ -4079,6 +4077,20 @@ ui = ui.replace(anchor, anchor + """
                         org.winehq.wine.WineActivity.openPalettePresentation(this));
                 nextCoreCard.addView(palettePresentation);
             } catch (java.io.IOException absentV55) {
+                // The report archive remains available on builds without this test.
+            }
+        }
+        // END RETIRED WINE CONTROLS
+
+        if (!org.winehq.wine.WineActivity.v56Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v56-directdraw/symbols.json")) {
+                android.widget.Button palettePresentation = new android.widget.Button(this);
+                palettePresentation.setText("Run DirectDraw v56 · Indexed motion");
+                palettePresentation.setAllCaps(false);
+                palettePresentation.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.openIndexedMotion(this));
+                nextCoreCard.addView(palettePresentation);
+            } catch (java.io.IOException absentV56) {
                 // The report archive remains available on builds without this test.
             }
         }

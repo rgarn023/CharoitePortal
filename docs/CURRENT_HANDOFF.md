@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Galaxy v61 released just outside goal, v62 and update return published
+
+Build 1294 API 37 forwarded press, 808 moves and up, no cancellation or excursions, 6739 ms, both zones and 4/5 checkpoints. Last point (560,293) is 91.22 Wine pixels from (540,204), outside radius 90. Normal status 193 with JNI marker. No verified drop. Last complete baseline remains v58, estimated readiness 63%.
+
+[Experimental build 1295](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1295) updates com.charoitx in place. Previous installer success handler only displayed a toast. New private receiver requests normal launcher once on approved self-update success or matching package replacement. The transition from 1294 uses legacy session metadata. Future installs record expected session and version. Android can restrict foreground return. Use the notification if available or reopen from Apps. Confirm whether automatic reopening works on Galaxy. No silent installation or change to stable Portal.
+
+System → Run DirectDraw v62 · Precision drag → Run once. Hold the diamond, slide along the rail pausing on 1 and 2, enter the center of the right circle and lift straight off when green. Banners above and below plus haptic feedback where enabled. Report includes prompt count and release offset. The audited v59 Windows fixture, radius and pass criteria remain unchanged. Require all five frames, real down, moves and uncancelled release, status 200 and JNI marker. Copy System → Saved test reports → DirectDraw v62. Device verification pending. Preserve all previous results, prefixes, games, saves, rootfs and splash. No uninstall, clearing or replay. CPU only, no GPU or gameplay claim.
+
+[CI and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50502697907) passed including update approval tests, packaged fixture, APK v2 signature and unchanged stable release. APK SHA-256 782563d29385d9508a5fc6363cef7ddc41bd2e55151192885a3df41007dfec37.
+
 ## 2026-12-19 UTC — Galaxy v60 reached 4/5, v61 rail drag published
 
 Build 1293, API 37. Down, 360 moves, both zones, no up, cancelled. Android 4/5 HWND 0x3003c, gesture/dispatch 3041/3042 ms, last forwarded point (512,409) at bottom edge. Exit reason 1 status 193, isolated JNI marker true. A move past the edge could cancel v60 and generate a Wine release outside the goal. Exact cancellation cause was not recorded. No verified drop. Last complete baseline v58, estimated readiness 63%.

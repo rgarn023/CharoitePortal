@@ -1,3 +1,15 @@
+## 2026-12-19 UTC — Crystal Drift v66 endurance released, awaiting Galaxy run
+
+Owner confirmed automatic restart into 1302. Android recorded normal APK replacement. The precise launch route is unknown. The next update starts with the 1302 updater.
+
+Progress toward 1.0 uses the existing engineering readiness series. V50 was estimated at 55%, v54 at 60%, v58 at 63% and v65 at about 70% runtime readiness. Keep 70% as the tracked runtime estimate pending device proof. There is no separately validated overall release percentage or compatibility score. The newer 55% guess is withdrawn. Audio, GPU support, external games and extended stability need separate evidence.
+
+[Experimental build 1303](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1303) for com.charoitx. Update in place. System → Run DirectDraw v66 · Crystal Drift Endurance → Run once. Keep portrait and stay in the test. Hold FIRE continuously and slide on arrows to hit orange targets. After 25 seconds of play with a hit and movement, Windows pauses the game and Android releases held keys. Lift both thumbs on orange. Touch again after Resume, steer, fire and land another hit. Continue until 90 play seconds and green, then release. Copy System → Saved test reports → DirectDraw v66. Keep all previous reports, stable Portal, games, saves, prefixes, scratch and rootfs intact. Never uninstall or clear storage.
+
+Require a frozen scene, forced FIRE release, neutral key echo, new fire and movement, another hit, final release, normal status 240 and JNI marker. 231–235 indicate incomplete start, stuck keys, missing fresh hit, incomplete play or final release. 236–237 indicate focus loss or unexpected key activity. Compare sampled FPS for seconds 5–20 and 75–90, longest frame gap and display process PSS. A drop over 20% is a separate warning. This checks an in-game pause only. Android background lifecycle, GPU and external game compatibility remain unverified.
+
+Runtime ███████░░░ 70% estimated. Release ██████████ 5/5. Galaxy v66 ░░░░░░░░░░ 0/1. [Audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50530072208) and [Android build](https://github.com/rgarn023/CharoitePortal/actions/runs/50530386512) passed. Signed APK SHA-256 a700e5f12bf3991dd6224fb1b53a75872242842ffdcec5bcc2b3ff50c4681e50.
+
 ## 2026-12-19 UTC — Galaxy update into 1302
 
 API 37 reported one main-process exit at −5 ms relative to the update, Android replaced APK (status 0). No crash or ANR appears in this report. Portal opened without a recorded return request. The route remains unknown. The 1301 updater persisted expected but did not write the target field that 1302 uses to display callback and notification details. Portal becoming visible before callback processing can also suppress a duplicate return attempt.

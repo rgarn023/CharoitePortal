@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy v58 build 1291 PASS, interactive DirectDraw touch baseline
+
+Owner report for com.charoitx API 37, fixture phase, CPU renderer no3d. Android forwarded down events for 2/2 targets and 2/2 taps, then verified 3/3 ordered scenes on HWND 0x3003c. Windows verified both target clicks and readback. Normal Android exit reason 1 status 190 with isolated JNI exit marker true. The v57 first-down failure did not recur with the combined focus, cursor bounds, message wait and capture changes. This run cannot isolate which change was decisive. Retain that routing for subsequent interactive work.
+
+Estimated runtime readiness 63%. No replay or further owner action for v58. Vulkan is unavailable and 3D disabled. OLE, tabtip and draw-texture warnings did not block this test. GPU acceleration and game compatibility remain unverified. Suggested next step is press, drag and release through Windows with intermediate sprite positions and release verified independently on Android. Use fresh isolated scratch, retain all saved reports and keep retired launchers hidden. Preserve stable Portal, splash, games, saves, prefixes and rootfs. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — Galaxy v57 exit 171, fresh v58 build 1291 published
 
 Owner com.charoitx API 37 build 1290, fixture phase, 1/2 taps forwarded, Android 1/3 HWND 0x3003c, normal exit 171 and isolated JNI marker. No WM_LBUTTONDOWN observed by the target during first wait. JNI acceptance does not establish Windows delivery. Cause unconfirmed. Retain v57 report and scratch. v56 is the last verified baseline, estimated readiness 62%.

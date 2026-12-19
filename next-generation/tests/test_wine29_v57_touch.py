@@ -84,12 +84,12 @@ int main(void) {
                       "windowsVerified && releases == 2 && frames == 3", "normal180 && marker",
                       "wine29-directdraw-v57-report.json"):
             self.assertIn(token, HOST)
-        for token in (stage.FIXTURE_SHA, "touch ? V57_FIXTURE", "if (touch) scratchName = V57_SCRATCH",
-                      "touch ? V57_SCRATCH : motion ? V56_SCRATCH"):
-            self.assertIn(token, PROBE)
-        active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertIn("openTouchTest(this)",active)
-        self.assertNotIn("openIndexedMotion(this)",active)
+        # The consumed v57 report remains readable. New launches use v58.
+        self.assertIn("showDirectDrawV57(portal)", HOST)
+        self.assertNotIn("runDirectDrawV57", PROBE)
+        self.assertNotIn("recordV57(", HOST)
+        self.assertNotIn("wine29-v57-directdraw/", (ROOT / "prepare_next.py").read_text())
+        self.assertNotIn(stage.FIXTURE_SHA, PROBE)
 
     def test_tamper_and_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:

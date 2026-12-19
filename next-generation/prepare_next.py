@@ -4094,15 +4094,15 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
-        if (!org.winehq.wine.WineActivity.v57Consumed(this)) {
-            try (java.io.InputStream presentation = getAssets().open("wine29-v57-directdraw/symbols.json")) {
+        if (!org.winehq.wine.WineActivity.v58Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v58-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
-                palettePresentation.setText("Run DirectDraw v57 · Touch control");
+                palettePresentation.setText("Run DirectDraw v58 · Touch routing");
                 palettePresentation.setAllCaps(false);
                 palettePresentation.setOnClickListener(v ->
                         org.winehq.wine.WineActivity.openTouchTest(this));
                 nextCoreCard.addView(palettePresentation);
-            } catch (java.io.IOException absentV57) {
+            } catch (java.io.IOException absentV58) {
                 // The report archive remains available on builds without this test.
             }
         }

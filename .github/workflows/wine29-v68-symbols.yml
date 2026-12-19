@@ -1,0 +1,79 @@
+name: Wine29 v68 audio symbol audit (no APK build)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-v68-symbols.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager --install 'ndk;27.3.13750724'
+      - name: Resolve ordinary and delayed symbols against exact 1305 modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install pefile==2024.8.26
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17329822401/zip" > tone.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17330172954/zip" > providers.zip
+          echo '2f1e6de6d6693fcec25815201f0b4447a4b0feb1de1dc1247fe3ddb60bfffd40  tone.zip' | sha256sum -c -
+          echo 'bf83e7b70b6af4060c078d74c89a9e8f26b5dec690e78f2d2c6f549f4d393471  providers.zip' | sha256sum -c -
+          curl -fLsS --retry 3 --max-time 400 https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1305/Charoite-Next-Android.apk -o app.apk
+          echo 'b8806c4608b07429e52ebea44b3c151917e90684f4229a3a1d7c008b1d1a9bca  app.apk' | sha256sum -c -
+          PYTHONPATH=next-generation/wine29-imports python3 - <<'PY'
+          import json,zipfile,pathlib
+          import directdraw_symbols as sym
+          prefix='assets/charoite-next/wine29-sealed012/modules/pe_arm64ec_'
+          with zipfile.ZipFile('app.apk') as apk:
+              raw={n[len(prefix):-4]:apk.read(n) for n in apk.namelist() if n.startswith(prefix) and n.endswith('.dll.bin')}
+              assert len(raw)==34
+              pathlib.Path('ntdll.so').write_bytes(apk.read('assets/wine29-java-host/ntdll.so'))
+          roots=['winmm.dll','msacm32.dll','mmdevapi.dll','winedirectaudio.drv']
+          with zipfile.ZipFile('providers.zip') as z:
+              for name in roots:
+                  raw[name]=z.read(name)
+              pathlib.Path('driver.so').write_bytes(z.read('winedirectaudio.so'))
+          with zipfile.ZipFile('tone.zip') as z:
+              fixture='x64-waveout-v68.exe'
+              raw[fixture]=z.read(fixture)
+          images={n:sym.parse_pe(data) for n,data in raw.items()}
+          schema=sym.parse_apiset(raw['apisetschema.dll'])
+          expected={'waveOut'+s for s in 'GetNumDevs Open PrepareHeader Write Reset UnprepareHeader Close'.split()}
+          assert {s for m,s in images[fixture]['ordinary'] if m=='winmm.dll'}==expected
+          for m in roots:
+              for k in ['ordinary','delayed']:
+                  print('V68_IMPORT',m,k,sorted({dll for dll,s in images[m][k]}))
+          report=sym.audit_graph(images,roots+[fixture],schema)
+          import os
+          ndk=pathlib.Path(os.environ['ANDROID_HOME'])/'ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/35'
+          _,needed,undef,_=sym.dynamic(pathlib.Path('driver.so'))
+          assert set(needed)=={'libaaudio.so','ntdll.so','libc.so','libdl.so','liblog.so'}
+          exports=set()
+          for name in needed:
+              exports.update(sym.dynamic(pathlib.Path(name) if name=='ntdll.so' else ndk/name)[3])
+          report['native_missing']=sorted(set(undef)-exports)
+          print('V68_NATIVE',len(undef),report['native_missing'])
+          pathlib.Path('report.json').write_text(json.dumps(report,indent=2))
+          for k,v in report.items():
+              print('V68_GRAPH',k,len(v) if isinstance(v,list) else v)
+          for k in ['ordinary_unresolved','delay_unresolved']:
+              print(k,sorted({(item['owner'],item['module']) for item in report[k]}))
+          print('V68_UNRESOLVED',report['ordinary_unresolved'][:5])
+          if report['ordinary_unresolved'] or report['native_missing']: raise ValueError('Unresolved startup imports')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Wine29-v68-symbol-report
+          path: report.json
+          if-no-files-found: error

@@ -1,3 +1,7 @@
+## 2026-12-19 UTC — 1308 mixed window report, v68 status pending
+
+Owner received a v48 window report with status 180 after the audio test. WinMM desktop callbacks were allowed to write the window checkpoint, pairing fresh process evidence with an archived v48 native log. Do not count this as audio proof. Guard added in source for the next APK. Keep 1308 installed and retrieve System → Saved test reports → Windows audio v68 · waveOut → Copy report. Ask whether all three rising tones were heard. Do not rerun or clear storage.
+
 ## 2026-12-19 UTC — v68 Windows audio build 1308 released, awaiting Galaxy
 
 [Experimental update](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1308) com.charoitx 11.2-next.0.1277 from e677d0f3. [Build, asset comparison and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50540268221) passed. APK SHA256 d770e9f47de374688ee9959ece9bd83b2c84c205b3918f60b3092eca86503c8e. Stable Portal unchanged. Supersedes failed compile 1307.

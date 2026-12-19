@@ -104,7 +104,10 @@ public final class WineActivity extends Activity {
     private boolean directDrawV53;
     private int v51Frames, v51Hwnd;
     private TextureView v51View;
+    private volatile boolean waveOutV68;
     private synchronized void recordWindowStage(String stage) {
+        // WinMM also creates an Android desktop. Its result belongs only to the audio report.
+        if (waveOutV68) return;
         // V49 is offscreen CPU readback, not a v48 Android-frame test.
         if (directDrawV49) return;
         if (directDrawV50) return;
@@ -4532,7 +4535,8 @@ public final class WineActivity extends Activity {
         directDrawV65 = getIntent().getBooleanExtra("directDrawV65", false);
         directDrawV66 = getIntent().getBooleanExtra("directDrawV66", false);
         directDrawV67 = getIntent().getBooleanExtra("directDrawV67", false);
-        if (getIntent().getBooleanExtra("waveOutV68",false)) {
+        waveOutV68 = getIntent().getBooleanExtra("waveOutV68",false);
+        if (waveOutV68) {
             if (state != null || window || directDrawV67 || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
             }

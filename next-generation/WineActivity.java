@@ -921,6 +921,42 @@ public final class WineActivity extends Activity {
         if (text != null) text.setTextIsSelectable(true);
     }
 
+    /** Open existing reports only. Never call a test launcher from this menu. */
+    public static void showSavedReports(Activity portal) {
+        java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
+        if (directDrawV54Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v54 · Palette conversion", () -> showDirectDrawV54(portal));
+        if (directDrawV53Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v53 · Original conversion", () -> showDirectDrawV53(portal));
+        if (directDrawV52Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v52 · Indexed palette", () -> showDirectDrawV52(portal));
+        if (v51Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v51 · Sprites", () -> showDirectDrawV51(portal));
+        if (v50Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v50 · Primary surface", () -> showDirectDrawV50(portal));
+        if (directDrawCheckpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v49 · Offscreen drawing", () -> showDirectDrawV49(portal));
+        if (lastWindowReport(portal).getBaseFile().isFile() || checkpoint(portal).getBaseFile().isFile()) {
+            reports.put("Window result", () -> showLastWindowSummary(portal));
+            reports.put("Copy window report", () -> copyLastWindowReport(portal));
+        }
+        reports.put("Window log", () -> showWindowLog(portal));
+        reports.put("Inspect x64 smoke report", () -> {
+            String text = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.inspectX64Smoke(portal);
+            new AlertDialog.Builder(portal).setTitle("Saved x64 smoke report").setMessage(text)
+                    .setPositiveButton("Copy report", (dialog, which) -> copyReportText(portal, "x64 smoke report", text))
+                    .setNegativeButton("Close", null).show();
+        });
+        reports.put("Review v28 service evidence", () ->
+                com.charoitegames.core.CharoiteWine29V28PreservedReadOnly.askConsent(portal));
+        reports.put("Review v28 report for GitHub", () ->
+                com.charoitegames.core.CharoiteWine29V28ReportShare.sendFromSystem(portal));
+        String[] names = reports.keySet().toArray(new String[0]);
+        new AlertDialog.Builder(portal).setTitle("Saved test reports")
+                .setItems(names, (dialog, which) -> reports.get(names[which]).run())
+                .setNegativeButton("Close", null).show();
+    }
+
     public static void showLastWindowSummary(Activity portal) {
         if (checkpoint(portal).getBaseFile().isFile()) {
             showLastCheck(portal);

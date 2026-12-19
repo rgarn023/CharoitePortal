@@ -2719,21 +2719,7 @@ jobs:
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
-            if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v54-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v54. In-place update only. In System choose Run / copy DirectDraw v54 test, confirm Run once, wait for exit and copy its report. Patched CPU palette conversion with the unchanged v53 test. Preserve all prior tests and storage. No GPU, presentation or gameplay claim."
-            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v53-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v53 (CPU-only indexed-to-RGB conversion). In-place update only; use System / Run or copy DirectDraw v53 test, confirm Run once, wait without tapping, then copy the v53 report. Previous v52/v51/v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU, Android presentation or game compatibility claim."
-            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v52-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v52 (CPU-only indexed palette). In-place update only; use System / Run or copy DirectDraw v52 test, confirm Run once, wait without tapping, then copy the v52 report. Previous v51/v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU, RGB conversion, Android presentation or game compatibility claim."
-            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v51-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v51 (CPU-only sprite composition). In-place update only; use System / Run or copy DirectDraw v51 test, confirm Run once, wait without tapping, then copy the v51 report. Previous v50/v49/v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU or game compatibility claim."
-            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v50-directdraw/symbols.json >/dev/null; then
-              notes="Experimental DirectDraw v50 (CPU-only primary presentation). In-place update only; use System / Run or copy DirectDraw v50 test, confirm Run once, wait without tapping, then copy the v50 report. Previous v49 and v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU or game compatibility claim."
-            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v49-directdraw/manifest.json >/dev/null; then
-              notes="Experimental DirectDraw v49 (CPU-only offscreen). In-place update only; use System / Run or copy DirectDraw v49 test, confirm Run once, wait for exit, then copy report. Previous v48 is consumed and preserved; do not repeat it. No uninstall or storage clearing. No GPU or game compatibility claim."
-            else
-              notes="Owner-approved seven-second Meteorite splash update. In-place update only; previous Wine29 v48 is consumed and preserved; do not repeat it. No uninstall or storage clearing."
-            fi
+            notes="Meteorite Alpha System cleanup. Completed test launchers have been retired. Use System → Saved test reports to review earlier results. No new device test is needed. Update in place and preserve app storage."
             gh release create "$TAG" \
               signed-next/Charoite-Next-Android.apk \
               Charoite-Next-LGPL-Sources.zip \

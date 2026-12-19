@@ -3809,7 +3809,9 @@ ui = ui.replace(anchor, anchor + """
         nextCoreCard.addView(wine29V27Action);
         } // Archived V27; no retry or cleanup permitted.
 
-        // ACTIVE V28: one explicit Wine test; post-test report sharing is read-only.
+        // Archived V28–V54 controls are kept for historical source checks only.
+        // The generator removes this entire block before writing the Android source.
+        // BEGIN RETIRED WINE CONTROLS
         // GitHub issue drafts include only fixed markers and require manual submit.
         // V28 is PERMANENTLY CONSUMED. Never show its executable button.
         LinearLayout wine29V28Action = card();
@@ -4066,6 +4068,20 @@ ui = ui.replace(anchor, anchor + """
                 android.net.Uri.parse("https://github.com/rgarn023/CharoitePortal/blob/main/docs/CURRENT_HANDOFF.md"))));
         rpcssAction.addView(rpcssHandoff);
         nextCoreCard.addView(rpcssAction);
+        // END RETIRED WINE CONTROLS
+
+        android.widget.Button savedWineReports = new android.widget.Button(this);
+        savedWineReports.setText("Saved test reports");
+        savedWineReports.setAllCaps(false);
+        savedWineReports.setOnClickListener(v -> org.winehq.wine.WineActivity.showSavedReports(this));
+        nextCoreCard.addView(savedWineReports);
+        android.widget.Button projectHandoff = new android.widget.Button(this);
+        projectHandoff.setText("Open current project handoff");
+        projectHandoff.setAllCaps(false);
+        projectHandoff.setOnClickListener(v -> startActivity(new android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://github.com/rgarn023/CharoitePortal/blob/main/docs/CURRENT_HANDOFF.md"))));
+        nextCoreCard.addView(projectHandoff);
 
         android.widget.Button openSourceLicenses = new android.widget.Button(this);
         openSourceLicenses.setText("Open-source licenses");
@@ -4240,6 +4256,24 @@ ui = ui.replace(destroy_anchor, (
 # Deliberately do not inject onPause/onRestart/onNewIntent/onUserLeaveHint:
 # those are not launch events, and were the cause of unwanted replay.
 ui = ui.replace('"Charoite Portal"', '"Charoite Portal (Meteorite Alpha)"')
+# Retain the historical contracts in this template, never in the generated Portal.
+def omit_retired_controls(java):
+    begin = "        // BEGIN RETIRED WINE CONTROLS"
+    end = "        // END RETIRED WINE CONTROLS"
+    if java.count(begin) != 1 or java.count(end) != 1 or java.index(begin) >= java.index(end):
+        raise ValueError("Unexpected historical control boundaries")
+    current = java.partition(begin)[0] + java.partition(end)[2]
+    for call in ("WineActivity.launchDirectDraw", "WineActivity.launchWindow(",
+                 "WineActivity.launchCheck(", "CharoiteWine29V28FocusedInfProbe.verifyFreshPrefix(",
+                 "CharoiteWine29V28FocusedInfProbe.verifyX64Smoke("):
+        if call in current:
+            raise ValueError("Retired Wine launcher remains in System: " + call)
+    if current.count("WineActivity.showSavedReports(this)") != 1:
+        raise ValueError("Missing or duplicate report picker")
+    return current
+
+
+ui = omit_retired_controls(ui)
 source.write_text(ui, encoding="utf-8")
 
 # Reference-only provenance: no binary is downloaded or installed by this

@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy build 1286 DirectDraw v54 PASS, System cleanup
+
+Owner report com.charoitx API 37 build 1286, fixture phase, no3d, normal Android exit reason 1 status 150 and isolated JNI exit marker true. Two CHAROITE_WINE29_V54_INDEXED_RGB_BLT 64x64 traces straddle SetEntries(start 32, count 64). Both RGB phases, untouched guard pixels and original source indices passed the unchanged v53 oracle. Draw texture warning 0x8876086a did not prevent the system-memory path. Estimate 60% runtime readiness after this milestone. No GPU, Android presentation of these converted frames, or gameplay claim. Next graphics work should connect the proven indexed conversion to primary presentation and verify changed palette colors on Android.
+
+System cleanup removes the completed service, x64, display, window and v49–54 launch controls from generated Portal source. Saved test reports opens existing results without re-executing Wine. Keep existing evidence, verified binaries and development checks. No new owner test requested, no reruns, uninstall or storage clearing. Preserve stable app, splash, user games, saves, rootfs and prefixes.
+
 ## 2026-12-19 UTC — v54 experimental build 1286 published, Galaxy result pending
 
 [Release charoite-next-vc1286](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1286) for com.charoitx. In-place update only. System → Run / copy DirectDraw v54 test → Run once. Wait for exit without tapping, reopen the same action and copy the report. Require fixture phase, matching process and time, normal exit 150 and isolated JNI marker. Preserve v53/1285 and all older scratches. No uninstall or storage clearing. Keep stable Portal, approved splash, prefixes, rootfs, games and saves untouched. Readiness 59% pending device proof. No GPU, presentation or gameplay claim.

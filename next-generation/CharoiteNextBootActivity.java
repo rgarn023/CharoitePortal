@@ -478,7 +478,7 @@ public final class CharoiteNextBootActivity extends Activity {
     /** Native lettering shared by the normal boot and the direct-task fallback. */
     private static final class CrystalWordmark extends View {
         private static final String WORDMARK = "CHAROITE PORTAL";
-        private static final String SLOGAN = "Every world. One portal.";
+        private static final String SLOGAN = "Your gateway to new experiences.";
         private final Paint lettering = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final Paint portal = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final Paint slogan = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -525,8 +525,8 @@ public final class CharoiteNextBootActivity extends Activity {
             fit(lettering, primary, bottom * (stacked ? .087f : .093f), w * .84f, stacked ? .085f : .062f);
             float size = lettering.getTextSize();
             sloganY = bottom - Math.min(bottom * .053f, w * .093f);
-            fit(slogan, SLOGAN, Math.min(w * .044f, bottom * .046f), w * .82f, .07f);
-            slogan.setColor(0xfff3eaff);
+            fit(slogan, SLOGAN, Math.min(w * .044f, bottom * .046f), w * .82f, .035f);
+            slogan.setColor(0xffe5d3ff);
             slogan.setShadowLayer(size * .055f, 0, size * .014f, 0xff10082b);
             ruleY = sloganY - slogan.getTextSize() * 1.47f - size * (stacked ? .24f : .04f);
             y = ruleY - size * (stacked ? .58f : .34f);
@@ -568,6 +568,8 @@ public final class CharoiteNextBootActivity extends Activity {
             }
             canvas.drawLine(x-ruleEnd,ruleY,x-ruleGap,ruleY,rules);
             canvas.drawLine(x+ruleGap,ruleY,x+ruleEnd,ruleY,rules);
+            float reveal = Math.max(0f, Math.min(1f, (elapsed - 450L) / 850f));
+            slogan.setAlpha(Math.round(255f * reveal * reveal * (3f - 2f * reveal)));
             canvas.drawText(SLOGAN, x, sloganY, slogan);
             if (elapsed < BOOT_DURATION_MS && isAttachedToWindow())
                 postInvalidateOnAnimation();

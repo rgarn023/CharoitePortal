@@ -127,12 +127,14 @@ class StartupExperienceTest(unittest.TestCase):
     def test_native_title_slogan_and_adaptive_contrast(self):
         view = BOOT.split("private static final class CrystalWordmark extends View {",1)[1].split("private static final class CrystalShimmer",1)[0]
         self.assertIn('WORDMARK = "CHAROITE PORTAL"', view)
-        self.assertIn('SLOGAN = "Every world. One portal."', view)
+        self.assertIn('SLOGAN = "Your gateway to new experiences."', view)
         self.assertIn("veil.setShader(new LinearGradient(", view)
         self.assertNotIn("canvas.drawRoundRect(plateLeft", view)
         self.assertIn("footer.getTop()", view)
         self.assertIn('canvas.drawText("CHAROITE"', view)
         self.assertIn('canvas.drawText("PORTAL"', view)
+        self.assertIn("fit(slogan, SLOGAN,", view)
+        self.assertLess(view.index("slogan.setAlpha("), view.index("canvas.drawText(SLOGAN,"))
         self.assertIn('canvas.drawText(SLOGAN, x, sloganY, slogan)', view)
         self.assertIn('paint.measureText(line)', view)
         self.assertIn("canvas.drawText(WORDMARK, x, y, lettering)", view)

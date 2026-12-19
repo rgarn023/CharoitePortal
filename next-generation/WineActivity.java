@@ -96,6 +96,7 @@ public final class WineActivity extends Activity {
     private int v50Frames, v50Hwnd;
     private TextureView v50View;
     private boolean directDrawV51;
+    private boolean directDrawV52;
     private int v51Frames, v51Hwnd;
     private TextureView v51View;
     private synchronized void recordWindowStage(String stage) {
@@ -103,6 +104,7 @@ public final class WineActivity extends Activity {
         if (directDrawV49) return;
         if (directDrawV50) return;
         if (directDrawV51) return;
+        if (directDrawV52) return;
         try {
             // Persist a bounded event history, not just the last checkpoint.
             // This survives a normal Wine ExitProcess and contains no screenshot
@@ -220,7 +222,7 @@ public final class WineActivity extends Activity {
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
                 if (directDrawV51) sampleV51Frame(view, hwnd);
                 else if (directDrawV50) sampleV50Frame(view, hwnd);
-                else if (!directDrawV49) samplePostedFrame(view, hwnd);
+                else if (!directDrawV49 && !directDrawV52) samplePostedFrame(view, hwnd);
             }
         });
         windows.put(hwnd, view);
@@ -382,7 +384,7 @@ public final class WineActivity extends Activity {
     }
 
     private void samplePostedFrame(TextureView view, int hwnd) {
-        if (directDrawV49 || directDrawV50 || directDrawV51) return;
+        if (directDrawV49 || directDrawV50 || directDrawV51 || directDrawV52) return;
         if (windows.get(hwnd) != view || !view.isShown()) return;
         if (hwnd == popupWindow) {
             if (popupShown || !view.isAvailable() || isFinishing() || isDestroyed()) return;
@@ -1073,6 +1075,123 @@ public final class WineActivity extends Activity {
                 .setPositiveButton("Copy report", (dialog, which) -> copyReportText(portal, "DirectDraw v49", body)).show();
     }
 
+    private static final String V52_SCRATCH = "charoite-next-wine29-directdraw-v52";
+
+    private static AtomicFile directDrawV52Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), "wine29-directdraw-v52-report.json"));
+    }
+
+    private static org.json.JSONObject readDirectDrawV52Checkpoint(Context context) throws Exception {
+        AtomicFile file = directDrawV52Checkpoint(context);
+        if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
+            throw new IOException("No bounded v52 report");
+        return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+    }
+
+    private static void recordDirectDrawV52(Context context, String phase, String detail) throws Exception {
+        org.json.JSONObject row = new org.json.JSONObject();
+        row.put("phase", phase);
+        row.put("pid", android.os.Process.myPid());
+        row.put("timestamp", System.currentTimeMillis());
+        row.put("build", context.getPackageManager().getPackageInfo(
+                context.getPackageName(), 0).getLongVersionCode());
+        String safe = detail.replaceAll("/[^\\s'\"]+", "[path]");
+        row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
+        AtomicFile file = directDrawV52Checkpoint(context);
+        FileOutputStream output = file.startWrite();
+        try {
+            output.write(row.toString().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(output);
+        } catch (IOException failure) {
+            file.failWrite(output);
+            throw failure;
+        }
+    }
+
+    private static boolean directDrawV52Consumed(Activity portal) {
+        return directDrawV52Checkpoint(portal).getBaseFile().exists()
+                || new File(portal.getNoBackupFilesDir(), V52_SCRATCH).exists();
+    }
+
+    public static void launchDirectDrawV52(Activity portal) {
+        if (!"com.charoitx".equals(portal.getPackageName())) return;
+        if (directDrawV52Consumed(portal)) {
+            showDirectDrawV52(portal);
+            return;
+        }
+        new AlertDialog.Builder(portal).setTitle("Run DirectDraw v52 once?")
+                .setMessage("Creates a new private Wine29 test prefix. Tests 8-bit indexed surfaces, copying indices and changing a shared 256-entry palette. No game, GPU, existing prefix or saves are used. Wait for the test to exit, then copy its report. No taps are needed during the test.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Run once", (dialog, which) -> {
+                    if (directDrawV52Consumed(portal)) { showDirectDrawV52(portal); return; }
+                    try {
+                        recordDirectDrawV52(portal, "reserved", "Owner consent received; reserved one shot.");
+                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV52", true));
+                    } catch (Exception failure) {
+                        new AlertDialog.Builder(portal).setTitle("Could not start v52")
+                                .setMessage("The one-shot reservation is preserved. " + failure.getClass().getSimpleName())
+                                .setPositiveButton("Close", null).show();
+                    }
+                }).show();
+    }
+
+    private static String directDrawV52Log(Activity portal) throws IOException {
+        File base = portal.getNoBackupFilesDir().getCanonicalFile();
+        File log = new File(base, V52_SCRATCH + "/directdraw-v52-native.log");
+        if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
+            long size = input.length();
+            byte[] tail = new byte[(int)Math.min(size, 16384L)];
+            input.seek(size - tail.length);
+            input.readFully(tail);
+            String value = new String(tail, StandardCharsets.UTF_8);
+            if (size > tail.length && value.indexOf('\n') >= 0)
+                value = value.substring(value.indexOf('\n') + 1);
+            return value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
+                    .replaceAll("/[^\\s'\"]+", "[path]");
+        }
+    }
+
+    public static void showDirectDrawV52(Activity portal) {
+        StringBuilder report = new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test v52 — CPU-only indexed palette\n");
+        report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append('\n');
+        try {
+            org.json.JSONObject row = readDirectDrawV52Checkpoint(portal);
+            String phase = row.getString("phase");
+            report.append("Recorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
+                  .append("\n").append(row.getString("detail")).append('\n');
+            boolean normal130 = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !"reserved".equals(phase)) {
+                ActivityManager manager = portal.getSystemService(ActivityManager.class);
+                if (manager != null) {
+                    for (ApplicationExitInfo exit : manager.getHistoricalProcessExitReasons(
+                            portal.getPackageName(), row.getInt("pid"), 20)) {
+                        if (!((portal.getPackageName() + ":wine29_display").equals(exit.getProcessName()))
+                                || exit.getPid() != row.getInt("pid")
+                                || exit.getTimestamp() < row.getLong("timestamp")) continue;
+                        report.append("Android exit reason: ").append(exit.getReason())
+                              .append(", status: ").append(exit.getStatus()).append('\n');
+                        normal130 = exit.getReason() == ApplicationExitInfo.REASON_EXIT_SELF && exit.getStatus() == 130;
+                        break;
+                    }
+                }
+            }
+            String log = directDrawV52Log(portal);
+            boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
+            report.append("Isolated JNI exit marker: ").append(marker).append('\n');
+            if ("fixture".equals(phase) && normal130 && marker)
+                report.append("RESULT: PASS — DirectDraw 8-bit indexed copy, palette entries and mutation, preserved indices.\n");
+            else report.append("RESULT: NOT VERIFIED — require fixture phase, normal Android exit 130 and isolated JNI marker.\n");
+            report.append("No GPU, RGB conversion, Android presentation or gameplay claim.\nBounded native log (last 16 KiB, paths redacted):\n").append(log);
+        } catch (Exception failure) {
+            report.append("RESULT: NOT VERIFIED — ").append(failure.getClass().getSimpleName());
+        }
+        String body = report.toString();
+        new AlertDialog.Builder(portal).setTitle("Wine29 DirectDraw v52 report")
+                .setMessage(body).setNegativeButton("Close", null)
+                .setPositiveButton("Copy report", (dialog, which) -> copyReportText(portal, "DirectDraw v52", body)).show();
+    }
+
     private static final String V50_SCRATCH = "charoite-next-wine29-directdraw-v50";
 
     private static AtomicFile v50Checkpoint(Context context) {
@@ -1544,6 +1663,28 @@ public final class WineActivity extends Activity {
         directDrawV49 = getIntent().getBooleanExtra("directDrawV49", false);
         directDrawV50 = getIntent().getBooleanExtra("directDrawV50", false);
         directDrawV51 = getIntent().getBooleanExtra("directDrawV51", false);
+        directDrawV52 = getIntent().getBooleanExtra("directDrawV52", false);
+        if (directDrawV52) {
+            if (state != null || window || directDrawV49 || directDrawV50 || directDrawV51 || !"com.charoitx".equals(getPackageName())) {
+                finish(); return;
+            }
+            try {
+                if (!"reserved".equals(readDirectDrawV52Checkpoint(this).getString("phase"))) {
+                    finish(); return;
+                }
+                recordDirectDrawV52(this, "preparing", "Preparing only the new v52 private prefix.");
+            } catch (Exception failure) { finish(); return; }
+            result.setText("Preparing private DirectDraw v52 test… no taps needed.");
+            layout.addView(result);
+            setContentView(layout);
+            new Thread(() -> {
+                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV52(this, this::launchDirectDrawV52Fixture);
+                try { recordDirectDrawV52(this, "returned", checked); }
+                catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v52 result", failure); }
+                runOnUiThread(() -> { if (!isDestroyed()) finish(); });
+            }, "Wine29DirectDrawV52").start();
+            return;
+        }
         if (directDrawV51) {
             if (state != null || window || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
@@ -1681,6 +1822,21 @@ public final class WineActivity extends Activity {
         }
         // Wine resolves its opengl32 Unix companion when the actual builtin is loaded.
         recordDirectDraw(this, "fixture", "Starting x64 offscreen fixture; renderer=no3d; expected status 88.");
+        android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
+        timeout.postDelayed(stop, 95000);
+        try { wine_init(command, environment); }
+        finally { timeout.removeCallbacks(stop); }
+        throw new IOException("Wine returned without isolated exit.");
+    }
+
+    private void launchDirectDrawV52Fixture(File host, String[] command, String[] environment) throws Exception {
+        for (String library : new String[] {"ntdll.so", "win32u.so", "wineandroid.so"}) {
+            recordDirectDrawV52(this, "loading", "Loading v52 display host " + library);
+            System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
+        }
+        // Wine resolves its opengl32 Unix companion when the actual builtin is loaded.
+        recordDirectDrawV52(this, "fixture", "Starting x64 indexed palette fixture; renderer=no3d; expected status 130.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
         timeout.postDelayed(stop, 95000);

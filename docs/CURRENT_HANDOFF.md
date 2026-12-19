@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Approved splash slogan published in build 1300
+
+[Experimental build 1300](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1300) updates com.charoitx in place. “Your gateway to new experiences.” replaces the build 1299 slogan. Soft lavender text fades in from 450 to 1300 ms beneath the title. Existing art, sound and seven-second startup timing remain. [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50516586669) passed including startup tests, APK signature, publication and unchanged stable Portal release. APK SHA-256 4f299bccd12f8c9e29c0833f301293e40ab6679e2c4d2e93d96df8b926b004f8.
+
+Splash release ██████████ 1/1. Galaxy visual check pending on cold launch. No new runtime fixture. V64 remains verified. Preserve stable Portal, games, saves, prefixes and rootfs. Do not uninstall or clear storage.
+
 ## 2026-12-19 UTC — Galaxy v64 PASS and build 1299 splash release
 
 Galaxy API 37 build 1298, CPU no3d. All six key transitions forwarded. ACTION remained held 20,768 ms with 5,643 ms RIGHT and 4,881 ms LEFT overlap. No cancellation, 7/7 Android scenes on HWND 0x3003c, Win32 direction change, key release and readback verified. Normal exit 220 and JNI marker true. Update return was requested, route unconfirmed for 1298. V64 is now the verified input baseline. No replay needed. This establishes fixture input only, with GPU and actual gameplay still unverified.

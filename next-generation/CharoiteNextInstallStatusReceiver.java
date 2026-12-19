@@ -35,6 +35,31 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             prefs.edit().remove("session").remove("expected").remove("started").apply();
     }
 
+    // Diagnostic only. Never use launcher extras to authorize a return or installation.
+    private static final String RETURN_BUILD="com.charoitx.return_build";
+    private static final String NOTICE_TAP="com.charoitx.notice_tap";
+    static void noteLauncher(Context context, Intent intent) {
+        try {
+            if(intent==null || !intent.hasExtra(RETURN_BUILD))return;
+            long build=intent.getLongExtra(RETURN_BUILD,-1);
+            SharedPreferences prefs=state(context);
+            if(build<1 || prefs.getLong("attempted",-1)!=build
+                    || prefs.getLong("opened",-1)==build || prefs.getLong("received",-1)==build) return;
+            prefs.edit().putLong("received",build)
+                    .putBoolean("notice_tap",intent.getBooleanExtra(NOTICE_TAP,false)).apply();
+        } catch(RuntimeException ignored) { }
+    }
+
+    public static String returnReport(Context context,long build) {
+        SharedPreferences prefs=state(context);
+        String label="Update return: ";
+        if(prefs.getLong("attempted",-1)!=build) return label+"no request recorded for this build";
+        if(prefs.getLong("received",-1)!=build || prefs.getLong("opened",-1)!=build)
+            return label+"requested, launch route unconfirmed";
+        return label+(prefs.getBoolean("notice_tap",false) ? "notification tap" : "automatic launch")
+                +" reached Portal";
+    }
+
     public static void portalVisible(Context context) {
         try {
             context.getSystemService(NotificationManager.class).cancel(NOTICE);
@@ -55,7 +80,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 if(notifications.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)
                     return false;
             }
-            PendingIntent open=PendingIntent.getActivity(context,NOTICE,launch,
+            PendingIntent open=PendingIntent.getActivity(context,NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder builder=Build.VERSION.SDK_INT>=26
                     ? new Notification.Builder(context,CHANNEL) : new Notification.Builder(context);
@@ -96,6 +121,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     .remove("session").remove("started").commit())return;
             Intent launch=Intent.makeMainActivity(new android.content.ComponentName(
                     context,CharoiteNextBootActivity.class));
+            launch.putExtra(RETURN_BUILD,installed);
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             // A restricted background launch may silently return without showing an activity.
             boolean notified=postReturn(context,launch);

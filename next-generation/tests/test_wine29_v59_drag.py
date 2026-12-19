@@ -92,7 +92,7 @@ int main(void) {
         for token in ("SendInput", "PostMessage"):
             self.assertNotIn(token, SOURCE)
         self.assertIn("gates == 3 ? 200", SOURCE)
-        self.assertIn("openDragTest(this)", (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1])
+        self.assertNotIn("openDragTest(this)", (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1])
 
     def test_tamper_and_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:

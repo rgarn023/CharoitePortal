@@ -706,6 +706,7 @@ public final class CharoiteNextBootActivity extends Activity {
 
     @Override public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        if (savedState == null) CharoiteNextInstallStatusReceiver.noteLauncher(this, getIntent());
         // If the Portal already exists, launcher/Recents must not restart
         // the visual sequence or crystal sound just for task switching.
         if (hasLivePortalInSameTask(this)) {

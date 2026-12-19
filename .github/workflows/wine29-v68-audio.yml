@@ -71,7 +71,7 @@ jobs:
           mkdir "$OUT"
           cat "$ROOT/dlls/winedirectaudio.drv/Makefile.in"
           grep -E '^dlls/(winedirectaudio.drv|mmdevapi|winmm)/[^ :]+\.(so|dll|drv):' "$BUILD/Makefile" | cut -c1-160 || true
-          for m in winmm mmdevapi winedirectaudio.drv; do
+          for m in winmm mmdevapi winedirectaudio.drv msacm32 dinput8; do
             file="$m.dll"
             if [[ "$m" == *.drv ]]; then file="$m"; fi
             target="dlls/$m/aarch64-windows/$file"
@@ -93,7 +93,25 @@ jobs:
               echo "V68_NO_UNIX_TARGET $m"
             fi
           done
+          test -s "$OUT/winedirectaudio.so"
+          grep -Fq '[libaaudio.so]' "$OUT/winedirectaudio.drv.elf.txt"
+          grep -nEi 'directaudio|mmdevapi|Audio.*Drivers|Drivers.*Audio|msacm32' "$ROOT/loader/wine.inf.in" | head -50 || true
+          grep -nEi 'directaudio|drivers.*audio|driver_list|wine%s' "$ROOT"/dlls/mmdevapi/*.c | head -30 || true
+          grep -inE 'aaudio|socket|connect\(' "$ROOT/dlls/winedirectaudio.drv/directaudio.c" | head -20 || true
           cd "$OUT"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          base=set('advapi32.dll apisetschema.dll bcrypt.dll combase.dll comctl32.dll coml2.dll crypt32.dll gdi32.dll imm32.dll kernel32.dll kernelbase.dll mpr.dll msvcrt.dll newdev.dll ntdll.dll ole32.dll oleacc.dll oleaut32.dll propsys.dll rpcrt4.dll sechost.dll secur32.dll setupapi.dll shcore.dll shell32.dll shlwapi.dll ucrtbase.dll urlmon.dll user32.dll version.dll win32u.dll windowscodecs.dll wininet.dll ws2_32.dll'.split())
+          assert len(base)==34
+          modules={p.name[:-4]:p.read_text() for p in Path('.').glob('*.txt') if p.name.endswith(('.dll.txt','.drv.txt'))}
+          assert len(modules)==5
+          for m,data in modules.items():
+              assert 'IMAGE_FILE_MACHINE_ARM64X' in data
+              for kind,name in re.findall(r'^(Import|DelayImport) \{\s+Name: (\S+)',data,re.M):
+                  print('V68_DEP',m,kind,name,'present' if name.lower() in base|modules.keys() else 'absent')
+              assert re.search(r'^Import \{',data,re.M)
+          PY
           sha256sum * | tee ../v68-sha256
           cp ../v68-sha256 .
       - uses: actions/upload-artifact@v4

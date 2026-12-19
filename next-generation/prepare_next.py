@@ -4174,7 +4174,20 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
-        if (!org.winehq.wine.WineActivity.v67Consumed(this)) {
+        boolean waveAvailable = false;
+        try (java.io.InputStream waveManifest = getAssets().open("wine29-v68-audio/manifest.json")) {
+            waveAvailable = true;
+            if (!org.winehq.wine.WineActivity.v68Consumed(this)) {
+                android.widget.Button waveTest = new android.widget.Button(this);
+                waveTest.setText("Run Windows audio v68 · Three tones");
+                waveTest.setAllCaps(false);
+                waveTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openWaveOutTest(this));
+                nextCoreCard.addView(waveTest);
+            }
+        } catch (java.io.IOException absentWave) {
+            // Earlier builds retain their own launcher.
+        }
+        if (!waveAvailable && !org.winehq.wine.WineActivity.v67Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v67-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
                 palettePresentation.setText("Run DirectDraw v67 · Crystal Drift Audio");

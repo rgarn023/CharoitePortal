@@ -1936,6 +1936,8 @@ public final class WineActivity extends Activity {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         if (v57Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v57 · Touch control", () -> showDirectDrawV57(portal));
+        if (v68Checkpoint(portal).getBaseFile().isFile())
+            reports.put("Windows audio v68 · waveOut", () -> showWaveOutV68(portal));
         if (originalV67(portal).getBaseFile().isFile())
             reports.put("DirectDraw v67 · Original audio", () -> showDriftReport(portal,true,true,true));
         if (v67Checkpoint(portal).getBaseFile().isFile())
@@ -2766,6 +2768,129 @@ public final class WineActivity extends Activity {
             throw new IOException("No bounded v59 report");
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
     }
+
+    private static final String V68_SCRATCH = "charoite-next-wine29-waveout-v68";
+    private static AtomicFile v68Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), "wine29-waveout-v68-report.json"));
+    }
+    private static org.json.JSONObject readV68(Context context) throws Exception {
+        AtomicFile file = v68Checkpoint(context);
+        if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
+            throw new IOException("Missing or oversized v68 report");
+        return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+    }
+    private static void writeV68(Context context, org.json.JSONObject row) throws IOException {
+        AtomicFile file = v68Checkpoint(context);
+        FileOutputStream output = file.startWrite();
+        try {
+            output.write(row.toString().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(output);
+        } catch (IOException failure) {
+            file.failWrite(output);
+            throw failure;
+        }
+    }
+
+    private static void recordV68(Context context, String phase, String detail) throws Exception {
+        org.json.JSONObject row = new org.json.JSONObject();
+        row.put("phase", phase);
+        row.put("pid", android.os.Process.myPid());
+        row.put("timestamp", System.currentTimeMillis());
+        row.put("build", context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode());
+        row.put("frames", 0);
+        row.put("hwnd", 0);
+        String safe = detail.replaceAll("/[^\\s'\"]+", "[path]");
+        row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
+        writeV68(context, row);
+    }
+
+    public static boolean v68Consumed(Activity portal) {
+        return v68Checkpoint(portal).getBaseFile().exists()
+                || new File(portal.getNoBackupFilesDir(), V68_SCRATCH).exists();
+    }
+
+    public static void openWaveOutTest(Activity portal) {
+        if (!"com.charoitx".equals(portal.getPackageName())) return;
+        if (v68Consumed(portal)) { showWaveOutV68(portal); return; }
+        new AlertDialog.Builder(portal).setTitle("Run Windows audio v68 once?")
+                .setMessage("Set media volume low. Keep this screen open and listen for three rising tones. After exit, open System → Saved test reports → Windows audio v68. Uses a new private Wine prefix. No games or saves are used.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Run once", (dialog, which) -> {
+                    if (v68Consumed(portal)) { showWaveOutV68(portal); return; }
+                    try {
+                        recordV68(portal, "reserved", "Owner consent received; reserved one shot.");
+                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("waveOutV68", true));
+                    } catch (Exception failure) {
+                        new AlertDialog.Builder(portal).setTitle("Could not start v68")
+                                .setMessage("One-shot reservation preserved. " + failure.getClass().getSimpleName())
+                                .setPositiveButton("Close", null).show();
+                    }
+                }).show();
+    }
+
+    private static String waveOutV68Log(Activity portal) throws IOException {
+        File base = portal.getNoBackupFilesDir().getCanonicalFile();
+        File log = new File(base, V68_SCRATCH + "/waveout-v68-native.log");
+        if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
+            long size = input.length();
+            byte[] tail = new byte[(int)Math.min(size, 16384L)];
+            input.seek(size - tail.length);
+            input.readFully(tail);
+            String value = new String(tail, StandardCharsets.UTF_8);
+            if (size > tail.length && value.indexOf('\n') >= 0)
+                value = value.substring(value.indexOf('\n') + 1);
+            return value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
+                    .replaceAll("/[^\\s'\"]+", "[path]");
+        }
+    }
+
+
+    public static void showWaveOutV68(Activity portal) {
+        StringBuilder report=new StringBuilder("Charoite Portal — Meteorite Alpha\nWindows audio v68 — waveOut\n");
+        try {
+            org.json.JSONObject row=readV68(portal);
+            String phase=row.getString("phase");
+            report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT)
+                  .append("\nRecorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
+                  .append("\n").append(row.getString("detail")).append('\n');
+            int expected=180;
+            String[] errors={"no output device","event creation","open device","prepare header","submit buffer",
+                    "completion timeout","early completion","unprepare header","close device"};
+            boolean normalExit = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !"reserved".equals(phase)) {
+                ActivityManager manager = portal.getSystemService(ActivityManager.class);
+                if (manager != null) {
+                    for (ApplicationExitInfo exit : manager.getHistoricalProcessExitReasons(
+                            portal.getPackageName(), row.getInt("pid"), 20)) {
+                        if (!((portal.getPackageName() + ":wine29_display").equals(exit.getProcessName()))
+                                || exit.getPid() != row.getInt("pid")
+                                || exit.getTimestamp() < row.getLong("timestamp")) continue;
+                        report.append("Android exit reason: ").append(exit.getReason())
+                                .append(", status: ").append(exit.getStatus()).append('\n');
+                        if (exit.getReason() == ApplicationExitInfo.REASON_EXIT_SELF && exit.getStatus() != expected)
+                            report.append("Windows checkpoint: ").append(exit.getStatus()>=181 && exit.getStatus()<=189 ? errors[exit.getStatus()-181] : "unexpected exit").append('\n');
+                        normalExit = exit.getReason() == ApplicationExitInfo.REASON_EXIT_SELF && exit.getStatus() == expected;
+                        break;
+                    }
+                }
+            }
+            String log=waveOutV68Log(portal);
+            boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
+            report.append("Isolated JNI exit marker: ").append(marker).append('\n');
+            boolean windowsVerified = "fixture".equals(phase) && normalExit && marker;
+            report.append(windowsVerified ? "RESULT: PASS — waveOut buffer completed and device closed.\n"
+                    : "RESULT: NOT VERIFIED — require fixture, normal exit 180 and JNI marker.\n");
+            report.append("Confirm three rising tones by ear.\nBounded native log (paths redacted):\n").append(log);
+        } catch (Exception failure) {
+            report.append("RESULT: NOT VERIFIED — ").append(failure.getClass().getSimpleName());
+        }
+        String body = report.toString();
+        new AlertDialog.Builder(portal).setTitle("Windows audio v68 report")
+                .setMessage(body).setNegativeButton("Close", null)
+                .setPositiveButton("Copy report", (dialog, which) -> copyReportText(portal, "Windows audio v68", body)).show();
+    }
+
 
     private static final String V67_ORIGINAL = "charoite-next-wine29-directdraw-v67";
     private static final String V67_SCRATCH = "charoite-next-wine29-directdraw-v67r";
@@ -4407,6 +4532,32 @@ public final class WineActivity extends Activity {
         directDrawV65 = getIntent().getBooleanExtra("directDrawV65", false);
         directDrawV66 = getIntent().getBooleanExtra("directDrawV66", false);
         directDrawV67 = getIntent().getBooleanExtra("directDrawV67", false);
+        if (getIntent().getBooleanExtra("waveOutV68",false)) {
+            if (state != null || window || directDrawV67 || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
+                finish(); return;
+            }
+            try {
+                if (!"reserved".equals(readV68(this).getString("phase"))) { finish(); return; }
+                recordV68(this, "preparing", "Preparing only the new v68 private prefix.");
+            } catch (Exception failure) { finish(); return; }
+            result.setText("Preparing Windows audio… Listen for three rising tones.");
+            layout.addView(result);
+            setContentView(layout);
+            new Thread(() -> {
+                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runWaveOutV68(this, this::launchWaveOutV68Fixture);
+                runOnUiThread(() -> {
+                    try {
+                        org.json.JSONObject row = readV68(this);
+                        row.put("phase", "returned");
+                        String safe = checked.replaceAll("/[^\\s'\"]+", "[path]");
+                        row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
+                        writeV68(this, row);
+                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v68 result", failure); }
+                    if (!isDestroyed()) finish();
+                });
+            }, "Wine29WaveOutV68").start();
+            return;
+        }
         if (directDrawV67) {
             if (state != null || window || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
@@ -4829,6 +4980,20 @@ public final class WineActivity extends Activity {
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
         timeout.postDelayed(stop, 95000);
+        try { wine_init(command, environment); }
+        finally { timeout.removeCallbacks(stop); }
+        throw new IOException("Wine returned without isolated exit.");
+    }
+
+    private void launchWaveOutV68Fixture(File host, String[] command, String[] environment) throws Exception {
+        for (String library : new String[] {"ntdll.so", "win32u.so", "wineandroid.so"}) {
+            recordV68(this, "loading", "Loading v68 display host " + library);
+            System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
+        }
+        recordV68(this, "fixture", "Starting x64 waveOut, 48 kHz stereo, expected status 180.");
+        android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
+        timeout.postDelayed(stop, 30000);
         try { wine_init(command, environment); }
         finally { timeout.removeCallbacks(stop); }
         throw new IOException("Wine returned without isolated exit.");

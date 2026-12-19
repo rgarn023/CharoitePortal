@@ -1431,7 +1431,57 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, false, false, false, true, Provider.ORIGINAL);
     }
 
-    private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO }
+    private static final String WAVE_ROOT = "charoite-next-wine29-waveout-v68";
+    private static final String WAVE_EXE = "x64-waveout-v68.exe";
+    private static final String[][] WAVE_FILES = {
+        {"mmdevapi.dll", "5ebac5fee736adbc26dc9c8157171389f1d1ee42afc924235fbc57b59d34fefa"},
+        {"msacm32.dll", "e0398bf6078684489788df705e8f0f9166f606060f801902737afc57adac5732"},
+        {"winedirectaudio.drv", "27e9e1a8b2ecc22e54c25d24140c940530f467e9200eee81b9a527f757f3c13c"},
+        {"winedirectaudio.so", "9b62703eb8cba22bc87ecd32035bfa08b1805565b246128a77d5b59c97365bd1"},
+        {"winmm.dll", "1c330a439e25480270d8c1c35f919bae268a70a96f722ad032356f3428ca7499"},
+        {"x64-waveout-v68.exe", "9fdffb362569dc4d1d091160a48e2d73aa09762046b407884d73337d4e368774"},
+    };
+
+    public static String runWaveOutV68(Context context, WindowLauncher launcher) {
+        return run(context, true, false, java.util.Objects.requireNonNull(launcher),
+                false, false, false, false, false, Provider.WAVE);
+    }
+
+    private static void stageWaveOut(Context context, File scratch, File prefix, File host,
+            File nativeDir, File loader, File server, File lib) throws Exception {
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), WAVE_ROOT);
+        if (!scratch.getCanonicalFile().equals(expected) || !prefix.equals(child(expected,"prefix"))
+                || !host.equals(child(expected,"display-host/lib/wine")))
+            throw new SecurityException("Unexpected v68 private prefix");
+        File system32 = child(prefix,"drive_c/windows/system32");
+        for (String[] asset : WAVE_FILES) {
+            String name = asset[0];
+            byte[] bytes = readStandaloneAsset(context,"wine29-v68-audio/" + name,16*1024*1024);
+            String relative = name.equals(WAVE_EXE) ? name :
+                    (name.endsWith(".so") ? "aarch64-unix/" : "aarch64-windows/") + name;
+            stageV28SetupModule(bytes,child(host,relative),asset[1]);
+            if (relative.startsWith("aarch64-windows/")) {
+                File dst = child(system32,name);
+                if (!dst.getCanonicalFile().equals(dst.getAbsoluteFile()))
+                    throw new SecurityException("Unsafe v68 System32 target");
+                java.nio.file.Files.copy(child(host,relative).toPath(),dst.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        // SetupAPI uses the same private server after Wineboot and the RPCSS check.
+        String key = "Software\\Classes\\CLSID\\{BCDE0395-E52F-467C-8E3D-C4579291692E}\\InprocServer32";
+        String inf = "[Version]\r\nSignature=\"$Chicago$\"\r\n[DefaultInstall]\r\nAddReg=AudioSettings\r\n"
+                + "[AudioSettings]\r\nHKCU,Software\\Wine\\Drivers,Audio,0,directaudio\r\n"
+                + "HKLM," + key + ",,0,mmdevapi.dll\r\n"
+                + "HKLM," + key + ",ThreadingModel,0,Both\r\n";
+        java.nio.file.Files.write(child(prefix,"drive_c/v68.inf").toPath(),
+                inf.getBytes(java.nio.charset.StandardCharsets.US_ASCII),java.nio.file.StandardOpenOption.CREATE_NEW);
+        int status = runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,child(lib,"rundll32.exe"),
+                child(scratch,"v68-setup.log"),"setupapi,InstallHinfSection","DefaultInstall","128","C:\\v68.inf");
+        if (status != 0) throw new IOException("v68 audio registration helper exit " + status);
+    }
+
+    private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE }
 
     public static String runDirectDrawV67(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.AUDIO);
@@ -1489,7 +1539,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         final boolean keys = provider == Provider.KEYS;
         final boolean drag = provider == Provider.DRAG;
         final boolean touch = provider == Provider.TOUCH;
-        final boolean patched = provider != Provider.ORIGINAL;
+        final boolean wave = provider == Provider.WAVE;
+        final boolean patched = provider != Provider.ORIGINAL && !wave;
         if ((audio || endurance || drift || switching || keys || drag || touch) && (!primary || !sprite || conversion || palette))
             throw new IllegalArgumentException("Pointer fixture requires isolated primary mode");
         final boolean presentation = patched && primary;
@@ -1636,6 +1687,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             else if (presentation) scratchName = V55_SCRATCH;
             else if (patched) scratchName = V54_SCRATCH;
             else if (conversion) scratchName = V53_SCRATCH;
+            if (wave) scratchName = WAVE_ROOT;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -2044,6 +2096,11 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             }
                             // Only this isolated JNI host opts in. The native loader consumes the flag.
                             env.put("CHAROITE_WINE29_ISOLATED_JNI_EXIT", "1");
+                            if (wave) {
+                                stageWaveOut(context,scratch,prefix,host,nativeDir,loader,server,lib);
+                                env.put("WINEDEBUG","-all,err+all,warn+module,+mmdevapi,+winmm,+directaudio");
+                                env.put("WINEDEBUGLOG",child(scratch,"waveout-v68-native.log").getCanonicalPath());
+                            }
                             String[] environment = new String[2 * env.size()];
                             int slot = 0;
                             for (Map.Entry<String,String> entry : env.entrySet()) {
@@ -2051,7 +2108,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
-                                    child(host, audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
+                                    child(host, wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy v67 recheck PASS, build 1305
+
+The API 37 recheck in com.charoitx completed all 40 seconds with normal exit 250 and JNI marker. Gameplay and PCM counters matched for 241 shots and 50 hits, including 38 hits after Resume. All eight directions, 138 transitions, 23 ms first FIRE echo and 50 ms neutral echo. Pause, fresh movement and firing, final release and readback passed.
+
+Windows produced 1,840 blocks at 24 kHz mono, peak 8,054. Android playback advanced from 395,520 frames at pause to 1,101,120 by the last checkpoint. Zero underruns and no PCM error. Maximum pending blocks rose from three to seven. Both runs averaged 19.8 FPS with a 68 ms maximum observed gap. PSS rose by 8,421 KiB during the recheck. Both runs passed the instrumented checks. Await listener feedback on melody, firing, hits, silence and return. General Wine audio remains unverified. Keep both reports and the 74% engineering estimate.
+
 ## 2026-12-19 UTC — v67 listening recheck released, awaiting Galaxy
 Owner tentatively heard audio on 1304 and requested another run. [Experimental build 1305](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1305), source 1adbf6e7, [CI and release passed](https://github.com/rgarn023/CharoitePortal/actions/runs/50534274280). Stable release unchanged. Runtime estimate about 74% by engineering judgment after 1304. No additional increase for a repeat.
 

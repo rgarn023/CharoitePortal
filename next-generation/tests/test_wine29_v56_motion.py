@@ -65,7 +65,9 @@ int main(void) {
 
     def test_proof_and_isolation(self):
         for token in ("v56Consumed(this)", "openIndexedMotion(this)"):
-            self.assertIn(token, (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1])
+            archive, active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)
+            self.assertIn(token, archive)
+            self.assertNotIn(token, active)
         for token in ("motionView != view", "motionHwnd != hwnd", "step == motionLast", "step < motionLast",
                       "Long.bitCount(updated)", "normal170 && marker", "frames == 48 && mask == (1L << 48) - 1",
                       "reversed == 0 && unmatched == 0", "wine29-directdraw-v56-report.json"):

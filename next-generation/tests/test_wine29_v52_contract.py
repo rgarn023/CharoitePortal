@@ -1,5 +1,8 @@
 """V52 independent primary/Android evidence and pinned package contracts."""
 import json
+import os
+import subprocess
+import textwrap
 import pathlib
 import sys
 import tempfile
@@ -50,6 +53,50 @@ class V52Contract(unittest.TestCase):
         self.assertIn('Verify packaged v52 DirectDraw asset bytes',WORKFLOW)
         self.assertIn('DDSCAPS_SYSTEMMEMORY',FIXTURE)
         self.assertNotIn('DDSCAPS_PRIMARYSURFACE',FIXTURE)
+
+    def test_v52_stage_shell_preserves_prior_assets(self):
+        step = WORKFLOW.split("      - name: Stage immutable audited v52 palette fixture", 1)[1]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
+        self.assertNotIn(r"\n", script)
+        # Execute the exact CI shell with stubbed external fetch/stage commands;
+        # neither the network nor Wine is used. Missing prior assets fail closed.
+        stubs = """
+gh() {
+    test "$1" = api
+    test "$2" = repos/test/repo/actions/artifacts/17284107331/zip
+    printf audited
+}
+python3() {
+    test "$1" = next-generation/stage_wine29_v52_apk.py
+    test "$2" = "$RUNNER_TEMP/wine29-v52-audited.zip"
+    test "$(cat "$2")" = audited
+    test "$3" = upstream/app/src/main/assets
+    mkdir -p "$3/wine29-v52-directdraw"
+    printf staged > "$3/wine29-v52-directdraw/symbols.json"
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            env = {**os.environ, "RUNNER_TEMP": str(root), "GITHUB_REPOSITORY": "test/repo"}
+            assets = root / "upstream/app/src/main/assets"
+            prior = [assets / p for p in ("wine29-v49-directdraw/manifest.json",
+                     "wine29-v50-directdraw/symbols.json", "wine29-v51-directdraw/symbols.json")]
+            for path in prior:
+                path.parent.mkdir(parents=True)
+                path.write_text("preserved")
+            def run():
+                return subprocess.run(["bash", "-c", stubs + script], cwd=root, env=env,
+                                      capture_output=True, text=True, timeout=10)
+            for path in prior:
+                path.unlink()
+                self.assertNotEqual(run().returncode, 0)
+                self.assertFalse((root / "wine29-v52-audited.zip").exists())
+                path.write_text("preserved")
+            result = run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((assets / "wine29-v52-directdraw/symbols.json").is_file())
+            for path in prior:
+                self.assertEqual(path.read_text(), "preserved")
 
     def test_packaging_tamper_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:

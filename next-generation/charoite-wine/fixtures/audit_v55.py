@@ -36,7 +36,7 @@ def inspect(patched_path, provider_path, host_path, sealed_path, fixture_path, o
     with base.checked_zip(patched_path, PATCHED_ZIP) as archive:
         dll = archive.read("ddraw.dll")
         patch = archive.read("v54-indexed-rgb.patch")
-    if base.digest(dll) != DLL_SHA or b"CHAROITE_WINE29_V55_INDEXED_RGB_BLT" not in dll:
+    if base.digest(dll) != DLL_SHA or b"CHAROITE_WINE29_V54_INDEXED_RGB_BLT" not in dll:
         raise ValueError("Unexpected DirectDraw replacement")
     if base.digest(patch) != PATCH_SHA:
         raise ValueError("Unexpected Wine patch")

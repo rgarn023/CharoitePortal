@@ -1461,6 +1461,17 @@ jobs:
           python3 next-generation/stage_wine29_v49_apk.py "$archive" upstream/app/src/main/assets
           test -s upstream/app/src/main/assets/wine29-v49-directdraw/manifest.json
 
+      - name: Stage immutable audited v50 primary fixture
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v50]') && contains(github.event.head_commit.message, '[wine29-display]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/wine29-v50-audited.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17281198704/zip" > "$archive"
+          python3 next-generation/stage_wine29_v50_apk.py "$archive" upstream/app/src/main/assets
+          test -s upstream/app/src/main/assets/wine29-v50-directdraw/symbols.json
+
       - name: Apply the allocated Android version
         env:
           NEXT_VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -1505,6 +1516,16 @@ jobs:
             unzip -p "$apk" "assets/wine29-v49-directdraw/${file##*/}" | cmp - "$file"
           done
           echo WINE29_V49_PINNED_INERT_ASSETS_PACKAGED=PASS
+
+      - name: Verify packaged v50 DirectDraw asset bytes
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v50]') && contains(github.event.head_commit.message, '[wine29-display]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          for file in upstream/app/src/main/assets/wine29-v50-directdraw/*; do
+            unzip -p "$apk" "assets/wine29-v50-directdraw/${file##*/}" | cmp - "$file"
+          done
+          echo WINE29_V50_PINNED_AUDITED_FIXTURE_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
         run: |
@@ -2455,6 +2476,8 @@ jobs:
           cp upstream/app/src/main/assets/charoite-next/wine-native-probe.json legal-bundle/wine-native-probe.json
           cp next-generation/stage_wine29_v32_resources.py legal-bundle/
           cp next-generation/stage_wine29_v49_apk.py legal-bundle/
+          cp next-generation/stage_wine29_v50_apk.py legal-bundle/
+          cp next-generation/charoite-wine/fixtures/x64-ddraw-primary-v50.c legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-offscreen.c legal-bundle/
           cp analysis/wine29_bootstrap/patch_no_vulkan_surface_update.py legal-bundle/
           cp next-generation/wine29-standalone-smoke.c legal-bundle/
@@ -2586,7 +2609,9 @@ jobs:
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' | grep -Fxq 'Charoite-Next-Android.apk'
           else
-            if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v49-directdraw/manifest.json >/dev/null; then
+            if unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v50-directdraw/symbols.json >/dev/null; then
+              notes="Experimental DirectDraw v50 (CPU-only primary presentation). In-place update only; use System / Run or copy DirectDraw v50 test, confirm Run once, wait without tapping, then copy the v50 report. Previous v49 and v48 consumed and preserved; do not repeat them. No uninstall or storage clearing. No GPU or game compatibility claim."
+            elif unzip -p signed-next/Charoite-Next-Android.apk assets/wine29-v49-directdraw/manifest.json >/dev/null; then
               notes="Experimental DirectDraw v49 (CPU-only offscreen). In-place update only; use System / Run or copy DirectDraw v49 test, confirm Run once, wait for exit, then copy report. Previous v48 is consumed and preserved; do not repeat it. No uninstall or storage clearing. No GPU or game compatibility claim."
             else
               notes="Owner-approved seven-second Meteorite splash update. In-place update only; previous Wine29 v48 is consumed and preserved; do not repeat it. No uninstall or storage clearing."

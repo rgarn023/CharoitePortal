@@ -890,7 +890,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, null);
     }
 
-    private static void stageWindowInputs(Context context, File scratch, File prefix, boolean directDraw)
+    private static void stageWindowInputs(Context context, File scratch, File prefix, boolean directDraw, boolean primary)
             throws Exception {
         stageX64Emulator(context, prefix);
         String root = "wine29-java-host/";
@@ -947,7 +947,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
 
         if (directDraw) {
-            stageDirectDrawV49(context, scratch, prefix, host);
+            if (primary) stageDirectDrawV50(context, scratch, prefix, host);
+            else stageDirectDrawV49(context, scratch, prefix, host);
             return;
         }
         String executable = "x64-input.exe";
@@ -995,6 +996,38 @@ public final class CharoiteWine29V28FocusedInfProbe {
             stageV28SetupModule(raw, child(host, destination), V49_HASHES[i]);
             if (i < 3) stageV28SetupModule(raw, child(system32, name), V49_HASHES[i]);
         }
+    }
+
+    private static final String V50_SCRATCH = "charoite-next-wine29-directdraw-v50";
+    private static final String V50_FIXTURE = "x64-ddraw-primary-v50.exe";
+    private static final String V50_FIXTURE_SHA = "1fe4dff0c5ebf6e2ede282dad2c78b59e9aaa70a71e9354f7dc3f91afebc68cd";
+    private static final int V50_FIXTURE_SIZE = 71680;
+
+    private static byte[] readDirectDrawV50(Context context) throws Exception {
+        byte[] raw = readStandaloneAsset(context, "wine29-v50-directdraw/" + V50_FIXTURE, 512 * 1024);
+        if (raw.length != V50_FIXTURE_SIZE || !V50_FIXTURE_SHA.equals(
+                hex(MessageDigest.getInstance("SHA-256").digest(raw))))
+            throw new SecurityException("V50 pinned fixture mismatch");
+        return raw;
+    }
+
+    private static void stageDirectDrawV50(Context context, File scratch, File prefix, File host)
+            throws Exception {
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), V50_SCRATCH);
+        if (!scratch.equals(expected) || !prefix.equals(child(scratch, "prefix"))
+                || !host.equals(child(scratch, "display-host/lib/wine")))
+            throw new SecurityException("V50 stage must be inside its new private scratch");
+        File system32 = child(prefix, "drive_c/windows/system32");
+        if (!system32.isDirectory() || !system32.getCanonicalFile().equals(system32.getAbsoluteFile()))
+            throw new SecurityException("V50 System32 unsafe");
+        // Use exact verified v49 provider BYTES from the signed APK, never the consumed device scratch.
+        for (int i = 0; i < 4; i++) {
+            byte[] raw = readDirectDrawV49(context, i);
+            String name = V49_NAMES[i];
+            stageV28SetupModule(raw, child(host, (i < 3 ? "aarch64-windows/" : "aarch64-unix/") + name), V49_HASHES[i]);
+            if (i < 3) stageV28SetupModule(raw, child(system32, name), V49_HASHES[i]);
+        }
+        stageV28SetupModule(readDirectDrawV50(context), child(host, V50_FIXTURE), V50_FIXTURE_SHA);
     }
 
     private static void stageX64Emulator(Context context, File prefix) throws Exception {
@@ -1101,8 +1134,18 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true);
     }
 
+    public static String runDirectDrawV50(Context context, WindowLauncher launcher) {
+        return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true);
+    }
+
     private static String run(Context context, boolean verifyRunning, boolean testX64,
                               WindowLauncher launcher, boolean directDraw) {
+        return run(context, verifyRunning, testX64, launcher, directDraw, false);
+    }
+
+    private static String run(Context context, boolean verifyRunning, boolean testX64,
+                              WindowLauncher launcher, boolean directDraw, boolean primary) {
+        if (primary && !directDraw) throw new IllegalArgumentException("V50 requires DirectDraw");
         boolean prepareWindow = launcher != null;
         if (directDraw && (!verifyRunning || testX64 || !prepareWindow))
             throw new IllegalArgumentException("V49 requires isolated display launcher");
@@ -1121,10 +1164,16 @@ public final class CharoiteWine29V28FocusedInfProbe {
             return shortReport(out.append("RESULT: BLOCKED — unsupported package/device\n"), verifyRunning);
         if (directDraw) {
             try {
-                for (int i = 0; i < V49_NAMES.length; i++) readDirectDrawV49(context, i);
-                out.append("V49 DirectDraw five pinned APK assets: PASS\n");
+                if (primary) {
+                    for (int i = 0; i < 4; i++) readDirectDrawV49(context, i);
+                    readDirectDrawV50(context);
+                    out.append("V50 DirectDraw four pinned providers and new fixture: PASS\n");
+                } else {
+                    for (int i = 0; i < V49_NAMES.length; i++) readDirectDrawV49(context, i);
+                    out.append("V49 DirectDraw five pinned APK assets: PASS\n");
+                }
             } catch (Exception e) {
-                return shortReport(out.append("RESULT: BLOCKED — V49 assets failed preflight\n"), true);
+                return shortReport(out.append(primary ? "RESULT: BLOCKED — V50 assets failed preflight\n" : "RESULT: BLOCKED — V49 assets failed preflight\n"), true);
             }
         }
         if (verifyRunning) {
@@ -1191,6 +1240,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 : testX64 ? "charoite-next-wine29-x64-smoke-v2"
                 : verifyRunning ? "charoite-next-wine29-entry-v35" : SCRATCH;
             if (directDraw) scratchName = V49_SCRATCH;
+            if (primary) scratchName = V50_SCRATCH;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -1584,7 +1634,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                                     scratch, prefix, lib, scBuiltin, setupPassed);
                         out.insert(reportHeaderEnd, scmReport);
                         if (controlPassed && prepareWindow) {
-                            stageWindowInputs(context, scratch, prefix, directDraw);
+                            stageWindowInputs(context, scratch, prefix, directDraw, primary);
                             File host = child(scratch, "display-host/lib/wine");
                             Map<String,String> env = privateEnvironment(nativeDir, server, scratch, prefix, lib);
                             env.put("WINEDLLPATH", host.getCanonicalPath() + ":" + env.get("WINEDLLPATH"));
@@ -1592,7 +1642,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             // inherits the verified private runtime PE directory.
                             env.put("WINEDEBUG", "-all,err+all,warn+module,+loaddll,+android,+explorer");
                             env.put("WINEDEBUGLOG", child(scratch, directDraw
-                                    ? "directdraw-v49-native.log" : "x64-window-native.log").getCanonicalPath());
+                                    ? (primary ? "directdraw-v50-native.log" : "directdraw-v49-native.log") : "x64-window-native.log").getCanonicalPath());
                             if (directDraw) {
                                 env.put("WINE_D3D_CONFIG", "renderer=no3d");
                                 env.put("WINEDLLOVERRIDES", "ddraw,wined3d,opengl32=b");
@@ -1606,7 +1656,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
-                                    child(host, directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe").getCanonicalPath()}, environment);
+                                    child(host, primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

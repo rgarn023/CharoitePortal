@@ -3997,6 +3997,14 @@ ui = ui.replace(anchor, anchor + """
                 } catch (java.io.IOException ignoredV49) {
                     // Only explicitly packaged v49 builds expose the one-shot.
                 }
+                try (java.io.InputStream directDraw = getAssets().open("wine29-v50-directdraw/symbols.json")) {
+                    android.widget.Button directDrawTest = new android.widget.Button(this);
+                    directDrawTest.setText("Run / copy DirectDraw v50 test");
+                    directDrawTest.setOnClickListener(v -> org.winehq.wine.WineActivity.launchDirectDrawV50(this));
+                    rpcssAction.addView(directDrawTest);
+                } catch (java.io.IOException ignoredV50) {
+                    // Only explicitly packaged v50 builds expose the new one-shot.
+                }
             }
         } catch (java.io.IOException ignored) {
             // The display bundle is available only in dedicated test builds.

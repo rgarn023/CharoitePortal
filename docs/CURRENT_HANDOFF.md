@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Galaxy v60 reached 4/5, v61 rail drag published
+
+Build 1293, API 37. Down, 360 moves, both zones, no up, cancelled. Android 4/5 HWND 0x3003c, gesture/dispatch 3041/3042 ms, last forwarded point (512,409) at bottom edge. Exit reason 1 status 193, isolated JNI marker true. A move past the edge could cancel v60 and generate a Wine release outside the goal. Exact cancellation cause was not recorded. No verified drop. Last complete baseline v58, estimated readiness 63%.
+
+[Build 1294](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1294) uses fresh v61 scratch and unchanged v59 Windows executable. Scale the Android view up to 2x, align numbered guides on the rail, prompt vertical correction and allow same-pointer re-entry without forwarding off-window moves. Outside lifts, actual cancellation and extra pointers still fail. Record excursions and terminal reason. Preserve the same five checkpoints, real press, moves, uncancelled up, normal exit 200 and isolated JNI marker.
+
+Update com.charoitx in place. System → Run DirectDraw v61 · Rail drag → Run once. Hold the diamond, then slide horizontally and pause on each number until it disappears. If off course, return without lifting. Release inside the right circle when LIFT appears. Finish within 35 seconds. Copy System → Saved test reports → DirectDraw v61. Device verification pending. No replay, uninstall or storage clearing. Preserve stable Portal, splash, games, saves, prefixes, earlier reports and rootfs. CPU no3d only. No GPU or gameplay claim.
+
+[Build and release checks](https://github.com/rgarn023/CharoitePortal/actions/runs/50467961328) passed including packaged fixture bytes, APK v2 signature and unchanged stable Portal release. APK SHA-256 bf59c125f23df0304dc3f86ed84578ac6560b1d9b3056faef5518be23b12777b.
+
 ## 2026-12-19 UTC — Galaxy v59 timing failure, guided drag v60 published
 
 Build 1292 on API 37 forwarded down, 21 moves and up without cancellation. Android saw idle and held only (2/5, HWND 0x3003c). Normal fixture exit 192 and isolated JNI marker indicate Windows handled down and up less than 300 ms apart. Android gesture duration was unknown. No conclusion about physical speed, move delivery or batching. Preserve the report and scratch. Last verified baseline remains v58, estimated 63%.

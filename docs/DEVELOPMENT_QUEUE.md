@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — Galaxy v59 timing failure, guided drag v60 published
+
+Build 1292 on API 37 forwarded down, 21 moves and up without cancellation. Android saw idle and held only (2/5, HWND 0x3003c). Normal fixture exit 192 and isolated JNI marker indicate Windows handled down and up less than 300 ms apart. Android gesture duration was unknown. No conclusion about physical speed, move delivery or batching. Preserve the report and scratch. Last verified baseline remains v58, estimated 63%.
+
+[Experimental build 1293](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1293) uses the identical audited v59 executable in fresh v60 scratch. Android adds numbered guides below the texture, prompts based on observed frames, event and dispatch durations, first move time, movement zones and last point. No synthetic motion or delayed release. Update com.charoitx in place. System → Run DirectDraw v60 · Guided drag → Run once. Hold the left diamond until prompted, stay on the line and pause above 1 then 2 until each prompt changes. Lift in the right circle when LIFT appears. Finish within 35 seconds. After exit copy System → Saved test reports → DirectDraw v60. Require the same five ordered frames, forwarded down, at least two moves, uncancelled up, normal exit 200 and isolated JNI marker. No replay, storage clearing or uninstall. Preserve stable Portal, splash, games, saves, old prefixes and rootfs. CPU no3d only. Device result pending.
+
+[Build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50466574693) passed, including packaged fixture bytes, APK v2 signature and stable release unchanged. APK SHA-256 c9c13aaff0d2746c23e208d6e5797a9c70f7aaa0c1e60427f384d510bc9cc032.
+
 ## 2026-12-19 UTC — DirectDraw v59 drag published, Galaxy result pending
 
 [Experimental build 1292](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1292) for com.charoitx. Update in place. System → Run DirectDraw v59 · Drag control → Run once. Hold the left diamond for one second. Slide along the line over about three seconds without lifting, then lift in the center of the right circle. Finish within 35 seconds. After exit, use System → Saved test reports → DirectDraw v59 → Copy report. Preserve storage and all earlier scratch directories. The v58 launcher is retired and its report remains available.

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/wine29-v68-symbols.yml'
+      - 'next-generation/stage_wine29_v68_audio.py'
 permissions:
   contents: read
   actions: read
@@ -71,6 +72,36 @@ jobs:
           print('V68_UNRESOLVED',report['ordinary_unresolved'][:5])
           if report['ordinary_unresolved'] or report['native_missing']: raise ValueError('Unresolved startup imports')
           PY
+          mkdir staged
+          PYTHONPATH=next-generation python3 - <<'PY'
+          from pathlib import Path
+          from stage_wine29_v68_audio import stage, PINS, FIXTURE
+          import json,hashlib,zipfile
+          tone, providers, assets = map(Path, ['tone.zip','providers.zip','staged'])
+          for case in ('missing','corrupt','duplicate'):
+              with zipfile.ZipFile('bad.zip','w') as z:
+                  if case!='missing': z.writestr(FIXTURE,b'bad')
+                  if case=='duplicate': z.writestr(FIXTURE,b'bad')
+              try: stage(Path('bad.zip'),providers,assets)
+              except ValueError: pass
+              else: raise AssertionError(case)
+              assert not list(assets.iterdir())
+          dest=stage(tone,providers,assets)
+          try: stage(tone,providers,assets)
+          except FileExistsError: pass
+          else: raise AssertionError('Existing bundle overwritten')
+          assert len(PINS)==6 and set(p.name for p in dest.iterdir())==set(PINS)|{'manifest.json'}
+          assert json.loads((dest/'manifest.json').read_text())==PINS
+          for name,pin in PINS.items():
+              assert hashlib.sha256((dest/name).read_bytes()).hexdigest()==pin
+          print('V68_STAGING_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v68-staged-audio
+          path: staged/wine29-v68-audio/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:

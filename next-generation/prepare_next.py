@@ -4070,6 +4070,18 @@ ui = ui.replace(anchor, anchor + """
         nextCoreCard.addView(rpcssAction);
         // END RETIRED WINE CONTROLS
 
+        if (!org.winehq.wine.WineActivity.v55Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v55-directdraw/symbols.json")) {
+                android.widget.Button palettePresentation = new android.widget.Button(this);
+                palettePresentation.setText("Run DirectDraw v55 · Palette presentation");
+                palettePresentation.setAllCaps(false);
+                palettePresentation.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.openPalettePresentation(this));
+                nextCoreCard.addView(palettePresentation);
+            } catch (java.io.IOException absentV55) {
+                // The report archive remains available on builds without this test.
+            }
+        }
         android.widget.Button savedWineReports = new android.widget.Button(this);
         savedWineReports.setText("Saved test reports");
         savedWineReports.setAllCaps(false);

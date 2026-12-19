@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy 1310 v69 instrumented PASS, update incident open
+
+Owner reported a crash after updating. The v69 report only says Portal opened without a recorded return request. This can happen when Portal becomes visible before the callback. It does not identify a cause. Obtain System → Last update report → Copy report before another update. This checks the main process from 120 seconds before to 300 seconds after replacement. Keep 1310 installed and preserve all data.
+
+Separate Wine display process on API 37 completed all 40 seconds, normal exit 253 and JNI marker. At least 1,600 waveOut blocks, pause, restart, drain and close passed. 261 shots, 58 hits including 40 after pause, all eight directions, 56 ms FIRE echo and 50 ms neutral echo. 19.6 FPS overall, 19.5 early and 19.6 late, longest gap 67 ms. PSS increased by 9,552 KiB. No game rerun needed. Confirm audible quality separately.
+
 ## 2026-12-19 UTC — Crystal Drift waveOut v69 released, awaiting Galaxy
 
 [Build 1310](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1310) com.charoitx from 3bb339ea. [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50542474507) compiled, checked packaged bytes, signed and published. APK SHA256 a9fec6c674f9e137edcbdb48cfcc463d0b5bd82b953ef3c2d4daecb13c125f6f. Stable release unchanged. Runtime estimate around 77% by engineering judgment after v68. Await Galaxy evidence before revising.

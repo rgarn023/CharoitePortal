@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy v69 gameplay and audible waveOut PASS
+
+Owner confirmed music, firing and hit effects played smoothly throughout gameplay, including after Resume. Combined with the dedicated build 1310 test report below, this verifies streaming waveOut playback during the 40-second Crystal Drift run. No replay needed. Runtime readiness remains an engineering estimate of about 79%. External game compatibility remains unverified.
+
+The separate Last update report on API 37 showed only Android replaced APK at +1 ms, status 0. No main-process crash or ANR recorded in the report window. Portal became visible before a return callback was recorded. No launch or callback recorded, notification before/after unavailable/unknown. Automatic versus manual reopening is unresolved. Preserve the existing reports and avoid a duplicate launch if Portal is already visible.
+
 ## 2026-12-19 UTC — Galaxy 1310 v69 instrumented PASS, update incident open
 
 Owner reported a crash after updating. The v69 report only says Portal opened without a recorded return request. This can happen when Portal becomes visible before the callback. It does not identify a cause. Obtain System → Last update report → Copy report before another update. This checks the main process from 120 seconds before to 300 seconds after replacement. Keep 1310 installed and preserve all data.

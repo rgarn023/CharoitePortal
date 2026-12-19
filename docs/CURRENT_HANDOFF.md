@@ -1,3 +1,13 @@
+## 2026-12-19 UTC — Galaxy v66 endurance PASS, build 1303
+
+The owner reported a complete API 37 run in com.charoitx. Normal exit 240 and isolated JNI marker present. All 90 play seconds, 302 input transitions, 8/8 directions, motion while firing and final release verified. FIRE was released at the in-game pause (mask 16), with neutral echo after 51 ms. Fresh firing and movement produced 81 more hits after the first 25, for 106 hits from 552 shots. First FIRE echo took 68 ms. No cancellation. Portal opened after the update, route unconfirmed.
+
+Android observed 1,975 distinct frames over 100,112 ms. Windows sequence and Android sampled rate both averaged 19.7 FPS against the 20 FPS cap. Both the 5–20 s and 75–90 s samples showed 19.7 FPS. Longest observed gap 70 ms. Display process PSS first / last / sampled peak was 239190 / 229298 / 251629 KiB. Final PSS was 9.7 MiB below the first sample. Longer runs are needed to assess leaks.
+
+Galaxy v66 ██████████ 1/1. Directions ██████████ 8/8. Runtime readiness ███████░░░ about 72% by engineering judgment, up from 70% for the endurance and held-input recovery evidence. No separate scored 1.0 estimate. CPU no3d only. Android background recovery, GPU, external games and Windows audio remain unverified.
+
+No replay needed. Preserve saved reports and retire the v66 launcher on the next experimental app update. Suggested v67 work is to inspect the available Wine audio modules and Android output path before testing Windows-generated audio during Crystal Drift. Keep stable Portal, games, saves, existing prefixes, rootfs and historical scratch untouched. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — Crystal Drift v66 endurance released, awaiting Galaxy run
 
 Owner confirmed automatic restart into 1302. Android recorded normal APK replacement. The precise launch route is unknown. The next update starts with the 1302 updater.

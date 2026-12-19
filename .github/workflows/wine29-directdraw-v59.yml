@@ -1,0 +1,63 @@
+name: Wine29 v59 DirectDraw Drag Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-directdraw-v59.yml'
+      - 'next-generation/charoite-wine/fixtures/x64-ddraw-drag-v59.c'
+      - 'next-generation/charoite-wine/fixtures/audit_v59.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/v59-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/v59-llvm-mingw" --strip-components=1
+      - name: Compile and inspect new AMD64 probe without executing it
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/ddraw-v59-fixture"
+          BIN="$RUNNER_TEMP/v59-llvm-mingw/bin"
+          mkdir "$OUT"
+          "$BIN/x86_64-w64-mingw32-clang" -Wall -Wextra -Werror -Os -mwindows -static \
+            next-generation/charoite-wine/fixtures/x64-ddraw-drag-v59.c -o "$OUT/x64-ddraw-drag-v59.exe"
+          "$BIN/llvm-readobj" --file-headers --coff-imports "$OUT/x64-ddraw-drag-v59.exe" > "$OUT/fixture-pe.txt"
+          grep -F 'IMAGE_FILE_MACHINE_AMD64' "$OUT/fixture-pe.txt"
+          if grep -Ei 'Symbol: (BitBlt|StretchBlt|SetPixel|SetDIBitsToDevice|StretchDIBits|FillRect|PatBlt)' "$OUT/fixture-pe.txt"; then
+            echo 'Unexpected GDI drawing import'; exit 1
+          fi
+          (cd "$OUT"; sha256sum x64-ddraw-drag-v59.exe > fixture.sha256)
+          echo 'WINE29_V59_AMD64_COMPILE_ONLY=PASS'
+      - name: Audit exact v54 runtime dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --break-system-packages 'pefile==2024.8.26'
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17289261890/zip" > patched.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17279410335/zip" > provider.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17233426991/zip" > host.zip
+          gh run download 41947164001 --repo "$GITHUB_REPOSITORY" --name Wine29-07-34-DLL-76-NLS-Sealed-Data-Only-NOT-APK --dir .
+          python3 "$GITHUB_WORKSPACE/next-generation/charoite-wine/fixtures/audit_v59.py" patched.zip provider.zip host.zip wine29-07-34-dll-76-nls-data-only.tar.gz ddraw-v59-fixture/x64-ddraw-drag-v59.exe v59-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v59-Drag-Audited
+          path: ${{ runner.temp }}/v59-out/
+          if-no-files-found: error
+          retention-days: 90

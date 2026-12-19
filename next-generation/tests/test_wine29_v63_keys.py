@@ -81,7 +81,7 @@ int main(void) {
         for token in (stage.FIXTURE_SHA, "keys ? V63_FIXTURE", "if (keys) scratchName = V63_SCRATCH"):
             self.assertIn(token,probe)
         active = (ROOT / "prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertIn("openKeysTest(this)",active)
+        self.assertNotIn("openKeysTest(this)",active)
         self.assertNotIn("openDragTest(this)",active)
 
     def test_pinned_input(self):

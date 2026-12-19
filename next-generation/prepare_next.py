@@ -4123,8 +4123,6 @@ ui = ui.replace(anchor, anchor + """
                 // The report archive remains available on builds without this test.
             }
         }
-        // END RETIRED WINE CONTROLS
-
         if (!org.winehq.wine.WineActivity.v63Consumed(this)) {
             try (java.io.InputStream presentation = getAssets().open("wine29-v63-directdraw/symbols.json")) {
                 android.widget.Button palettePresentation = new android.widget.Button(this);
@@ -4134,6 +4132,20 @@ ui = ui.replace(anchor, anchor + """
                         org.winehq.wine.WineActivity.openKeysTest(this));
                 nextCoreCard.addView(palettePresentation);
             } catch (java.io.IOException absentV63) {
+                // The report archive remains available on builds without this test.
+            }
+        }
+        // END RETIRED WINE CONTROLS
+
+        if (!org.winehq.wine.WineActivity.v64Consumed(this)) {
+            try (java.io.InputStream presentation = getAssets().open("wine29-v64-directdraw/symbols.json")) {
+                android.widget.Button palettePresentation = new android.widget.Button(this);
+                palettePresentation.setText("Run DirectDraw v64 · Direction switch");
+                palettePresentation.setAllCaps(false);
+                palettePresentation.setOnClickListener(v ->
+                        org.winehq.wine.WineActivity.openSwitchTest(this));
+                nextCoreCard.addView(palettePresentation);
+            } catch (java.io.IOException absentV64) {
                 // The report archive remains available on builds without this test.
             }
         }

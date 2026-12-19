@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy DirectDraw v55 PASS on build 1288
+
+Owner report for com.charoitx, Android API 37, fixture phase, renderer=no3d. Android recorded 2/2 ordered palette frames on HWND 0x3003c, which matches the Win32 clipper window. Normal exit reason 1, status 160, isolated JNI marker present. Windows client and screen checks verified both frames. The native trace shows two 640×410 v54 indexed RGB conversions and two primary front-buffer updates at (40,40)–(680,450), with SetEntries(start 32, count 2) between them. The draw-texture warnings 0x8876086a did not prevent this CPU path. GPU acceleration, sustained frame rate and gameplay remain unverified. Runtime readiness estimate 61% based on verified end-to-end palette presentation.
+
+No owner action or replay of v55. Keep its saved report, consent record and scratch. Suggested v56 scope is sustained CPU presentation with a moving indexed sprite and palette changes. Check ordered Android positions, restoration of the previous background, and missed updates separately from Windows frame production. Use a fresh isolated test, retain the verified v54 provider and keep completed launchers retired. Preserve stable Portal, splash, games, saves, prefixes and rootfs. No uninstall or storage clearing.
+
 ## 2026-12-19 UTC — DirectDraw v55 palette presentation, build 1288 published
 
 [Release 1288](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1288) for com.charoitx, in-place update. System → Run DirectDraw v55 · Palette presentation → Run once. Wait without tapping for orange and purple to swap across the teal divider and for the test to exit. System → Saved test reports → DirectDraw v55 → Copy report. Never replay a consumed scratch. Preserve stable app, splash, games, saves, prefixes and rootfs. No uninstall or storage clearing. Estimated readiness 60% pending device proof.

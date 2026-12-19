@@ -1,3 +1,7 @@
+## 2026-12-19 UTC — v52 candidate build 1283 in CI
+
+[Milestone source 6962ef4e](https://github.com/rgarn023/CharoitePortal/commit/6962ef4e37b5644358db57fcd13ad41e34d556fa); [Android CI 50427297913](https://github.com/rgarn023/CharoitePortal/actions/runs/50427297913) run1110 = candidate versionCode1283, job155591900364 in progress at image processing setup. Static CI50427297909 queued. Do not report public release until actual logs confirm all four staged and packaged gates, com.charoitx signature and exact version, publish success/stable unchanged, uploaded non-draft release APK digest matches publication. Owner action NO. Once verified only, update in place and run / copy DirectDraw v52 test once, expected normal exit130 + JNI marker + PASS. Preserve prior reports/scratch, stable and approved splash, all existing data. Readiness57%.
+
 ## 2026-12-19 UTC — v52 APK milestone launch
 
 Source integration e8fdc0ddef5f5440e136c82db7be27eba046b728 committed; its Android workflow50427248152 skipped because milestone marker was missing. This follow-up uses the required [next-apk] marker and all v49–v52 display markers, and adds a fail-closed v52 staging condition checking all prior DirectDraw asset manifests present. Actual build/sign/public evidence pending. Owner action NO; readiness57%; no replay or data changes.

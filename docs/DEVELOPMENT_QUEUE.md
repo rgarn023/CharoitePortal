@@ -1,3 +1,11 @@
+## 2026-12-19 UTC — Galaxy v64 PASS and build 1299 splash release
+
+Galaxy API 37 build 1298, CPU no3d. All six key transitions forwarded. ACTION remained held 20,768 ms with 5,643 ms RIGHT and 4,881 ms LEFT overlap. No cancellation, 7/7 Android scenes on HWND 0x3003c, Win32 direction change, key release and readback verified. Normal exit 220 and JNI marker true. Update return was requested, route unconfirmed for 1298. V64 is now the verified input baseline. No replay needed. This establishes fixture input only, with GPU and actual gameplay still unverified.
+
+[Experimental build 1299](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1299) refreshes the native splash title at owner request. The chosen slogan is “Every world. One portal.” Portrait uses stacked silver-lilac lettering and diamond accents. Wider layouts use a one-line title. Footer shows Meteorite Alpha and installed build. Original art, movie, seven-second timing and chime retained. The completed v64 launcher was retired and reports preserved. Update in place. Check appearance on a fresh launch. No new runtime test. Preserve stable Portal, games, saves, prefixes, rootfs and prior test scratch. Do not uninstall or clear storage.
+
+V64 transitions ██████████ 6/6. Android scenes ██████████ 7/7. Splash build and publication passed, on-device visual review pending. Keep progress bars in milestone updates. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50514822058) passed including Android startup, title, video, signature and unchanged stable release checks. APK SHA-256 64dba1cdad22034b8f23edc5c2329714fd8cf763f33a2476c5c2e63a3d4e0d67.
+
 ## 2026-12-19 UTC — Build 1298 published, v64 direction switch awaits Galaxy verification
 
 [Experimental build 1298](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1298) for com.charoitx. Update in place. System → Run DirectDraw v64 · Direction switch → Run once. Hold ACTION continuously. Follow each prompt with a second finger to hold RIGHT, release RIGHT, hold LEFT, release LEFT, then release ACTION last. Complete within 50 seconds. Copy System → Saved test reports → DirectDraw v64.

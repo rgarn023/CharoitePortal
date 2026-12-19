@@ -78,6 +78,12 @@ int main(void) {
 
     def test_private_sink_and_evidence(self):
         probe=(ROOT/"CharoiteWine29V28FocusedInfProbe.java").read_text()
+        for source in (HOST, probe):
+            self.assertIn('V67_SCRATCH = "charoite-next-wine29-directdraw-v67r"',source)
+        self.assertIn('V67_ORIGINAL = "charoite-next-wine29-directdraw-v67"',HOST)
+        self.assertIn('wine29-directdraw-v67-recheck-report.json',HOST)
+        self.assertIn('original ? V67_ORIGINAL : V67_SCRATCH',HOST)
+        self.assertIn('original ? originalV67(portal) : v67Checkpoint(portal)',HOST)
         for token in (stage.FIXTURE_SHA,"audio ? V67_FIXTURE","if (audio) scratchName = V67_SCRATCH"):
             self.assertIn(token,probe)
         for token in ("CREATE_NEW","FILE_SHARE_READ","blocks>=LIMIT","WriteFile(audio,packet","CloseHandle(audio)"):

@@ -1936,8 +1936,10 @@ public final class WineActivity extends Activity {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         if (v57Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v57 · Touch control", () -> showDirectDrawV57(portal));
+        if (originalV67(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v67 · Original audio", () -> showDriftReport(portal,true,true,true));
         if (v67Checkpoint(portal).getBaseFile().isFile())
-            reports.put("DirectDraw v67 · Crystal Drift Audio", () -> showDirectDrawV67(portal));
+            reports.put("DirectDraw v67 · Audio recheck", () -> showDirectDrawV67(portal));
         if (v66Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v66 · Crystal Drift Endurance", () -> showDirectDrawV66(portal));
         if (v65Checkpoint(portal).getBaseFile().isFile())
@@ -2765,14 +2767,22 @@ public final class WineActivity extends Activity {
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
     }
 
-    private static final String V67_SCRATCH = "charoite-next-wine29-directdraw-v67";
+    private static final String V67_ORIGINAL = "charoite-next-wine29-directdraw-v67";
+    private static final String V67_SCRATCH = "charoite-next-wine29-directdraw-v67r";
 
     private static AtomicFile v67Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), "wine29-directdraw-v67-recheck-report.json"));
+    }
+
+    private static AtomicFile originalV67(Context context) {
         return new AtomicFile(new File(context.getFilesDir(), "wine29-directdraw-v67-report.json"));
     }
 
     private static org.json.JSONObject readV67(Context context) throws Exception {
-        AtomicFile file = v67Checkpoint(context);
+        return readV67(v67Checkpoint(context));
+    }
+
+    private static org.json.JSONObject readV67(AtomicFile file) throws Exception {
         if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 32768)
             throw new IOException("No bounded v67 report");
         return new org.json.JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
@@ -2902,8 +2912,8 @@ public final class WineActivity extends Activity {
     public static void openAudioTest(Activity portal) {
         if (!"com.charoitx".equals(portal.getPackageName())) return;
         if (v67Consumed(portal)) { showDirectDrawV67(portal); return; }
-        new AlertDialog.Builder(portal).setTitle("Run DirectDraw v67 once?")
-                .setMessage("Crystal Drift Audio • Set media volume low. Stay in portrait for 40 seconds of play. Listen for the melody, firing sweeps and hit chimes. Hold FIRE and steer to hit orange targets. At the orange pause lift both thumbs. When Resume appears, hold FIRE again, move and hit another target. Lift both thumbs on green. Keep this screen open. After exit, open Saved test reports. Uses a new private prefix. No games or saves are used.")
+        new AlertDialog.Builder(portal).setTitle("Run v67 audio recheck once?")
+                .setMessage("Crystal Drift Audio • Set media volume low. Stay in portrait for 40 seconds of play. Listen for melody, firing sweeps and hit chimes. Check for silence on orange and sound again after Resume. Hold FIRE and steer to hit orange targets. At the orange pause lift both thumbs. When Resume appears, hold FIRE again, move and hit another target. Lift both thumbs on green. Keep this screen open. After exit, open Saved test reports. Uses a new private prefix. No games or saves are used.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Run once", (dialog, which) -> {
                     if (v67Consumed(portal)) { showDirectDrawV67(portal); return; }
@@ -3180,9 +3190,9 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private static String directDrawV67Log(Activity portal) throws IOException {
+    private static String directDrawV67Log(Activity portal, boolean original) throws IOException {
         File base = portal.getNoBackupFilesDir().getCanonicalFile();
-        File log = new File(base, V67_SCRATCH + "/directdraw-v67-native.log");
+        File log = new File(base, (original ? V67_ORIGINAL : V67_SCRATCH) + "/directdraw-v67-native.log");
         if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
         try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
             long size = input.length();
@@ -3406,12 +3416,16 @@ public final class WineActivity extends Activity {
     public static void showDirectDrawV65(Activity portal) { showDriftReport(portal,false,false); }
 
     private static void showDriftReport(Activity portal,boolean endurance,boolean audio) {
-        String version=audio ? "v67" : endurance ? "v66" : "v65";
+        showDriftReport(portal,endurance,audio,false);
+    }
+
+    private static void showDriftReport(Activity portal,boolean endurance,boolean audio,boolean original) {
+        String version=audio ? (original ? "v67" : "v67 recheck") : endurance ? "v66" : "v65";
         StringBuilder report=new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test ")
                 .append(version).append(" — Crystal Drift").append(audio ? " Audio\n" : endurance ? " Endurance\n" : "\n");
         report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append('\n');
         try {
-            org.json.JSONObject row = audio ? readV67(portal) : endurance ? readV66(portal) : readV65(portal);
+            org.json.JSONObject row = audio ? readV67(original ? originalV67(portal) : v67Checkpoint(portal)) : endurance ? readV66(portal) : readV65(portal);
             String phase = row.getString("phase");
             report.append("Recorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
                     .append("\n").append(row.getString("detail")).append('\n');
@@ -3475,7 +3489,7 @@ public final class WineActivity extends Activity {
                     }
                 }
             }
-            String log = audio ? directDrawV67Log(portal) : endurance ? directDrawV66Log(portal) : directDrawV65Log(portal);
+            String log = audio ? directDrawV67Log(portal,original) : endurance ? directDrawV66Log(portal) : directDrawV65Log(portal);
             boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
             report.append("Isolated JNI exit marker: ").append(marker).append('\n');
             boolean windowsVerified = "fixture".equals(phase) && normalExit && marker;

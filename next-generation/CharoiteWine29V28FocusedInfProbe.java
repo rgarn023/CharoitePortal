@@ -1034,7 +1034,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         stageV28SetupModule(readDirectDrawV50(context), child(host, V50_FIXTURE), V50_FIXTURE_SHA);
     }
 
-    private static final String V67_SCRATCH = "charoite-next-wine29-directdraw-v67";
+    private static final String V67_SCRATCH = "charoite-next-wine29-directdraw-v67r";
     private static final String V67_FIXTURE = "x64-ddraw-drift-v67.exe";
     private static final String V67_FIXTURE_SHA = "af66376affcffb36df4aed2ff6eda59e3239468e7c01865f80539a4efea05c74";
     private static final int V67_FIXTURE_SIZE = 78848;

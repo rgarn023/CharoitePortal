@@ -1,0 +1,83 @@
+name: Wine29 v87 x64 waveOut fixture (no APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-v87-stream.yml'
+      - 'next-generation/charoite-wine/fixtures/setup-v87.c'
+      - 'next-generation/charoite-wine/fixtures/x64-ddraw-drift-v87.c'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Compile x64 and check the exact WinMM import set
+        run: |
+          set -euo pipefail
+          BIN="$RUNNER_TEMP/charoite-llvm-mingw/bin"
+          mkdir out
+          printf Drift87.exe:4 > out/active.dat
+          "$BIN/x86_64-w64-mingw32-clang" -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-stack-protector -Wl,--entry,entry -Wl,--no-insert-timestamp -Wl,--subsystem,windows next-generation/charoite-wine/fixtures/setup-v87.c -o out/setup-v87.exe -lkernel32
+          "$BIN/x86_64-w64-mingw32-clang" -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-stack-protector \
+            -Wl,--entry,entry -Wl,--no-insert-timestamp -Wl,--subsystem,windows \
+            next-generation/charoite-wine/fixtures/x64-ddraw-drift-v87.c -o out/x64-ddraw-drift-v87.exe -lwinmm -luser32 -lgdi32 -lkernel32 -lucrtbase
+          "$BIN/llvm-readobj" --file-headers --coff-imports out/x64-ddraw-drift-v87.exe > out/imports.txt
+          cat out/imports.txt
+          python3 - <<'PY'
+          import re,pathlib
+          data=pathlib.Path("out/imports.txt").read_text()
+          assert 'IMAGE_FILE_MACHINE_AMD64' in data
+          want={'waveOut'+suffix for suffix in 'GetNumDevs Open PrepareHeader Write Reset UnprepareHeader Close Pause Restart'.split()}
+          assert set(re.findall(r'Symbol: (waveOut\w+)',data))==want
+          PY
+          python3 -m pip install pefile==2024.8.26
+          curl -fLsS --retry 3 --max-time 360 https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1338/Charoite-Next-Android.apk -o app.apk
+          echo '684c5402f3d51f667ad500df631a3903b69b45aa092206aed48f40458e32d514  app.apk' | sha256sum -c -
+          PYTHONPATH=next-generation/wine29-imports python3 - <<'PY'
+          import json,zipfile,pathlib
+          import directdraw_symbols as sym
+          prefix='assets/charoite-next/wine29-sealed012/modules/pe_arm64ec_'
+          with zipfile.ZipFile('app.apk') as apk:
+              raw={n[len(prefix):-4]:apk.read(n) for n in apk.namelist() if n.startswith(prefix) and n.endswith('.dll.bin')}
+              assert len(raw)==34
+              for m in ('winmm.dll','msacm32.dll','mmdevapi.dll','winedirectaudio.drv'):
+                  raw[m]=apk.read('assets/wine29-v68-audio/'+m)
+              for m in ('win32u.dll','ntdll.dll','wineandroid.drv'):
+                  raw[m]=apk.read('assets/wine29-java-host/'+m)
+              for m in ('ddraw.dll','wined3d.dll','opengl32.dll'):
+                  raw[m]=apk.read(('assets/wine29-v54-directdraw/' if m=='ddraw.dll' else 'assets/wine29-v49-directdraw/')+m)
+          exe='x64-ddraw-drift-v87.exe'
+          raw[exe]=pathlib.Path('out',exe).read_bytes()
+          raw['setup-v87.exe']=pathlib.Path('out/setup-v87.exe').read_bytes()
+          images={n:sym.parse_pe(data) for n,data in raw.items()}
+          imports={s for m,s in images[exe]['ordinary']}
+          assert 'GetFileAttributesW' in imports and 'GetPixel' in imports and {'WriteFile','CreateFileW','ReadFile','SetCurrentDirectoryW'} <= imports
+          report=sym.audit_graph(images,[exe,'setup-v87.exe','ddraw.dll','mmdevapi.dll','winedirectaudio.drv'],sym.parse_apiset(raw['apisetschema.dll']))
+          print('V87_AUDIT',report['ordinary_symbol_references'],len(report['delay_unresolved']),report['ordinary_unresolved'][:5])
+          assert not report['ordinary_unresolved']
+          pathlib.Path('out/symbols.json').write_text(json.dumps(report,sort_keys=True))
+          PY
+          (cd out && sha256sum *.exe active.dat imports.txt | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v87-x64-stream
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

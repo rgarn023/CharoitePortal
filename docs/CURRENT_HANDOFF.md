@@ -1,3 +1,9 @@
+## 2026-12-20 — Galaxy API 37 build 1343 V88 resume passed
+
+Owner report verified all three original saves at 167 hits. Session 7 PID 23995, 40 seconds, 928 decoded frames, 267 shots, 53 hits, total 220. Session 8 PID 25396 reopened the same hash-verified Resume88.exe without staging. 40 seconds, 891 decoded frames, 267 shots, 58 hits, total 278. Both showed controls, passed pause, neutral and renewed input checks, created the primary on the first attempt (11 and 0 ms), recorded JNI markers and exited normally with 253. Both waveOut runs completed. Audible playback for V88 awaits owner confirmation. No gameplay replay needed.
+
+Preserve all five save files and the existing installed game. CPU DirectDraw x64/FEX fixture only. Keep progress bars and separate runtime engineering estimates from Beta and 1.0.
+
 ## 2026-12-20 — [Meteorite Alpha 1343](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1343) published, V88 resume awaiting Galaxy
 
 [Source](https://github.com/rgarn023/CharoitePortal/commit/ee686a9f531c4f1fb423aa07ec6190df4022db4c) • [Android release](https://github.com/rgarn023/CharoitePortal/actions/runs/50695762759) passed packaged asset comparisons, button wiring, signing and publication. SHA256 0ffab0693c085f772b07f6f42359a7b39cc99893766907692b23acb0ec4e745b. 56 local tests passed, including simulated save progression 167 → 187 → 220, invalid save and interrupted play checks. Static and six Wine validation jobs passed. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50695337538) 4534 ordinary references resolved and 23 delay-loaded unresolved.

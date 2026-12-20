@@ -1551,6 +1551,149 @@ public final class CharoiteWine29V28FocusedInfProbe {
         });
         b.show();
     }
+    private static final String V82_ROOT="charoite-next-wine29-copy-v82";
+    private static final String SHA82="f790ba845a5b91671206bc3283d9849245bb0e32f3ef8d298ea8e0c340451a12";
+
+    private static long[][] rows82(String log,char mode) {
+        long[][] rows=new long[3][];
+        for (String line:log.split("\\r?\\n")) {
+            if (!line.startsWith("COPY82 ")) continue;
+            if (!line.matches("COPY82 [LD] [MCP]( [0-9]{10}){8}") || line.charAt(7)!=mode) return null;
+            int index="MCP".indexOf(line.charAt(9));
+            if (rows[index]!=null) return null;
+            long[] row=new long[8];
+            String[] fields=line.substring(11).split(" ");
+            for (int j=0;j<8;j++) {
+                row[j]=Long.parseLong(fields[j]);
+                if (row[j]>4294967295L) return null;
+            }
+            if (row[0]>4 || row[1]==0 || row[1]>=1024 || row[6]>65537 || row[7]>1
+                    || (row[4]!=0 && (row[5]!=0 || row[6]!=0))
+                    || (row[7]==1 && (row[5]!=0 || row[6]==0))) return null;
+            rows[index]=row;
+        }
+        for (long[] row:rows)
+            if (row==null || row[0]!=rows[0][0] || row[1]!=rows[0][1]) return null;
+        return rows;
+    }
+    private static boolean verified82(long[] row,int size,boolean matched) {
+        return row[2]==0 && row[3]==0 && row[4]==0 && row[5]==0 && row[6]==size && row[7]==1 && matched;
+    }
+    private static String conclusion82(boolean[] ok) {
+        if (!ok[2] || !ok[5]) return "INCONCLUSIVE — idle copy control failed. Check the source and destination results.";
+        if (!ok[1]) return "INCONCLUSIVE — explicit C: source failed even while idle.";
+        if (!ok[4]) return "DIAGNOSTIC — explicit C: source passed idle but failed when running.";
+        if (!ok[0] || !ok[3]) return "DIAGNOSTIC — module path check failed while both explicit C: checks passed.";
+        return "PASS — all six sources read and copied correctly. Earlier failure not reproduced.";
+    }
+
+    private static String check82(Context c,File nativeDir,File loader,File server,Process live,
+                                  File scratch,File prefix,File lib) {
+        StringBuilder out=new StringBuilder("V82 CopyFileW · x64 / FEX\n");
+        try {
+            if (!scratch.equals(child(c.getNoBackupFilesDir(),V82_ROOT)) || !scratch.equals(scratch.getCanonicalFile())
+                    || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
+                    || new File(prefix,"drive_c/CharoiteOrbit").exists() || !live.isAlive()) throw new SecurityException();
+            stageX64Emulator(c,prefix);
+            byte[] payload=readStandaloneAsset(c,"wine29-v82/x64-copy-v82.exe",65536);
+            File outside=child(lib,"x64-copy-v82.exe"), drive=child(prefix,"drive_c/probe.exe"),
+                    peer=child(prefix,"drive_c/peer.exe");
+            File[] inputs={outside,drive,peer};
+            for (File input:inputs) stageV28SetupModule(payload,input,SHA82);
+            out.append("Three source hashes verified · ").append(payload.length).append(" bytes\n")
+                    .append("Win32 codes (0 = success): copy / attributes / open / read · bytes · peer match · copy hash\n");
+            boolean[] ok=new boolean[6];
+            String[] shapes={"other","extended Unix","C:","extended C:","Z:"};
+            String[] sources={"Module","Explicit C:","Idle peer"};
+            for (int pass=0;pass<2;pass++) {
+                char mode="LD".charAt(pass);
+                File log=child(scratch,"copy-"+mode+".log");
+                if (log.exists() || !live.isAlive()) return out+"RESULT: INCOMPLETE — server or log state";
+                int exit=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,inputs[pass],log,String.valueOf(mode));
+                out.append(pass==0 ? "Runtime folder" : "Private drive").append(" launch · exit ").append(exit).append('\n');
+                if (exit!=84 || !live.isAlive() || !log.isFile() || log.length()>65536)
+                    return out+"RESULT: INCOMPLETE — expected exit 84 and live server";
+                long[][] rows=rows82(new String(java.nio.file.Files.readAllBytes(log.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8),mode);
+                if (rows==null) return out+"RESULT: INCOMPLETE — missing or inconsistent probe events";
+                out.append("Module form: ").append(shapes[(int)rows[0][0]]).append(" · length ").append(rows[0][1]).append('\n');
+                for (int i=0;i<3;i++) {
+                    long[] row=rows[i];
+                    File dst=child(prefix,"drive_c/CharoiteOrbit/"+mode+"MCP".charAt(i)+".exe");
+                    boolean matched=dst.isFile() && SHA82.equals(digest78(dst));
+                    ok[pass*3+i]=verified82(row,payload.length,matched);
+                    out.append(sources[i]).append(": ").append(row[2]).append(" / ").append(row[3])
+                            .append(" / ").append(row[4]).append(" / ").append(row[4]==0 ? Long.toString(row[5]) : "skipped")
+                            .append(" · ").append(row[6]).append(" · ").append(row[7]==1)
+                            .append(" · ").append(matched ? "matched" : dst.exists() ? "mismatch" : "absent").append('\n');
+                }
+                for (File input:inputs) if (!SHA82.equals(digest78(input)))
+                    return out+"RESULT: INCOMPLETE — source changed";
+            }
+            return out+"RESULT: "+conclusion82(ok);
+        } catch(Exception e) { return out+"RESULT: INCOMPLETE — "+e.getClass().getSimpleName(); }
+    }
+
+    private static final String V82_REPORT="wine29-v82-report";
+    private static android.content.SharedPreferences v82State(Context c) {
+        return c.getSharedPreferences(V82_REPORT,Context.MODE_PRIVATE);
+    }
+    public static boolean hasV82(Context c) {
+        return v82State(c).contains("report") || new File(c.getNoBackupFilesDir(),V82_ROOT).exists();
+    }
+    private static void saveV82(Context c,String text) {
+        if (!v82State(c).edit().putString("report",text).commit())
+            throw new IllegalStateException("Report unavailable");
+    }
+    public static void showV82(android.app.Activity a) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        String report=v82State(a).getString("report","V82 incomplete. Private prefix already exists.");
+        new android.app.AlertDialog.Builder(a).setTitle("v82 · CopyFileW")
+            .setMessage(report).setPositiveButton("Copy report",(d,i)->{
+                android.content.ClipboardManager clipboard=a.getSystemService(android.content.ClipboardManager.class);
+                if (clipboard!=null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("CopyFileW",report));
+            }).setNegativeButton("Close",null).show();
+    }
+
+    public static void offerV82(android.app.Activity a,android.widget.Button button) {
+        if (!PACKAGE.equals(a.getPackageName())) return;
+        if (hasV82(a)) { showV82(a); return; }
+        new android.app.AlertDialog.Builder(a).setTitle("Run v82 CopyFileW test?")
+            .setMessage("Compare the running program path, a private C: path and an idle file from two launch locations. Six copies in a fresh test drive. Stay here until the report opens. No restart needed. One attempt.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Run once",(d,i)->{
+                if (hasV82(a)) { showV82(a); return; }
+                Context c=a.getApplicationContext();
+                String title="Meteorite Alpha · v82 CopyFileW · API "+Build.VERSION.SDK_INT+"\n";
+                try { saveV82(c,title+"Preparing private prefix. If interrupted, this attempt is incomplete."); }
+                catch(RuntimeException e) { android.widget.Toast.makeText(a,"Could not reserve test",1).show(); return; }
+                button.setEnabled(false);
+                button.setText("Testing CopyFileW…");
+                new Thread(()->{
+                    try {
+                        String result=run(c,true,true,null,false,false,false,false,false,Provider.COPY82);
+                        if (!result.startsWith("V82 CopyFileW")) {
+                            StringBuilder setup=new StringBuilder("V82 CopyFileW — SETUP INCOMPLETE\n");
+                            setup.append("RESULT: INCOMPLETE — private runtime did not reach the copy probe.");
+                            result=setup.toString();
+                        }
+                        saveV82(c,title+"Build "+c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode+"\n"+result);
+                    } catch(Exception e) {
+                        v82State(c).edit().putString("report",title+"INCOMPLETE — "+e.getClass().getSimpleName()).apply();
+                    }
+                    a.runOnUiThread(()->{
+                        if (a.isFinishing() || a.isDestroyed()) return;
+                        button.setText("View v82 report");
+                        button.setEnabled(true);
+                        showV82(a);
+                    });
+                },"Wine29Copy82").start();
+            }).show();
+    }
+
+    public static String label82(Context c) {
+        return hasV82(c) ? "View v82 report" : "Run v82 · CopyFileW";
+    }
+
     private static final String V81_ROOT="charoite-next-wine29-orbit-v81";
     private static final String INITIAL81="Orbit 1 progress saved";
     private static final String UPDATED81="Orbit 2 installed";
@@ -2189,7 +2332,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return trace+UPDATED81;
     }
 
-    private enum Provider { UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -2262,7 +2405,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         final boolean settings=provider==Provider.SETTINGS || upgrade;
         final boolean orbit=provider==Provider.ORBIT || settings;
         final boolean restart=provider==Provider.RESTART || orbit;
-        final boolean persistence=provider==Provider.PERSISTENCE || restart;
+        final boolean copy82=provider==Provider.COPY82;
+        final boolean persistence=provider==Provider.PERSISTENCE || restart || copy82;
         if (persistence && (!verifyRunning || !testX64 || directDraw || launcher!=null))
             throw new IllegalArgumentException("Persistence requires independent x64 clients");
         final boolean patched = provider != Provider.ORIGINAL && !wave && !persistence;
@@ -2422,6 +2566,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (orbit) scratchName=V79_ROOT;
             if (settings) scratchName=V80_ROOT;
             if (upgrade) scratchName=V81_ROOT;
+            if (copy82) scratchName=V82_ROOT;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -2844,6 +2989,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && persistence) {
+                            if (copy82) return check82(context,nativeDir,loader,server,serverProc,scratch,prefix,lib);
                             return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib,restart,orbit,settings,upgrade);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,

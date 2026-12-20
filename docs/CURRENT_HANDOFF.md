@@ -1,3 +1,7 @@
+## 2026-12-20 UTC — Galaxy build 1321 v75 complete
+
+Owner confirmed the boot animation started automatically after updating and music and effects resumed after returning from the background. This completes v75 combined recovery. No repeat or further confirmation needed. The exact update launch route remains unconfirmed. Monitor the intermittent Home issue on later updates.
+
 ## 2026-12-20 UTC — Galaxy v75 combined recovery passed, projectile hits clarified
 
 Build 1321 API 37. FIRE released via onPause in 13 ms. Stopped 4355 ms, one distinct texture replacement, 7 ms to rebind plus 40 ms to fresh frame (291 → 293), active FPS 19.6 before and after. Neutral and fresh input, all eight directions, 40/40 seconds, 259 shots and 51 projectile hits (14 before pause, 37 after), exit 254 and isolated JNI marker verified. No repeat needed.

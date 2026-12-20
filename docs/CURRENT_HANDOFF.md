@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — Update recovery build 1317 available
+
+Galaxy API 37 build 1316 installed. No automatic return observed. System reason 13 at +263 ms, no recorded package or installer success callback, launcher at +134933 ms and Portal at +142039 ms. Cause unknown. Notifications disabled.
+
+[Build 1317](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1317) from f543c102. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50566024981) passed, signed APK SHA256 e1443170abcc8b78460fa8c00a5e0485f042819bfcbfa9f83174cd08285215f8. Stable release unchanged. Nine local tests passed. Main process checks a recent approved self-install, defers 150 ms to incoming activities and broadcasts, and shares the one-launch guard. No guarantee if Android never starts the process or prevents a background launch. First process and fallback request timed separately. Reason 13 description categorized locally.
+
+Pending device check. Update in app with settings unchanged. Wait 30 seconds after installation, manually open if necessary. Ask about automatic return, splash count and System → Last update report. Preserve v72 retry for later. No uninstall or clearing data.
+
 ## 2026-12-20 UTC — v72 live recovery retry available, build 1316
 
 Build 1315 Galaxy API 37 passed live recovery, 5627 ms away, 538 ms to qualified fresh frame, 19.6 FPS before and after, 50 hits (25 before pause), exit 254. FIRE automatic release was unverified (mask 0). Audible stop and return unconfirmed. Owner requested another test.

@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1330 v80 Orbit settings passed
+
+Owner confirmed all three x64 / FEX sessions, PIDs 29698 → 30874 → 31559. Both sources matched. CopyFileW returned 2 again. Fallback wrote 7680 bytes, installed hash matched, setup 79 and writer 77. First server exited with file and HKCU saved. Session 2 verified original teal profile, edit 80, original echo and live server. Server exited with changed profile and violet HKCU on disk. Session 3 verified changed profile and violet accent, reader 78 and live third server. Both reopens verified file and HKCU before Wine launch and matched runtime and installed Orbit.exe. Controlled persistence passed across two Portal restarts. No repeat needed. General installer compatibility and direct self-copy remain unverified.
+
+Separate follow-up before the next update: collect 1330 System → Last update report and any observation of automatic boot, notification tap or Apps launch. Preserve stable Portal, games, saves, Wine environments, rootfs and prior reports.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1330](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1330) published, v80 Orbit settings pending on device
 
 [Source 84a2b3fb](https://github.com/rgarn023/CharoitePortal/commit/84a2b3fb96c54a8625e13c264a6e1db93bf2f7d0) • [Android build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50658479335) passed including byte comparison and signing. APK SHA256 32481eeb16eea4317654cfd1fd1b6209d83a118806ee79a37e199926f5f02581. [x64 fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50658101906) audited against 1329, 2045 ordinary references and zero unresolved imports. ARM64EC source checks, static checks and 29 local tests passed. Device result pending.

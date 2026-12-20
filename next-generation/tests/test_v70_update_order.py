@@ -83,6 +83,9 @@ class Harness {
         static void w(String tag,String msg,Exception e){throw new AssertionError(e);}
     }}}
     static SharedPreferences state(Context c){return c.prefs;}
+    static final int NOTICE=27412;
+    static String shortcut="absent";
+    static String activeNotice(Context c,int id){check(id==NOTICE);return shortcut;}
     static void cancelNotice(Context c){}
     static boolean postReturn(Context c,Intent i,boolean b){return false;}
     static void watchReturn(Context c,long b){}
@@ -114,6 +117,18 @@ CHECKS = r"""
         for(String key:new String[]{"request_ms","delivery_ms","recovery_ms","callback","package_ms","success_ms","session"})
             check(!launcher.prefs.contains(key));
         check(returnReport(launcher,2).contains("without a recorded return request"));
+        Activity missing=approved(); reopen(missing,42,false);
+        missing.prefs.edit().putString("notice","posted").apply();
+        check(checkReturn(missing,2,false) && !checkReturn(missing,2,true));
+        check("absent".equals(missing.prefs.getString("shortcut4","")));
+        Activity dismissed=approved(); reopen(dismissed,42,false);
+        shortcut="active";
+        check(!checkReturn(dismissed,2,false));
+        check("active".equals(dismissed.prefs.getString("shortcut4","")));
+        shortcut="absent";
+        check(checkReturn(dismissed,2,true) && dismissed.launches==1);
+        expect(dismissed,43,3);
+        check(!dismissed.prefs.contains("shortcut4") && !dismissed.prefs.contains("shortcut15"));
         Activity delayed=approved(); reopen(delayed,-1,true);
         check(delayed.prefs.contains("request_ms"));
         check(checkReturn(delayed,2,false));

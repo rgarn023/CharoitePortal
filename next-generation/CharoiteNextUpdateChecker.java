@@ -1,8 +1,8 @@
 package com.charoitegames.core;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
+import android.app.AlertDialog;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Handler;
@@ -179,15 +179,7 @@ public final class CharoiteNextUpdateChecker {
                                 activity,result.downloadUrl,result.expectedSize,
                                 result.sha256,result.versionCode));
                     if(!notifications && android.os.Build.VERSION.SDK_INT>=26)
-                        prompt.setNeutralButton("Notifications",(d,w)-> {
-                            try {
-                                activity.startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName()));
-                            } catch(RuntimeException unavailable) {
-                                Toast.makeText(activity,"Open Settings → Apps → Meteorite Alpha → Notifications.",
-                                        Toast.LENGTH_LONG).show();
-                            }
-                        });
+                        prompt.setNeutralButton("Notifications",(d,w)-> showShortcut(activity));
                     prompt.show();
                 } else if(manual) {
                     String message=error ? "Could not check GitHub releases. Try again later."
@@ -201,6 +193,44 @@ public final class CharoiteNextUpdateChecker {
                 }
             });
         },"CharoiteNextPublicGitHubUpdateCheck").start();
+    }
+
+    static void openNotificationSettings(Activity activity) {
+        try {
+            Intent settings=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName());
+            if ("update channel off".equals(CharoiteNextInstallStatusReceiver.notificationState(activity)))
+                settings.setAction(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,CharoiteNextInstallStatusReceiver.CHANNEL);
+            activity.startActivity(settings);
+        } catch(RuntimeException unavailable) {
+            Toast.makeText(activity,"Open Settings → Apps → Meteorite Alpha → Notifications.",Toast.LENGTH_LONG).show();
+        }
+    }
+
+    public static void showShortcut(Activity activity) {
+        if(!PACKAGE.equals(activity.getPackageName())) return;
+        String state=CharoiteNextInstallStatusReceiver.notificationState(activity);
+        AlertDialog.Builder dialog=new AlertDialog.Builder(activity)
+                .setTitle("Update reopen shortcut")
+                .setMessage("Notifications: "+state+".\n\nIf Android leaves you on Home after installation, "
+                        +"tap the update notification or open Meteorite Alpha from Apps. "
+                        +"Notifications are optional. Enabling them does not guarantee automatic launch.")
+                .setNegativeButton("Close",null)
+                .setNeutralButton("Settings",(d,w)->
+                        openNotificationSettings(activity));
+        if(android.os.Build.VERSION.SDK_INT>=33 && "notifications not allowed".equals(state)) {
+            dialog.setPositiveButton("Allow notifications",(d,w)-> {
+                try {
+                    activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},27414);
+                } catch(RuntimeException unavailable) {
+                    Toast.makeText(activity,"Use Settings to allow notifications.",Toast.LENGTH_LONG).show();
+                }
+            });
+        } else if(android.os.Build.VERSION.SDK_INT>=26 && "available".equals(state)) {
+            dialog.setPositiveButton("Send test",(d,w)-> CharoiteNextInstallStatusReceiver.testShortcut(activity));
+        }
+        dialog.show();
     }
 
     /** Called once when Portal Activity is created, not on tab switch or resume. */

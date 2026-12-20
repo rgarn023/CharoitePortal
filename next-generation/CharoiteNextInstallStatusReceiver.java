@@ -21,7 +21,7 @@ import android.widget.Toast;
 /** Private installer callback. Only the approved Next update can request a return to Portal. */
 public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     public static final String ACTION="com.charoitx.action.NEXT_APK_INSTALL_STATUS";
-    private static final String CHANNEL="next_update_complete";
+    static final String CHANNEL="next_update_complete";
     private static final int NOTICE=27412;
 
     private static SharedPreferences state(Context context) {
@@ -33,7 +33,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
                 .putString("progress","verified APK").remove("callback").remove("notice")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
-                .remove("check4").remove("check15").remove("assistance")
+                .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
                 .remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
                 .remove("package_ms").remove("success_ms").remove("skip").commit())
@@ -199,29 +199,60 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     static boolean canNotify(Context context) {
+        return "available".equals(notificationState(context));
+    }
+
+    private static final int TEST_NOTICE=27413;
+
+    private static String activeNotice(Context context,int id) {
         try {
-            NotificationManager nm=context.getSystemService(NotificationManager.class);
-            if(!nm.areNotificationsEnabled()) return false;
-            if(Build.VERSION.SDK_INT<26) return true;
-            NotificationChannel channel=nm.getNotificationChannel(CHANNEL);
-            return channel==null || channel.getImportance()!=NotificationManager.IMPORTANCE_NONE;
-        } catch(RuntimeException unavailable) { return false; }
+            NotificationManager manager=context.getSystemService(NotificationManager.class);
+            for(android.service.notification.StatusBarNotification item:manager.getActiveNotifications())
+                if(item.getId()==id && item.getTag()==null) return "active";
+            return "absent";
+        } catch(RuntimeException unavailable) { return "unknown"; }
+    }
+
+    private static Notification.Builder updateBuilder(Context context) {
+        if(Build.VERSION.SDK_INT<26) return new Notification.Builder(context);
+        NotificationManager manager=context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL,
+                "Update complete",NotificationManager.IMPORTANCE_DEFAULT));
+        return new Notification.Builder(context,CHANNEL);
+    }
+
+    // Separate ID, no launch intent and no writes to the real install session.
+    static void testShortcut(Activity activity) {
+        try {
+            if(Build.VERSION.SDK_INT<26 || !canNotify(activity)) {
+                Toast.makeText(activity,notificationState(activity),Toast.LENGTH_LONG).show();
+                return;
+            }
+            Notification test=updateBuilder(activity).setTimeoutAfter(60000L)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Meteorite Alpha notification test")
+                    .setContentText("Test only. No update was installed. Swipe to dismiss.")
+                    .setOnlyAlertOnce(true).build();
+            activity.getSystemService(NotificationManager.class).notify(TEST_NOTICE,test);
+            new android.os.Handler(activity.getMainLooper()).postDelayed(() -> {
+                if(activity.isFinishing() || activity.isDestroyed()) return;
+                String status=activeNotice(activity,TEST_NOTICE);
+                Toast.makeText(activity,"Test notification: "+status+". Check the notification panel.",
+                        Toast.LENGTH_LONG).show();
+            },1000);
+        } catch(RuntimeException unavailable) {
+            Toast.makeText(activity,"Could not send the test notification.",Toast.LENGTH_LONG).show();
+        }
     }
 
     private static boolean postReturn(Context context, Intent launch, boolean pending) {
         try {
             NotificationManager notifications=context.getSystemService(NotificationManager.class);
             if(!canNotify(context))return false;
-            if(Build.VERSION.SDK_INT>=26) {
-                notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
-                        "Update complete",NotificationManager.IMPORTANCE_DEFAULT));
-                if(notifications.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)
-                    return false;
-            }
+            Notification.Builder builder=updateBuilder(context);
+            if(!canNotify(context)) return false;
             PendingIntent open=PendingIntent.getActivity(context,NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            Notification.Builder builder=Build.VERSION.SDK_INT>=26
-                    ? new Notification.Builder(context,CHANNEL) : new Notification.Builder(context);
             if(Build.VERSION.SDK_INT>=26) builder.setTimeoutAfter(pending ? 1800000L : 600000L);
             notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
@@ -352,12 +383,17 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         String stage=visible ? "Portal visible" : focused ? "boot focused"
                 : prefs.contains("boot_ms") ? "boot created without focus"
                 : prefs.getLong("received",-1)==build ? "intent received" : "no boot observed";
-        boolean assist=!visible && (last || !focused) && !prefs.contains("assistance");
-        SharedPreferences.Editor edit=prefs.edit().putString(key,stage);
-        if (assist) edit.putString("assistance","posted".equals(prefs.getString("notice",""))
-                ? "reopen notification posted" : "manual open hint requested");
+        String shortcut=visible ? "Portal visible" : activeNotice(context,NOTICE);
+        String prior=prefs.getString("assistance","");
+        boolean active="active".equals(shortcut);
+        boolean assist=!visible && (last || !focused)
+                && (prior.isEmpty() || (!active && "reopen notification active".equals(prior)));
+        SharedPreferences.Editor edit=prefs.edit().putString(key,stage)
+                .putString(last ? "shortcut15" : "shortcut4",shortcut);
+        if (assist) edit.putString("assistance",active
+                ? "reopen notification active" : "manual open hint requested");
         edit.apply();
-        return assist;
+        return assist && !active;
     }
 
     private static void watchReturn(Context context,long build) {
@@ -366,8 +402,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         for (int delay : new int[]{4000,15000}) {
             handler.postDelayed(() -> {
                 try {
-                    if (checkReturn(app,build,delay==15000)
-                            && !"posted".equals(state(app).getString("notice","")))
+                    if (checkReturn(app,build,delay==15000))
                         Toast.makeText(app,"Meteorite Alpha updated. If still on Home, open it from Apps.",
                                 Toast.LENGTH_LONG).show();
                 } catch(RuntimeException ignored) { }
@@ -439,6 +474,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nRecovery: "+prefs.getString("assistance","none recorded")
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
                     +" / "+prefs.getString("notice","unknown")
+                    +"\nReopen shortcut at 4s / 15s: "+prefs.getString("shortcut4","not sampled")+" / "+prefs.getString("shortcut15","not sampled")
                     +"\nFirst boot: "+prefs.getString("boot_route","not observed")
                     +"\nTimes relative to APK replacement"
                     +"\nFirst process / fallback request: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
@@ -455,18 +491,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     activity.getSystemService(android.content.ClipboardManager.class)
                         .setPrimaryClip(android.content.ClipData.newPlainText("Meteorite update",report)));
         if(Build.VERSION.SDK_INT>=26 && !canNotify(activity)) {
-            reportBuilder.setNeutralButton("Notifications",(d,w)-> {
-                try {
-                    Intent settings=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,activity.getPackageName());
-                    if ("update channel off".equals(notificationState(activity)))
-                        settings.setAction(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,CHANNEL);
-                    activity.startActivity(settings);
-                } catch(RuntimeException unavailable) {
-                    Toast.makeText(activity,"Open Settings → Apps → Meteorite Alpha → Notifications.",Toast.LENGTH_LONG).show();
-                }
-            });
+            reportBuilder.setNeutralButton("Notifications",(d,w)-> CharoiteNextUpdateChecker.openNotificationSettings(activity));
         }
         reportBuilder.show();
     }

@@ -3158,7 +3158,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v79/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • System → Run v79 · Orbit retry. Wait for Orbit installed. Force stop Meteorite Alpha from App info. Open from Apps and select System → Run v79 · Reopen Orbit."
+              notes="Meteorite Alpha • System → Update reopen shortcut. Optional notification permission and channel test. Last update report now checks the actual shortcut at 4 and 15 seconds. Orbit v79 retained."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v77/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run v78 · Save before restart. Wait for Stage 1 saved. Force stop Meteorite Alpha from App info, reopen, then System → Verify v78 · After restart. Keep app data intact."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v76-stream/symbols.json' >/dev/null; then

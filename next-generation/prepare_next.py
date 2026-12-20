@@ -4320,6 +4320,12 @@ ui = ui.replace(anchor, anchor + """
         nextUpdateReport.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextInstallStatusReceiver.showReport(this));
         nextUpdatesAction.addView(nextUpdateReport);
+        android.widget.Button nextShortcut = new android.widget.Button(this);
+        nextShortcut.setText("Update reopen shortcut");
+        nextShortcut.setAllCaps(false);
+        nextShortcut.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextUpdateChecker.showShortcut(this));
+        nextUpdatesAction.addView(nextShortcut);
         nextCoreCard.addView(nextUpdatesAction);
 
         // Optional auto-upload is not part of the V16 manual test; retire it.

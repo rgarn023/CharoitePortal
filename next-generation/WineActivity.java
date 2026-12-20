@@ -209,14 +209,8 @@ public final class WineActivity extends Activity {
                 recordWindowStage("Interrupted while handing a window surface to Wine.");
                 wine_surface_changed(hwnd, surface, opengl);
                 recordWindowStage("Interrupted after handing a window surface to Wine.");
-                if (directDrawV73 && view==keysView && replacing && !keysCancelled && !driftDone) {
-                    if (!cycle.restored(android.os.SystemClock.uptimeMillis(),
-                            texture!=oldGameTexture && width==640 && height==410 && hwnd==keysHwnd)) {
-                        cancelDrift("Replacement texture mismatch"); return;
-                    }
-                    newGameTexture=texture;
-                    if (markCycle("v72-return")) saveDrift();
-                }
+                if (directDrawV74 && view==keysView && cycle.requested>=0) cycle.texturesRestored++;
+
             }
 
             @Override
@@ -229,10 +223,8 @@ public final class WineActivity extends Activity {
 
             @Override
             public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
-                if (directDrawV73 && view==keysView && !keysCancelled && !driftDone
-                        && (!replacing || !cycle.lost(android.os.SystemClock.uptimeMillis(),driftSerial,
-                            texture==oldGameTexture && hwnd==keysHwnd && surface!=null)))
-                    cancelDrift("Unexpected surface loss");
+                if (directDrawV74 && view==keysView && cycle.requested>=0) cycle.texturesLost++;
+
                 if (surface != null) {
                     try {
                         // Native destroyWindow already retired this handle. Only
@@ -249,7 +241,7 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-                if (directDrawV73 && view==keysView && replacing && texture!=newGameTexture) return;
+
                 if (timedDrift() || directDrawV65) sampleDrift(view, hwnd);
                 else if (directDrawV64 || directDrawV63) sampleV63Frame(view, hwnd);
                 else if (directDrawV62) sampleV62Frame(view, hwnd);
@@ -376,8 +368,8 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private boolean directDrawV67, directDrawV69, directDrawV73;
-    private boolean shortDrift() { return directDrawV67 || directDrawV69 || directDrawV73; }
+    private boolean directDrawV67, directDrawV69, directDrawV74;
+    private boolean shortDrift() { return directDrawV67 || directDrawV69 || directDrawV74; }
     private CrystalDriftAudio driftAudio;
     private boolean timedDrift() { return directDrawV66 || shortDrift(); }
     private boolean directDrawV66, pauseSeen, pauseNeutral, resumedFire, resumedMove, needFreshTouch;
@@ -469,7 +461,7 @@ public final class WineActivity extends Activity {
     private String enduranceHint() {
         if (keysCancelled) return keysReason;
         if (driftDone) return "Reporting…";
-        if (directDrawV73 && cycle.requested>=0 && endurancePhase!=3)
+        if (directDrawV74 && cycle.requested>=0 && endurancePhase!=3)
             return "Restoring · Wait for Resume";
         if (endurancePhase==1) return "PAUSED  ·  Lift both thumbs";
         if (driftReady) return "Finished  ·  Lift both thumbs";
@@ -497,7 +489,7 @@ public final class WineActivity extends Activity {
             else if (!frameColor(rgb,115,83,199)) return 0;
         }
         if (timedDrift()) {
-            if ((data & 63)!=(directDrawV73 ? 52 : directDrawV69 ? 49 : directDrawV67 ? 47 : 46) || (data>>>62)==0) return 0;
+            if ((data & 63)!=(directDrawV74 ? 52 : directDrawV69 ? 49 : directDrawV67 ? 47 : 46) || (data>>>62)==0) return 0;
         } else if ((data & 63) != 45 || (data >>> 62) != 2) return 0;
         int x = (int)(data >>> 23 & 1023), y = (int)(data >>> 33 & 511);
         if (x<26 || x>613 || y<174 || y>376 || !frameColor(image.getPixel(x/2,y/2),255,255,255)) return 0;
@@ -545,28 +537,25 @@ public final class WineActivity extends Activity {
             }
             sampleEndurance((int)(data>>>62),seconds,echo,x,y,hits,shots,now);
             if (keysCancelled) return;
-            if (directDrawV73) {
+            if (directDrawV74) {
                 cycle.observe(endurancePhase,seconds,hits,driftOverlap,echo);
-                if (endurancePhase==2 && (echo & driftMask & 16)!=0 && cycle.request(now)) {
-                    needFreshTouch=true;
-                    if (!releaseDriftKeys() || !markCycle("v72-pause")) return;
+                if (endurancePhase==2 && hasWindowFocus() && (echo & driftMask & 16)!=0 && cycle.request(now)) {
+                    cycle.heldMask=driftMask;
+                    // Do not synthesize a release here. Let Android cancel the gesture or pause us.
+                    if (!moveTaskToBack(true)) { cancelDrift("Could not background task"); return; }
                     saveDrift();
-                    desktop.postDelayed(() -> {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                         if (!cycle.running && !keysCancelled && !driftDone && !isDestroyed() && !isFinishing())
-                            cancelDrift("Timed out waiting for surface recovery");
-                    },12000);
-                }
-                if (endurancePhase==1 && pauseNeutral && echo==0 && !cycle.hidden) {
-                    if (!markCycle("v72-hidden")) return;
-                    cycle.hidden=true;
-                    desktop.postDelayed(this::replaceGameSurface,300);
+                            cancelDrift("Timed out waiting for return from Recents");
+                    },45000);
                 }
             }
-            if (directDrawV73 && endurancePhase==1 && cycle.ready(now,serial,hasWindowFocus(),pauseNeutral && echo==0)) {
+
+            if (directDrawV74 && endurancePhase==1 && cycle.ready(now,serial,hasWindowFocus(),pauseNeutral && echo==0)) {
                 if (!markCycle("v72-ready")) return;
                 cycle.signalSent=true;
             }
-            if (directDrawV73 && endurancePhase==3 && cycle.signalSent) cycle.running=true;
+            if (directDrawV74 && endurancePhase==3 && cycle.signalSent) cycle.running=true;
         }
         driftX=x;
         driftY=y;
@@ -584,7 +573,7 @@ public final class WineActivity extends Activity {
 
     private void saveDrift() {
         try {
-            org.json.JSONObject row=directDrawV73 ? readV73(this) : directDrawV69 ? readV69(this) : directDrawV67 ? readV67(this) : directDrawV66 ? readV66(this) : readV65(this);
+            org.json.JSONObject row=directDrawV74 ? readV74(this) : directDrawV69 ? readV69(this) : directDrawV67 ? readV67(this) : directDrawV66 ? readV66(this) : readV65(this);
             if (!"fixture".equals(row.getString("phase")) || row.getInt("pid")!=android.os.Process.myPid()) return;
             row.put("frames",keysFrames).put("hwnd",keysHwnd).put("sent",keysSent)
                     .put("cancelled",keysCancelled).put("reason",keysReason)
@@ -600,14 +589,15 @@ public final class WineActivity extends Activity {
                         .put("freshFire",resumedFire).put("freshMove",resumedMove)
                         .put("early",earlyRate.fps()).put("late",lateRate.fps()).put("gap",longestGap)
                         .put("firstPss",firstPss).put("lastPss",lastPss).put("peakPss",peakPss);
-                if (directDrawV73) {
-                    row.put("newTexture",newGameTexture!=null && newGameTexture!=oldGameTexture)
+                if (directDrawV74) {
+                    row.put("heldMask",cycle.heldMask).put("releaseRoute",cycle.releaseRoute)
+                        .put("releasedAt",cycle.releasedAt).put("pausedAt",cycle.pausedAt)
                         .put("lastSerial",cycle.lastSerial).put("freshSerial",cycle.freshSerial)
                         .put("requestedAt",cycle.requested).put("stopped",cycle.stopped).put("resumedAt",cycle.resumed)
                         .put("freshAt",cycle.fresh).put("signal",cycle.signalSent)
                         .put("running",cycle.running).put("lost",cycle.texturesLost)
                         .put("restored",cycle.texturesRestored);
-                    writeV73(this,row);
+                    writeV74(this,row);
                 } else if (directDrawV69) writeV69(this,row);
                 else if (directDrawV67) {
                     if (driftAudio!=null) driftAudio.checkpoint(row);
@@ -654,9 +644,9 @@ public final class WineActivity extends Activity {
         actionPad.setBackgroundColor((driftMask&16)!=0 ? 0xffb64263 : 0xff582653);
         keysPrompt.setBackgroundColor(driftReady && driftOverlap ? 0xff116349 : 0xff201632);
         if (timedDrift()) {
-            if (directDrawV73 && cycle.requested>=0 && endurancePhase!=3 && !keysCancelled) {
+            if (directDrawV74 && cycle.requested>=0 && endurancePhase!=3 && !keysCancelled) {
                 keysPrompt.setBackgroundColor(0xff924216);
-                keysPrompt.setText("LIFT BOTH THUMBS\nRestoring display · Stay here");
+                keysPrompt.setText("LIFT BOTH THUMBS\nWait for Resume");
                 return;
             }
             keysPrompt.setBackgroundColor(driftReady ? 0xff116349 : endurancePhase==1 ? 0xff924216 : 0xff201632);
@@ -682,6 +672,14 @@ public final class WineActivity extends Activity {
 
     private boolean handleDrift(android.view.MotionEvent event,int width,int height) {
         if (keysCancelled || driftDone) return true;
+        if (directDrawV74 && cycle.requested>=0 && cycle.releasedAt<0) {
+            int eventType=event.getActionMasked();
+            if (eventType==android.view.MotionEvent.ACTION_CANCEL) releaseForBackground("touch cancel");
+            else if (eventType==android.view.MotionEvent.ACTION_UP ||
+                    (eventType==android.view.MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.getActionIndex())==actionId))
+                cancelDrift("FIRE lifted before Android interrupted the gesture");
+            return true;
+        }
         if (timedDrift() && needFreshTouch) {
             if (endurancePhase!=3 || event.getActionMasked()!=android.view.MotionEvent.ACTION_DOWN) return true;
             needFreshTouch=false;
@@ -927,18 +925,16 @@ public final class WineActivity extends Activity {
     // One foreground -> stopped -> foreground cycle in the same display process.
     private static final class ReturnCycle {
         boolean armed, hidden;
-        int lastSerial, freshSerial;
-        boolean lost(long now,int frame,boolean original) {
-            if (!hidden || !original || frame<=0 || !stop(now,frame)) return false;
-            texturesLost++;
-            lastSerial=frame;
-            return true;
+        int lastSerial, freshSerial, heldMask;
+        long releasedAt=-1, pausedAt=-1;
+        String releaseRoute="none";
+        static boolean verified(int held,int released,long request,long release,long pause,long stop,
+                                long resume,int before,int after,String route) {
+            return (held&16)!=0 && (released&held)==held && request>=0 && release>=request
+                    && pause>=release && stop>=pause && resume-stop>=1000 && before>0 && after>before
+                    && ("touch cancel".equals(route) || "onPause".equals(route));
         }
-        boolean restored(long now,boolean distinct) {
-            if (!distinct || texturesLost!=1 || !resume(now)) return false;
-            texturesRestored++;
-            return true;
-        }
+
         long requested=-1;
         void observe(int phase,int seconds,int hits,boolean overlap,int echo) {
             if (phase==2 && seconds>=12 && hits>0 && overlap && (echo&16)!=0) armed=true;
@@ -977,7 +973,7 @@ public final class WineActivity extends Activity {
 
     private boolean markCycle(String name) {
         try {
-            File root=new File(getNoBackupFilesDir(),V73_SCRATCH);
+            File root=new File(getNoBackupFilesDir(),V74_SCRATCH);
             File drive=new File(root,"prefix/drive_c");
             if(!drive.isDirectory() || !drive.getAbsoluteFile().equals(drive.getCanonicalFile()))
                 throw new IOException("Invalid private drive");
@@ -989,35 +985,49 @@ public final class WineActivity extends Activity {
         }
     }
 
-    // Keep the Wine process and HWND alive. Only the Android child texture changes.
-    private SurfaceTexture oldGameTexture, newGameTexture;
-    private boolean replacing;
-    private void replaceGameSurface() {
-        if (keysCancelled || driftDone || !validTapWindow(keysView,keysHwnd)
-                || !hasWindowFocus() || !pauseNeutral || driftMask!=0) {
-            if (!keysCancelled && !driftDone) cancelDrift("Lost target before replacement");
-            return;
-        }
-        final TextureView target=keysView;
-        final int index=desktop.indexOfChild(target);
-        final android.view.ViewGroup.LayoutParams params=target.getLayoutParams();
-        oldGameTexture=target.getSurfaceTexture();
-        if (index<0 || oldGameTexture==null) { cancelDrift("Missing original texture"); return; }
-        replacing=true;
-        desktop.removeView(target);
+    private void releaseForBackground(String route) {
+        if (keysCancelled || driftDone || cycle.releasedAt>=0) return;
+        if ((driftMask & 16)==0) { cancelDrift("Missing held FIRE"); return; }
+        needFreshTouch=true;
+        if (!releaseDriftKeys() || !markCycle("v72-pause")) return;
+        cycle.releasedAt=android.os.SystemClock.uptimeMillis();
+        cycle.releaseRoute=route;
         saveDrift();
-        desktop.postDelayed(() -> {
-            if (keysCancelled || driftDone || isDestroyed() || isFinishing()) return;
-            if (cycle.texturesLost!=1 || windows.get(keysHwnd)!=target || target.getParent()!=null) {
-                cancelDrift("Expected one detached game texture"); return;
+    }
+
+    @Override protected void onStop() {
+        if (directDrawV74 && !keysCancelled && !driftDone && cycle.requested>=0) {
+            if (cycle.pausedAt<0 || !cycle.stop(android.os.SystemClock.uptimeMillis(),driftSerial)) {
+                cancelDrift("Unexpected background stop");
+            } else {
+                cycle.lastSerial=driftSerial;
+                if (markCycle("v72-hidden")) cycle.hidden=true;
+                saveDrift();
             }
-            desktop.addView(target,Math.min(index,desktop.getChildCount()),params);
-        },650);
+        }
+        super.onStop();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (directDrawV74 && !keysCancelled && !driftDone && cycle.pausedAt>=0) {
+            long now=android.os.SystemClock.uptimeMillis();
+            if (!cycle.hidden || !cycle.resume(now) || now-cycle.stopped<1000)
+                cancelDrift("Return after at least one second fully stopped");
+            else if (markCycle("v72-return")) saveDrift();
+        }
     }
 
     @Override protected void onPause() {
-        if (directDrawV73 && !keysCancelled && !driftDone && keysFrames>0)
-            cancelDrift("Stay in the app during surface recovery");
+        if (directDrawV74 && !keysCancelled && !driftDone && keysFrames>0) {
+            if (cycle.requested<0 || cycle.pausedAt>=0) cancelDrift("Unexpected pause outside the test transition");
+            else {
+                releaseForBackground("onPause");
+                cycle.pausedAt=android.os.SystemClock.uptimeMillis();
+                saveDrift();
+            }
+        }
+
         if (driftAudio!=null) {
             driftAudio.close();
             if (!driftDone && !keysCancelled) cancelDrift("Audio interrupted by leaving the test");
@@ -2093,6 +2103,8 @@ public final class WineActivity extends Activity {
             reports.put("DirectDraw v71 · Original", () -> showDriftReport(portal,true,true,true,true,true));
         if (v71Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v71 · Retry", () -> showDirectDrawV71(portal));
+        if (v74Checkpoint(portal).getBaseFile().isFile())
+            reports.put("DirectDraw v74 · Background FIRE", () -> showDirectDrawV74(portal));
         if (v73Checkpoint(portal).getBaseFile().isFile())
             reports.put("DirectDraw v73 · Surface recovery", () -> showDirectDrawV73(portal));
         if (v72Checkpoint(portal).getBaseFile().isFile())
@@ -3206,8 +3218,18 @@ public final class WineActivity extends Activity {
     public static void showDirectDrawV73(Activity portal) {
         showDriftReport(portal,true,true,false,true,true,true,true);
     }
-    private static void writeV73(Context context, org.json.JSONObject row) throws IOException {
-        AtomicFile file = v73Checkpoint(context);
+    private static final String V74_SCRATCH="charoite-next-wine29-directdraw-v74";
+    private static AtomicFile v74Checkpoint(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(),"wine29-directdraw-v74-report.json"));
+    }
+    private static org.json.JSONObject readV74(Context context) throws Exception {
+        return readV71(v74Checkpoint(context));
+    }
+    public static void showDirectDrawV74(Activity portal) {
+        showDriftReport(portal,true,true,false,true,true,true,false,true);
+    }
+    private static void writeV74(Context context, org.json.JSONObject row) throws IOException {
+        AtomicFile file = v74Checkpoint(context);
         FileOutputStream output = file.startWrite();
         try {
             output.write(row.toString().getBytes(StandardCharsets.UTF_8));
@@ -3218,7 +3240,7 @@ public final class WineActivity extends Activity {
         }
     }
 
-    private static void recordV73(Context context, String phase, String detail) throws Exception {
+    private static void recordV74(Context context, String phase, String detail) throws Exception {
         org.json.JSONObject row = new org.json.JSONObject();
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());
@@ -3228,36 +3250,36 @@ public final class WineActivity extends Activity {
         row.put("hwnd", 0);
         String safe = detail.replaceAll("/[^\\s'\"]+", "[path]");
         row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
-        writeV73(context, row);
+        writeV74(context, row);
     }
 
-    public static boolean v73Consumed(Activity portal) {
-        return v73Checkpoint(portal).getBaseFile().exists()
-                || new File(portal.getNoBackupFilesDir(), V73_SCRATCH).exists();
+    public static boolean v74Consumed(Activity portal) {
+        return v74Checkpoint(portal).getBaseFile().exists()
+                || new File(portal.getNoBackupFilesDir(), V74_SCRATCH).exists();
     }
 
     public static void openRecoveryTest(Activity portal) {
         if (!"com.charoitx".equals(portal.getPackageName())) return;
-        if (v73Consumed(portal)) { showDirectDrawV73(portal); return; }
-        new AlertDialog.Builder(portal).setTitle("Run v73 surface recovery?")
-                .setMessage("Keep portrait and media volume low.\n\n1. Hold FIRE and steer to hit targets. Stay in the app.\n2. On orange, lift both thumbs. The game area will briefly disappear.\n3. Wait for Resume, then fire and move again. Score a new hit.\n4. Lift on green.\n\nOne attempt. Previous reports stay saved.")
+        if (v74Consumed(portal)) { showDirectDrawV74(portal); return; }
+        new AlertDialog.Builder(portal).setTitle("Run v74 held FIRE recovery?")
+                .setMessage("Keep portrait and media volume low.\n\n1. Hold FIRE and steer into hits. The app will move itself to the background once while FIRE is held.\n2. Lift both thumbs when it disappears. Wait 5 seconds, then select Meteorite Alpha from Recents.\n3. Wait for Resume, fire and move into another hit.\n4. Lift on green.\n\nOne attempt. Previous reports stay saved.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Run once", (dialog, which) -> {
-                    if (v73Consumed(portal)) { showDirectDrawV73(portal); return; }
+                    if (v74Consumed(portal)) { showDirectDrawV74(portal); return; }
                     try {
-                        recordV73(portal, "reserved", "Owner consent received; reserved one shot.");
-                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV73", true));
+                        recordV74(portal, "reserved", "Owner consent received; reserved one shot.");
+                        portal.startActivity(new Intent(portal, WineActivity.class).putExtra("directDrawV74", true));
                     } catch (Exception failure) {
-                        new AlertDialog.Builder(portal).setTitle("Could not start v73")
+                        new AlertDialog.Builder(portal).setTitle("Could not start v74")
                                 .setMessage("One-shot reservation preserved. " + failure.getClass().getSimpleName())
                                 .setPositiveButton("Close", null).show();
                     }
                 }).show();
     }
 
-    private static String directDrawV71Log(Activity portal,boolean first,boolean live,boolean surfaceTest) throws IOException {
+    private static String directDrawV71Log(Activity portal,boolean first,boolean live,boolean surfaceTest,boolean heldTest) throws IOException {
         File base = portal.getNoBackupFilesDir().getCanonicalFile();
-        File log = new File(base, surfaceTest ? V73_SCRATCH + "/directdraw-v73-native.log" : live ? (first ? V72_FIRST : V72_SCRATCH) + "/directdraw-v72-native.log" : (first ? V71_FIRST : V71_SCRATCH) + "/directdraw-v71-native.log");
+        File log = new File(base, heldTest ? V74_SCRATCH + "/directdraw-v74-native.log" : surfaceTest ? V73_SCRATCH + "/directdraw-v73-native.log" : live ? (first ? V72_FIRST : V72_SCRATCH) + "/directdraw-v72-native.log" : (first ? V71_FIRST : V71_SCRATCH) + "/directdraw-v71-native.log");
         if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
         try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
             long size = input.length();
@@ -3915,12 +3937,16 @@ public final class WineActivity extends Activity {
     }
 
     private static void showDriftReport(Activity portal,boolean endurance,boolean audio,boolean original,boolean stream,boolean lifecycle,boolean live,boolean surfaceTest) {
-        String version=surfaceTest ? "v73 surface recovery" : live ? (original ? "v72 live recovery" : "v72 live recovery retry") : lifecycle ? (original ? "v71 original" : "v71 retry") : stream ? "v69 waveOut" : audio ? (original ? "v67" : "v67 recheck") : endurance ? "v66" : "v65";
+        showDriftReport(portal,endurance,audio,original,stream,lifecycle,live,surfaceTest,false);
+    }
+
+    private static void showDriftReport(Activity portal,boolean endurance,boolean audio,boolean original,boolean stream,boolean lifecycle,boolean live,boolean surfaceTest,boolean heldTest) {
+        String version=heldTest ? "v74 background FIRE" : surfaceTest ? "v73 surface recovery" : live ? (original ? "v72 live recovery" : "v72 live recovery retry") : lifecycle ? (original ? "v71 original" : "v71 retry") : stream ? "v69 waveOut" : audio ? (original ? "v67" : "v67 recheck") : endurance ? "v66" : "v65";
         StringBuilder report=new StringBuilder("Charoite Portal — Meteorite Alpha\nDirectDraw test ")
                 .append(version).append(" — Crystal Drift").append(audio ? " Audio\n" : endurance ? " Endurance\n" : "\n");
         report.append("Package: ").append(portal.getPackageName()).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append('\n');
         try {
-            org.json.JSONObject row = surfaceTest ? readV73(portal) : live ? readV71(original ? v72Original(portal) : v72Checkpoint(portal)) : lifecycle ? readV71(original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)) : stream ? readV69(portal) : audio ? readV67(original ? originalV67(portal) : v67Checkpoint(portal)) : endurance ? readV66(portal) : readV65(portal);
+            org.json.JSONObject row = heldTest ? readV74(portal) : surfaceTest ? readV73(portal) : live ? readV71(original ? v72Original(portal) : v72Checkpoint(portal)) : lifecycle ? readV71(original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)) : stream ? readV69(portal) : audio ? readV67(original ? originalV67(portal) : v67Checkpoint(portal)) : endurance ? readV66(portal) : readV65(portal);
             String phase = row.getString("phase");
             report.append("Recorded build: ").append(row.getLong("build")).append("\nPhase: ").append(phase)
                     .append("\n").append(row.getString("detail")).append('\n');
@@ -3953,9 +3979,19 @@ public final class WineActivity extends Activity {
                 if (live) {
                     long request=row.optLong("requestedAt",-1);
                     lifecycleOK &= request>=0 && stop>=request;
-                    if (!original && !surfaceTest) report.append("FIRE at Home: ").append(row.optString("fireState","unknown")).append('\n');
+                    if (!original && !surfaceTest && !heldTest) report.append("FIRE at Home: ").append(row.optString("fireState","unknown")).append('\n');
                     report.append("Live pause requested / FIRE automatically released: ")
                           .append(request>=0).append(" / ").append((row.optInt("pauseRelease")&16)!=0).append('\n');
+                }
+                if (heldTest) {
+                    String route=row.optString("releaseRoute","none");
+                    long request=row.optLong("requestedAt",-1), release=row.optLong("releasedAt",-1);
+                    int before=row.optInt("lastSerial"), after=row.optInt("freshSerial");
+                    lifecycleOK &= ReturnCycle.verified(row.optInt("heldMask"),row.optInt("pauseRelease"),request,
+                            release,row.optLong("pausedAt",-1),stop,resume,before,after,route);
+                    report.append("Held mask / release event / delay ms: ").append(row.optInt("heldMask"))
+                          .append(" / ").append(route).append(" / ").append(release>=0 ? release-request : -1)
+                          .append("\nWindows frame before stop / first fresh: ").append(before).append(" / ").append(after).append('\n');
                 }
                 if (surfaceTest) {
                     boolean replaced=row.optBoolean("newTexture") && row.optInt("lost")==1 && row.optInt("restored")==1;
@@ -4012,7 +4048,7 @@ public final class WineActivity extends Activity {
                     }
                 }
             }
-            String log = lifecycle ? directDrawV71Log(portal,original,live,surfaceTest) : stream ? directDrawV69Log(portal) : audio ? directDrawV67Log(portal,original) : endurance ? directDrawV66Log(portal) : directDrawV65Log(portal);
+            String log = lifecycle ? directDrawV71Log(portal,original,live,surfaceTest,heldTest) : stream ? directDrawV69Log(portal) : audio ? directDrawV67Log(portal,original) : endurance ? directDrawV66Log(portal) : directDrawV65Log(portal);
             boolean marker = java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
             report.append("Isolated JNI exit marker: ").append(marker).append('\n');
             boolean windowsVerified = "fixture".equals(phase) && normalExit && marker;
@@ -4020,7 +4056,7 @@ public final class WineActivity extends Activity {
             if (windowsVerified && pcmVerified && (!endurance || recovered) && lifecycleOK && sent>=4 && !cancelled && frames>=3 && elapsed>0 && intervals>=frames-1
                     && response>=0 && shots>=3 && hits>0 && row.optBoolean("overlap") && row.optBoolean("moved")
                     && row.optBoolean("released") && row.optBoolean("complete") && row.getInt("hwnd")!=0)
-                report.append(surfaceTest ? "RESULT: PASS — held FIRE released, new texture, fresh frames, resumed movement, new hit and waveOut completion verified. Confirm sound by ear.\n" : lifecycle ? "RESULT: PASS — Android stopped and resumed, fresh frame and input, new hit and waveOut completion verified. Confirm sound by ear.\n" : stream ? "RESULT: PASS — waveOut streamed at least 1600 blocks, paused, restarted, drained and closed. Gameplay recovery verified. Confirm sound by ear.\n" : audio ? "RESULT: PASS — Win32 PCM generation, Android playback counters, pause recovery and fresh hit verified.\n" : endurance ? "RESULT: PASS — 90 seconds, pause recovery, fresh hit and final release verified.\n" : "RESULT: PASS — Crystal Drift motion, firing, collision and release verified.\n");
+                report.append(heldTest ? "RESULT: PASS — held FIRE released on background transition, fresh frames, new input, hit and waveOut completion verified. Confirm sound by ear.\n" : surfaceTest ? "RESULT: PASS — held FIRE released, new texture, fresh frames, resumed movement, new hit and waveOut completion verified. Confirm sound by ear.\n" : lifecycle ? "RESULT: PASS — Android stopped and resumed, fresh frame and input, new hit and waveOut completion verified. Confirm sound by ear.\n" : stream ? "RESULT: PASS — waveOut streamed at least 1600 blocks, paused, restarted, drained and closed. Gameplay recovery verified. Confirm sound by ear.\n" : audio ? "RESULT: PASS — Win32 PCM generation, Android playback counters, pause recovery and fresh hit verified.\n" : endurance ? "RESULT: PASS — 90 seconds, pause recovery, fresh hit and final release verified.\n" : "RESULT: PASS — Crystal Drift motion, firing, collision and release verified.\n");
             else report.append(surfaceTest ? "RESULT: NOT VERIFIED — require held FIRE release, one replacement, fresh frames, resumed gameplay and exit 254 with JNI marker.\n" : lifecycle ? "RESULT: NOT VERIFIED — require Home and Recents, fresh frame, resumed gameplay and audio exit 254 with JNI marker.\n" : stream ? "RESULT: NOT VERIFIED — require 40 seconds, recovery, release, exit 253 and JNI marker.\n" : audio ? "RESULT: NOT VERIFIED — require 40 seconds, PCM playback, pause recovery, fresh hit, release, exit 250 and JNI marker.\n" : endurance ? "RESULT: NOT VERIFIED — require 90 seconds, pause recovery, fresh hit, telemetry, final release, exit 240 and JNI marker.\n" : "RESULT: NOT VERIFIED — require movement while firing, hit, release, final frame, exit 230 and JNI marker.\n");
             report.append("CPU fixture only. No GPU or external game claim.\nBounded native log (last 16 KiB, paths redacted):\n").append(log);
         } catch (Exception failure) {
@@ -4929,12 +4965,12 @@ public final class WineActivity extends Activity {
         directDrawV64 = getIntent().getBooleanExtra("directDrawV64", false);
         directDrawV65 = getIntent().getBooleanExtra("directDrawV65", false);
         directDrawV66 = getIntent().getBooleanExtra("directDrawV66", false);
-        directDrawV73 = getIntent().getBooleanExtra("directDrawV73", false);
+        directDrawV74 = getIntent().getBooleanExtra("directDrawV74", false);
         directDrawV69 = getIntent().getBooleanExtra("directDrawV69", false);
         directDrawV67 = getIntent().getBooleanExtra("directDrawV67", false);
         waveOutV68 = getIntent().getBooleanExtra("waveOutV68",false);
         if (waveOutV68) {
-            if (state != null || window || directDrawV73 || directDrawV69 || directDrawV67 || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
+            if (state != null || window || directDrawV74 || directDrawV69 || directDrawV67 || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
             }
             try {
@@ -4959,30 +4995,30 @@ public final class WineActivity extends Activity {
             }, "Wine29WaveOutV68").start();
             return;
         }
-        if (directDrawV73) {
+        if (directDrawV74) {
             if (state != null || window || directDrawV69 || directDrawV67 || directDrawV66 || directDrawV65 || directDrawV64 || directDrawV63 || directDrawV62 || directDrawV58 || directDrawV56 || directDrawV55 || directDrawV51 || directDrawV52 || directDrawV53 || directDrawV54 || directDrawV49 || directDrawV50 || !"com.charoitx".equals(getPackageName())) {
                 finish(); return;
             }
             try {
-                if (!"reserved".equals(readV73(this).getString("phase"))) { finish(); return; }
-                recordV73(this, "preparing", "Preparing only the new v73 private prefix.");
+                if (!"reserved".equals(readV74(this).getString("phase"))) { finish(); return; }
+                recordV74(this, "preparing", "Preparing only the new v74 private prefix.");
             } catch (Exception failure) { finish(); return; }
-            result.setText("Preparing private DirectDraw v73 test… wait for the arrows and FIRE.");
+            result.setText("Preparing private DirectDraw v74 test… wait for the arrows and FIRE.");
             layout.addView(result);
             setContentView(layout);
             new Thread(() -> {
-                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV73(this, this::launchDirectDrawV73Fixture);
+                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV74(this, this::launchDirectDrawV74Fixture);
                 runOnUiThread(() -> {
                     try {
-                        org.json.JSONObject row = readV73(this);
+                        org.json.JSONObject row = readV74(this);
                         row.put("phase", "returned");
                         String safe = checked.replaceAll("/[^\\s'\"]+", "[path]");
                         row.put("detail", safe.substring(0, Math.min(safe.length(), 10000)));
-                        writeV73(this, row);
-                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v73 result", failure); }
+                        writeV74(this, row);
+                    } catch (Exception failure) { android.util.Log.w("Wine29Display", "Could not record v74 result", failure); }
                     if (!isDestroyed()) finish();
                 });
-            }, "Wine29DirectDrawV73").start();
+            }, "Wine29DirectDrawV74").start();
             return;
         }
         if (directDrawV69) {
@@ -5452,12 +5488,12 @@ public final class WineActivity extends Activity {
         throw new IOException("Wine returned without isolated exit.");
     }
 
-    private void launchDirectDrawV73Fixture(File host, String[] command, String[] environment) throws Exception {
+    private void launchDirectDrawV74Fixture(File host, String[] command, String[] environment) throws Exception {
         for (String library : new String[] {"ntdll.so", "win32u.so", "wineandroid.so"}) {
-            recordV73(this, "loading", "Loading v73 display host " + library);
+            recordV74(this, "loading", "Loading v74 display host " + library);
             System.load(new File(host, "aarch64-unix/" + library).getAbsolutePath());
         }
-        recordV73(this, "fixture", "Starting x64 Crystal Drift surface recovery, 48 kHz stereo, six buffers, expected status 254.");
+        recordV74(this, "fixture", "Starting x64 Crystal Drift held FIRE recovery, 48 kHz stereo, six buffers, expected status 254.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
         timeout.postDelayed(stop, 155000);

@@ -4177,9 +4177,9 @@ ui = ui.replace(anchor, anchor + """
         boolean recoveryAvailable = false;
         try (java.io.InputStream streamAudit = getAssets().open("wine29-v72-stream/symbols.json")) {
             recoveryAvailable = true;
-            if (!org.winehq.wine.WineActivity.v73Consumed(this)) {
+            if (!org.winehq.wine.WineActivity.v74Consumed(this)) {
                 android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Run v73 · Surface recovery");
+                streamTest.setText("Run v74 · Background FIRE");
                 streamTest.setAllCaps(false);
                 streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openRecoveryTest(this));
                 nextCoreCard.addView(streamTest);

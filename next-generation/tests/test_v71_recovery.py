@@ -17,6 +17,13 @@ class BackgroundRecovery(unittest.TestCase):
     static void check(boolean ok) { if(!ok) throw new AssertionError(); }
     public static void main(String[] args) {
         ReturnCycle c=new ReturnCycle();
+        check(!c.request(80));
+        c.observe(2,11,4,true,16);
+        check(!c.armed);
+        c.observe(2,12,0,true,16);
+        check(!c.armed);
+        c.observe(2,12,4,true,16);
+        check(c.armed && c.request(90) && !c.request(91));
         check(!c.resume(100));
         check(!c.ready(101,1,true,true));
         check(c.stop(120,2));
@@ -44,25 +51,27 @@ class BackgroundRecovery(unittest.TestCase):
             subprocess.run(["java",str(path)],check=True,timeout=30)
 
     def test_signal_contract(self):
-        fixture=(ROOT/"charoite-wine/fixtures/x64-ddraw-drift-v71.c").read_text()
-        for name in ("v71-hidden","v71-return","v71-ready"):
+        fixture=(ROOT/"charoite-wine/fixtures/x64-ddraw-drift-v72.c").read_text()
+        for name in ("v72-pause","v72-hidden","v72-return","v72-ready"):
             self.assertIn(name,fixture)
             self.assertIn('markCycle("'+name+'")',HOST)
         self.assertIn("returned_seen && neutral_steps>=40",fixture)
-        self.assertIn("data=51ull",fixture)
-        self.assertIn("directDrawV71 ? 51",HOST)
+        self.assertIn("data=52ull",fixture)
+        self.assertIn("directDrawV72 ? 52",HOST)
         self.assertIn("result==250 ? 254",fixture)
         self.assertIn("expected=254;",HOST)
         self.assertIn("&& lifecycleOK",HOST)
 
-    def test_retry_is_separate(self):
+    def test_live_is_separate(self):
         probe=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
         for source in (HOST,probe):
-            self.assertIn('"charoite-next-wine29-directdraw-v71r"',source)
+            self.assertIn('"charoite-next-wine29-directdraw-v72"',source)
         self.assertIn('V71_FIRST="charoite-next-wine29-directdraw-v71"',HOST)
         self.assertIn('wine29-directdraw-v71-retry-report.json',HOST)
         self.assertIn('wine29-directdraw-v71-report.json',HOST)
         self.assertIn('first ? V71_FIRST : V71_SCRATCH',HOST)
         self.assertIn('original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)',HOST)
-        self.assertIn('pauseNeutral && !keysCancelled && cycle.resumed<0',HOST)
+        self.assertIn('cycle.requested>=0 && driftMask==0',HOST)
+        self.assertIn('wine29-directdraw-v72-report.json',HOST)
+        self.assertIn('releaseDriftKeys() && markCycle("v72-pause")',HOST)
         self.assertIn('GO HOME NOW',HOST)

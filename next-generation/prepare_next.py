@@ -4175,11 +4175,11 @@ ui = ui.replace(anchor, anchor + """
         // END RETIRED WINE CONTROLS
 
         boolean recoveryAvailable = false;
-        try (java.io.InputStream streamAudit = getAssets().open("wine29-v71-stream/symbols.json")) {
+        try (java.io.InputStream streamAudit = getAssets().open("wine29-v72-stream/symbols.json")) {
             recoveryAvailable = true;
-            if (!org.winehq.wine.WineActivity.v71Consumed(this)) {
+            if (!org.winehq.wine.WineActivity.v72Consumed(this)) {
                 android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Retry v71 · Background recovery");
+                streamTest.setText("Run v72 · Live recovery");
                 streamTest.setAllCaps(false);
                 streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openRecoveryTest(this));
                 nextCoreCard.addView(streamTest);

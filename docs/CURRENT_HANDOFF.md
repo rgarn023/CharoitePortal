@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1336 V85 relative paths passed after Portal restart
+
+Owner confirmed Orbit x64 / FEX setup 85 and three independent copies. Empty folder control 86 confirmed the relative resources were absent there. Installed writer 77, server stopped, profile, HKCU, progress, resources and config verified. PID 5761 → 8114. Original runtime and installed data matched before relaunch. Reader 78 with original echo and live second server. Orbit inherited the intended working directory and recovered level 7, score 42, default volume 65 and user volume 35. No repeat needed. No update-return observation supplied.
+
+Suggested V86: combine the working-directory and installation checks with visible interactive 2D gameplay, verify a changed save after reopening from Portal. Keep prior tests and stable environments intact. Continue visible progress bars and keep runtime engineering estimates separate from Beta and 1.0.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1336](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1336) published, V85 relative paths pending on Galaxy
 
 [Source 8ee1557b](https://github.com/rgarn023/CharoitePortal/commit/8ee1557b6c3d2d4921d2f96b3303d134846270aa) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50671330342) passed including asset comparisons, UI wiring, signing and release. APK SHA256 072c4de0af5545036d322b91a2cf12917a4e3761fe9c1a584ff3301fb19a2b33. [V85 x64 fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50670981195) compiled and audited against 1335, 2047 ordinary references, zero unresolved, GetCurrentDirectoryW imported and no SetCurrentDirectoryA/W imports. ARM64EC source checks, static checks and 42 local tests passed. Continue visible status bars. Runtime engineering estimate ~91% after V84, separate from overall Beta and 1.0.

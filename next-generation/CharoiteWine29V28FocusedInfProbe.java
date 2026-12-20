@@ -1508,6 +1508,153 @@ public final class CharoiteWine29V28FocusedInfProbe {
         if (status != 0) throw new java.io.IOException("v68 audio registration helper exit " + status);
     }
 
+    private static final String V78_ROOT="charoite-next-wine29-restart-v78";
+    private static final String V78_PENDING="Stage 1 saved";
+    private static android.content.SharedPreferences state78(Context c) {
+        return c.getSharedPreferences("wine29-v78-restart",Context.MODE_PRIVATE);
+    }
+    public static boolean hasV78(Context c) {
+        return state78(c).contains("phase") || new File(c.getNoBackupFilesDir(),V78_ROOT).exists();
+    }
+    private static boolean changedProcess(int pid,long started,int nowPid,long nowStarted) {
+        return pid>0 && nowPid>0 && pid!=nowPid && started>0 && nowStarted>started;
+    }
+    private static boolean restarted78(Context c) {
+        android.content.SharedPreferences s=state78(c);
+        return changedProcess(s.getInt("pid",-1),s.getLong("started",-1),
+                android.os.Process.myPid(),android.os.Process.getStartElapsedRealtime());
+    }
+    public static String label78(Context c) {
+        if (!hasV78(c)) return "Run v78 · Save before restart";
+        if ("saved".equals(state78(c).getString("phase","")))
+            return restarted78(c) ? "Verify v78 · After restart" : "v78 · Restart instructions";
+        return "View v78 report";
+    }
+    public static void showV78(android.app.Activity a) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        android.content.SharedPreferences s=state78(a);
+        String report=s.getString("report","v78 incomplete. Private environment already exists.");
+        boolean saved="saved".equals(s.getString("phase",""));
+        boolean restart=saved && !restarted78(a);
+        String guide=restart ? "\n\nOpen App info for Meteorite Alpha. Tap Force stop and confirm, then reopen the app from Apps. Go to System → Verify v78 · After restart. Keep app data intact."
+                : saved ? "\n\nGo to System → Verify v78 · After restart." : "";
+        android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(a)
+            .setTitle("v78 · Portal restart").setMessage(report+guide)
+            .setPositiveButton("Copy report",(d,i)->{
+                android.content.ClipboardManager clip=a.getSystemService(android.content.ClipboardManager.class);
+                if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("v78",report));
+            }).setNegativeButton("Close",null);
+        if (restart && PACKAGE.equals(a.getPackageName())) b.setNeutralButton("App info",(d,i)->{
+            try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:"+PACKAGE))); }
+            catch(android.content.ActivityNotFoundException e) { showV78(a); }
+        });
+        b.show();
+    }
+    public static void offerV78(android.app.Activity a,android.widget.Button button) {
+        if (!PACKAGE.equals(a.getPackageName())) return;
+        boolean verify="saved".equals(state78(a).getString("phase","")) && restarted78(a);
+        if (!verify && hasV78(a)) { showV78(a); return; }
+        new android.app.AlertDialog.Builder(a).setTitle(verify ? "Check saved Wine data?" : "Save a private Wine test?")
+            .setMessage(verify ? "Check the original file and registry value before starting the x64 reader. No new prefix will be created."
+                    : "Save a test file and registry value in a new private Wine environment. Stay here until Stage 1 saved appears. Then follow the restart instructions. One attempt.")
+            .setNegativeButton("Cancel",null).setPositiveButton(verify ? "Verify" : "Save once",(d,i)->{
+                Context c=a.getApplicationContext();
+                android.content.SharedPreferences s=state78(c);
+                if (verify ? (!"saved".equals(s.getString("phase","")) || !restarted78(c)) : hasV78(c)) {
+                    showV78(a); return;
+                }
+                String prior=verify ? s.getString("report","")+"\n" : "";
+                if (!s.edit().putString("phase",verify ? "reading" : "writing")
+                        .putString("report",prior+"v78 in progress. If interrupted, this attempt is incomplete.").commit()) {
+                    android.widget.Toast.makeText(a,"Cannot reserve v78",1).show(); return;
+                }
+                button.setEnabled(false);
+                button.setText(verify ? "Verifying stored data…" : "Saving Wine data…");
+                new Thread(()->{
+                    String result;
+                    try {
+                        result=verify ? readAfterRestart(c) : run(c,true,true,null,false,false,false,false,false,Provider.RESTART);
+                        if (!verify && !result.startsWith("V78 writer")) {
+                            StringBuilder failure=new StringBuilder("V78 setup incomplete\n");
+                            for (String line:result.split("\n"))
+                                if (line.startsWith("RESULT:") || line.contains("BLOCKED") || line.contains("FAIL"))
+                                    failure.append(line).append('\n');
+                            result=failure.toString();
+                        }
+                    } catch(Exception e) { result="v78 blocked — "+e.getClass().getSimpleName(); }
+                    boolean saved=!verify && result.startsWith("V78 writer") && result.endsWith(V78_PENDING);
+                    String report=prior+result;
+                    if (!s.edit().putString("phase",saved ? "saved" : "done").putString("report",report).commit()) {
+                        s.edit().putString("phase","done").putString("report","v78 report storage failed").apply();
+                    }
+                    a.runOnUiThread(()->{
+                        if (a.isFinishing() || a.isDestroyed()) return;
+                        button.setText(label78(a)); button.setEnabled(true); showV78(a);
+                    });
+                },"Wine29Restart").start();
+            }).show();
+    }
+
+    private static String digest78(File file) throws Exception {
+        if (!file.isFile() || !file.getCanonicalFile().equals(file.getAbsoluteFile()) || file.length()>67108864L)
+            throw new SecurityException("Invalid runtime file");
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        try (InputStream input=new FileInputStream(file)) {
+            byte[] buffer=new byte[32768]; int n;
+            while ((n=input.read(buffer))!=-1) digest.update(buffer,0,n);
+        }
+        return hex(digest.digest());
+    }
+    private static String fingerprint78(File root) throws Exception {
+        if (!root.getCanonicalFile().equals(root.getAbsoluteFile())) throw new SecurityException();
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        for (String name:new String[]{"runtime/lib/wine/aarch64-windows","runtime/lib/wine/arm64-windows",
+                "runtime/share/wine/nls"}) {
+            File dir=new File(root,name);
+            if (!dir.getCanonicalFile().equals(dir.getAbsoluteFile())) throw new SecurityException();
+            File[] list=dir.listFiles();
+            if (list==null || list.length==0 || list.length>256) throw new SecurityException();
+            java.util.Arrays.sort(list);
+            for (File f:list) digest.update((name+"/"+f.getName()+"\n"+digest78(f)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        for (String name:new String[]{"runtime/share/wine/wine.inf","prefix/drive_c/windows/system32/xtajit64.dll",
+                "prefix/drive_c/windows/system32/libarm64ecfex.dll"})
+            digest.update(digest78(new File(root,name)).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        return hex(digest.digest());
+    }
+    private static ProcessBuilder serverBuilder(File server,boolean window) {
+        return new ProcessBuilder(server.getAbsolutePath(),"-f","-d",window ? "-p30" : "-p");
+    }
+
+    private static String readAfterRestart(Context c) throws Exception {
+        android.content.SharedPreferences s=state78(c);
+        if (!PACKAGE.equals(c.getPackageName()) || !"reading".equals(s.getString("phase","")) || !restarted78(c)
+                || c.getPackageManager().getPackageInfo(PACKAGE,0).versionCode!=s.getInt("build",-1))
+            return "RESULT: BLOCKED — require a new process on the same build";
+        File root=new File(c.getNoBackupFilesDir().getCanonicalFile(),V78_ROOT);
+        File prefix=new File(root,"prefix"), drive=new File(prefix,"drive_c");
+        File link=new File(prefix,"dosdevices/c:");
+        if (!root.isDirectory() || !drive.isDirectory() || !drive.getAbsoluteFile().equals(drive.getCanonicalFile())
+                || !"../drive_c".equals(Os.readlink(link.getAbsolutePath())) || !link.getCanonicalFile().equals(drive))
+            return "RESULT: BLOCKED — original private drive missing or changed";
+        StringBuilder trace=new StringBuilder("New Android process: true · PID ").append(android.os.Process.myPid()).append('\n');
+        String token=s.getString("token","");
+        if (!token.matches("[0-9a-f]{32}")) return trace+"RESULT: missing checkpoint";
+        boolean disk=v77DiskFile(prefix,token), registry=v77Registry(prefix,token);
+        trace.append("Before Wine launch — file / HKCU: ").append(disk).append(" / ").append(registry).append('\n');
+        if (!disk || !registry) return trace+"RESULT: NOT VERIFIED — stopped before launching Wine";
+        verifyV6Native(c);
+        File nativeDir=new File(c.getApplicationInfo().nativeLibraryDir).getCanonicalFile();
+        File loader=child(nativeDir,NATIVE_LOADER), server=child(nativeDir,NATIVE_SERVER);
+        File lib=new File(root,"runtime/lib/wine/aarch64-windows"), exe=new File(lib,V77_EXE);
+        if (!fingerprint78(root).equals(s.getString("runtime","")) || !V77_HASH.equals(digest78(exe)))
+            return trace+"RESULT: BLOCKED — saved runtime changed";
+        trace.append("Runtime and reader hashes matched\n");
+        return readPersistence(trace,serverBuilder(server,false),nativeDir,loader,server,root,prefix,lib,exe,
+                token,s.getInt("writer",-1),true,disk,registry,true);
+    }
+
     private static final String V77_ROOT="charoite-next-wine29-persistence-v77";
     private static final String V77_EXE="x64-persistence-v77.exe";
     private static final String V77_HASH="351ed9ccb3b3c4a7618751ba06e36b4bea1b2299351be8bcdc41e369b7838607";
@@ -1590,11 +1737,10 @@ public final class CharoiteWine29V28FocusedInfProbe {
     }
 
     private static String checkV77(Context context,File nativeDir,File loader,File server,Process original,ProcessBuilder pb,
-                                   File scratch,File prefix,File lib) {
-        StringBuilder trace=new StringBuilder("V77 persistence · x64 / FEX\n");
-        Process fresh=null;
+                                   File scratch,File prefix,File lib,boolean restart) {
+        StringBuilder trace=new StringBuilder(restart ? "V78 writer · x64 / FEX\n" : "V77 persistence · x64 / FEX\n");
         try {
-            File expected=child(context.getNoBackupFilesDir(),V77_ROOT);
+            File expected=child(context.getNoBackupFilesDir(),restart ? V78_ROOT : V77_ROOT);
             if (!scratch.equals(expected) || !expected.equals(expected.getCanonicalFile())
                     || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
                     || !original.isAlive()) throw new SecurityException();
@@ -1605,7 +1751,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             int writer=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,child(scratch,"writer.log"),"W"+token);
             trace.append("Writer exit (77 expected, 68 flush unavailable): ").append(writer).append('\n');
             if ((writer!=77 && writer!=68) || !original.isAlive()) return trace+"RESULT: writer incomplete";
-            saveV77(context,trace+"Waiting for registry and server shutdown");
+            if (!restart) saveV77(context,trace+"Waiting for registry and server shutdown");
             for (int i=0;i<35 && !v77Registry(prefix,token);i++) Thread.sleep(1000);
             original.destroy();
             boolean stopped=original.waitFor(6,TimeUnit.SECONDS);
@@ -1613,8 +1759,32 @@ public final class CharoiteWine29V28FocusedInfProbe {
             trace.append("First server exited / file on disk / HKCU on disk: ")
                     .append(stopped).append(" / ").append(disk).append(" / ").append(reg).append('\n');
             if (!stopped || !disk) return trace+"RESULT: first session incomplete";
+            if (restart) {
+                if (!reg) return trace+"RESULT: registry not saved";
+                int build=context.getPackageManager().getPackageInfo(PACKAGE,0).versionCode;
+                int pid=android.os.Process.myPid();
+                trace.append("Build ").append(build).append(" · API ").append(Build.VERSION.SDK_INT)
+                     .append(" · Writer PID ").append(pid).append('\n');
+                if (!state78(context).edit().putInt("pid",pid).putInt("writer",writer).putInt("build",build)
+                        .putLong("started",android.os.Process.getStartElapsedRealtime()).putString("token",token)
+                        .putString("runtime",fingerprint78(scratch)).commit())
+                    return trace+"RESULT: cannot save checkpoint";
+                return trace+V78_PENDING;
+            }
             saveV77(context,trace+"Starting independent reader");
-            // Reuse only the launcher that created this prefix’s private foreground server.
+            return readPersistence(trace,pb,nativeDir,loader,server,scratch,prefix,lib,exe,
+                    token,writer,stopped,disk,reg,false);
+        } catch(Exception e) {
+            return trace+"RESULT: BLOCKED — "+e.getClass().getSimpleName();
+        }
+    }
+
+    private static String readPersistence(StringBuilder trace,ProcessBuilder pb,File nativeDir,File loader,File server,
+            File scratch,File prefix,File lib,File exe,String token,int writer,boolean stopped,boolean disk,boolean reg,boolean restart) {
+        Process fresh=null;
+        try {
+            if (new File(scratch,"reader.log").exists() || new File(scratch,"reader-server.log").exists())
+                return trace+"RESULT: reader already used";
             pb.command(server.getAbsolutePath(),"-f","-p20");
             pb.directory(scratch).redirectErrorStream(true).redirectOutput(child(scratch,"reader-server.log"));
             cleanEnv(pb,nativeDir,server,scratch,prefix,lib).put("WINEDEBUG","-all,err+all");
@@ -1634,6 +1804,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             trace.append("Reader exit (78 expected) / original value recovered / second server live: ")
                 .append(reader).append(" / ").append(echo).append(" / ").append(alive).append('\n');
             boolean pass=v77Matches(writer,stopped,disk,reg,reader,echo,alive);
+            if (pass && restart) return trace+"RESULT: PASS — file and HKCU value recovered across a Portal process restart.";
             return trace+(pass ? "RESULT: PASS — file and HKCU value survived a private Wine server restart."
                     : "RESULT: NOT VERIFIED — require disk evidence and independent Windows readback.");
         } catch(Exception e) {
@@ -1647,7 +1818,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
 
-    private enum Provider { PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -1716,7 +1887,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         final boolean drag = provider == Provider.DRAG;
         final boolean touch = provider == Provider.TOUCH;
         final boolean wave = provider == Provider.WAVE;
-        final boolean persistence=provider==Provider.PERSISTENCE;
+        final boolean restart=provider==Provider.RESTART;
+        final boolean persistence=provider==Provider.PERSISTENCE || restart;
         if (persistence && (!verifyRunning || !testX64 || directDraw || launcher!=null))
             throw new IllegalArgumentException("Persistence requires independent x64 clients");
         final boolean patched = provider != Provider.ORIGINAL && !wave && !persistence;
@@ -1872,6 +2044,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (stream) scratchName = V69_SCRATCH;
             if (recovery) scratchName = V76_SCRATCH;
             if (persistence) scratchName=V77_ROOT;
+            if (restart) scratchName=V78_ROOT;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -2043,7 +2216,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             // V6 explicitly requests -i; Wine may internally attempt auto --init as well.
             // A foreground server supplies a known-good socket before PE startup.
             serverLog=child(scratch,"v28-foreground-wineserver.log");
-            ProcessBuilder s=new ProcessBuilder(server.getAbsolutePath(),"-f","-d",prepareWindow ? "-p30" : "-p");
+            ProcessBuilder s=serverBuilder(server,prepareWindow);
             s.directory(scratch);
             s.redirectErrorStream(true);
             s.redirectOutput(serverLog);
@@ -2294,7 +2467,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && persistence) {
-                            return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib);
+                            return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib,restart);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

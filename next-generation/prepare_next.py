@@ -4176,10 +4176,9 @@ ui = ui.replace(anchor, anchor + """
 
         try (java.io.InputStream proof = getAssets().open("wine29-v77/x64-persistence-v77.exe")) {
             android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV77(this)
-                    ? "View v77 report" : "Run v77 · Wine persistence");
+            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label78(this));
             persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV77(this,persistenceTest));
+            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV78(this,persistenceTest));
             nextCoreCard.addView(persistenceTest);
         } catch (java.io.IOException absentPersistence) { }
         boolean recoveryAvailable = false;

@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1325](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1325) published, Galaxy v78 Portal restart pending
+
+[Source 5e6d3bca](https://github.com/rgarn023/CharoitePortal/commit/5e6d3bca0899bf085983007a7e8fd8341c674888) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50649154592) passed including reused v77 x64 client byte verification, signing and publication. APK SHA256 f74cb28ef45721deabe8daa5c40f5c4f52b3f01db63114276011013993fbef4e. Twenty local tests passed. Runtime readiness remains an engineering estimate of 87% following v77, separate from release scope.
+
+Update com.charoitx in place and observe automatic return. System → Run v78 · Save before restart → Save once. Wait for “Stage 1 saved”. Only then tap App info → Force stop Meteorite Alpha and confirm. Reopen Meteorite Alpha from Apps on the same build. System → Verify v78 · After restart → Verify. Copy final report. If stage one fails, copy its report instead. Saved test reports → Wine v78 · Portal restart. No clearing storage, uninstalling, updating between stages or rerunning v77. Preserve all existing test data, stable Portal, games, saves, prefixes and rootfs.
+
+Stage one creates a separate private v78 environment and saves test data through the verified Windows writer. Stage two requires a different PID and later Android process start time, checks file and HKCU before Wine startup, verifies saved runtime fingerprint and reader hash, then runs the reader without supplying the expected value. No device reboot or external game claim. Await device proof before raising the estimate.
+
 ## 2026-12-20 UTC — Galaxy build 1324 v77 persistence passed
 
 Galaxy API 37, x64 / FEX. Writer exited 77 with successful registry flush. Original private Wine server exited and the test file and HKCU value matched on disk. Independent reader exited 78 and recovered the original value while the second server was live. All v77 gates passed. No rerun needed. This establishes Wine server restart persistence within one Portal session.

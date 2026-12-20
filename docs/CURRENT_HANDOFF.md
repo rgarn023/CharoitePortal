@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1335 V84 multi-file Orbit passed
+
+Owner's x64 / FEX device report confirms setup exit 84, three independent installed copies on private C:, writer exit 77, server stopped with profile, HKCU, progress, resources and configuration verified. Reader exit 78 with original value recovered and live second server. Level 7, score 42, default volume 65 and separate user volume 35 survived a private Wine server restart. No repeat needed. This verifies the controlled multi-file installation and configuration, not audible output, arbitrary third-party installation or Android update return. No 1335 updater observation supplied.
+
+Suggested V85: launch the installed program from its own working directory using relative paths for the nested level and audio settings, then verify readback after a cold Portal restart. Keep separate private test environments and preserve all earlier data. Continue visible progress bars and distinguish the approximate runtime engineering estimate from Beta and 1.0.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1335](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1335) published, V84 multi-file Orbit pending on Galaxy
 
 [Source 2536d99d](https://github.com/rgarn023/CharoitePortal/commit/2536d99db37971796ff27f3872f733e248254508) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50669669557) passed including packaged byte comparisons, UI wiring, signing and release. APK SHA256 23751472d822127968e6a276c3242ed62ed2e9ab38fd204ecfb2b54060acbaa2. [V84 x64 fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50669135131) compiled and audited against 1334 with 2044 references and zero unresolved imports. ARM64EC source validation, GitHub static checks and 39 local tests passed. Keep visible progress bars. Runtime engineering estimate about 90% pending device evidence, separate from Beta and 1.0.

@@ -54,3 +54,15 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn("result==250 ? 254",fixture)
         self.assertIn("expected=254;",HOST)
         self.assertIn("&& lifecycleOK",HOST)
+
+    def test_retry_is_separate(self):
+        probe=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
+        for source in (HOST,probe):
+            self.assertIn('"charoite-next-wine29-directdraw-v71r"',source)
+        self.assertIn('V71_FIRST="charoite-next-wine29-directdraw-v71"',HOST)
+        self.assertIn('wine29-directdraw-v71-retry-report.json',HOST)
+        self.assertIn('wine29-directdraw-v71-report.json',HOST)
+        self.assertIn('first ? V71_FIRST : V71_SCRATCH',HOST)
+        self.assertIn('original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)',HOST)
+        self.assertIn('pauseNeutral && !keysCancelled && cycle.resumed<0',HOST)
+        self.assertIn('GO HOME NOW',HOST)

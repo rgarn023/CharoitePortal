@@ -4179,7 +4179,7 @@ ui = ui.replace(anchor, anchor + """
             recoveryAvailable = true;
             if (!org.winehq.wine.WineActivity.v71Consumed(this)) {
                 android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Run DirectDraw v71 · Background recovery");
+                streamTest.setText("Retry v71 · Background recovery");
                 streamTest.setAllCaps(false);
                 streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openRecoveryTest(this));
                 nextCoreCard.addView(streamTest);

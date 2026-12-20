@@ -2696,7 +2696,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
     public static final String ROOT86="charoite-next-wine29-drift-v86-";
     private static final String GAME86="656de838b6d4ed33864523a042d0d9b47d9de8f3945329e804f3e4cca203b48a", SETUP86="831815ce46481004407881df0866f62f4e6cb323e453d418460d65d4d000388f", STARS86="7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451";
     private static boolean session86(File scratch) {
-        return RETRY87.equals(scratch.getName()) || ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
+        return ALIGN87.equals(scratch.getName()) || RETRY87.equals(scratch.getName()) || ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
     }
     public static String runInstalled86(Context c,WindowLauncher launcher,boolean reopen) {
         return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,
@@ -2831,22 +2831,48 @@ public final class CharoiteWine29V28FocusedInfProbe {
         if (!"Retry87.exe:4".equals(selector)) throw new SecurityException("Invalid upgrade selector");
         return installed86(c,selector.substring(0,selector.indexOf(':')),GAME87R);
     }
-    private static File patch87(Context c,File scratch,File prefix,File nativeDir,File loader,File server,File lib)
-            throws Exception {
-        if (!scratch.equals(child(c.getNoBackupFilesDir(),RETRY87))
+    public static final String ALIGN87="charoite-next-wine29-drift-v87s";
+    private static final String GAME87S="71a01aabb7added45fd878f2110a29467c6c754b0f8c466f962527d6702b2b3f", SETUP87S="c68dfa51120ec1cf0c042549294ff40f3c5f83f2623b511aba5d2df11168c154", CONFIG87S="aec0f73fac20207b49d1b8f385246f7fd3805d1215e0f7e79744aab9df16dbbf";
+    public static String runAlign87(Context c,WindowLauncher launcher) {
+        return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,Provider.ALIGN87);
+    }
+    public static void requireAlign87(Context c) throws Exception {
+        selected87(c);
+        selectedRetry87(c);
+        for (String name:new String[]{"Align87.exe","align.dat","upgrade.sav"})
+            if (child(disk86(c),"CrystalDrift/"+name).exists())
+                throw new java.io.IOException("Retry or completed save already present");
+    }
+    public static int alignScore87(Context c,int prior,int hits) throws Exception {
+        selectedAlign87(c);
+        return retryScore87(c,prior,hits);
+    }
+    private static File selectedAlign87(Context c) throws Exception {
+        File config=installed86(c,"align.dat",CONFIG87S);
+        String selector=new String(java.nio.file.Files.readAllBytes(config.toPath()),java.nio.charset.StandardCharsets.US_ASCII);
+        if (!"Align87.exe:4".equals(selector)) throw new SecurityException("Invalid upgrade selector");
+        return installed86(c,selector.substring(0,selector.indexOf(':')),GAME87S);
+    }
+    private static File patch87(Context c,File scratch,File prefix,File nativeDir,File loader,File server,File lib,
+                                boolean align) throws Exception {
+        if (!scratch.equals(child(c.getNoBackupFilesDir(),align ? ALIGN87 : RETRY87))
                 || !new File(prefix,"dosdevices/d:").getCanonicalFile().equals(disk86(c)))
-            throw new SecurityException("V87R drive mismatch");
+            throw new SecurityException("V87 patch drive mismatch");
         int prior=prior87(c);
-        requireRetry87(c);
+        if (align) requireAlign87(c); else requireRetry87(c);
+        String version=align ? "v87s" : "v87r";
+        String assets="wine29-"+version+"/";
+        String config=align ? "align.dat" : "retry.dat";
+        String target=align ? "Align87.exe:4" : "Retry87.exe:4";
         File drive=child(prefix,"drive_c"), setup=child(drive,"setup.exe");
-        stageV28SetupModule(readStandaloneAsset(c,"wine29-v87r/setup-v87r.exe",65536),setup,SETUP87R);
-        stageV28SetupModule(readStandaloneAsset(c,"wine29-v87r/x64-ddraw-drift-v87r.exe",524288),child(drive,"payload.exe"),GAME87R);
-        resourceInput84(c,drive,"wine29-v87r/","retry.dat","retry.dat",
-                "Retry87.exe:4".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        stageV28SetupModule(readStandaloneAsset(c,assets+"setup-"+version+".exe",65536),setup,align ? SETUP87S : SETUP87R);
+        stageV28SetupModule(readStandaloneAsset(c,assets+"x64-ddraw-drift-"+version+".exe",524288),
+                child(drive,"payload.exe"),align ? GAME87S : GAME87R);
+        resourceInput84(c,drive,assets,config,config,target.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         int status=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,setup,child(scratch,"patch87.log"));
-        if (status!=88) throw new java.io.IOException("Drift setup exit "+status);
+        if (status!=(align ? 89 : 88)) throw new java.io.IOException("Drift setup exit "+status);
         if (prior!=prior87(c)) throw new SecurityException("V86 score changed");
-        return selectedRetry87(c);
+        return align ? selectedAlign87(c) : selectedRetry87(c);
     }
     static int parse87(byte[] bytes,int prior,int hits) throws java.io.IOException {
         java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
@@ -2856,7 +2882,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return prior+hits;
     }
 
-    private enum Provider { RETRY87, DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { ALIGN87, RETRY87, DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -2916,7 +2942,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
     private static String run(Context context, boolean verifyRunning, boolean testX64,
                               WindowLauncher launcher, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, Provider provider) {
         final boolean recovery = provider == Provider.RECOVERY;
-        final boolean retryGame=provider==Provider.RETRY87;
+        final boolean alignGame=provider==Provider.ALIGN87;
+        final boolean retryGame=alignGame || provider==Provider.RETRY87;
         final boolean driftUpgrade=retryGame || provider==Provider.DRIFT87;
         final boolean installedGame=driftUpgrade || provider==Provider.INSTALL86 || provider==Provider.REOPEN86;
         final boolean reopenGame=driftUpgrade || provider==Provider.REOPEN86;
@@ -2973,7 +3000,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     readDirectDrawV54(context);
                     for (int i = 1; i < 4; i++) readDirectDrawV49(context, i);
                     if (recovery) readV76Fixture(context);
-                    else if (driftUpgrade) { prior87(context); if (retryGame) requireRetry87(context); }
+                    else if (driftUpgrade) { prior87(context); if (alignGame) requireAlign87(context); else if (retryGame) requireRetry87(context); }
                     else if (installedGame) {
                         if (reopenGame) {
                             installed86(context,"Drift.exe",GAME86);
@@ -3105,7 +3132,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             else if (conversion) scratchName = V53_SCRATCH;
             if (wave) scratchName = WAVE_ROOT;
             if (stream) scratchName = V69_SCRATCH;
-            if (installedGame) scratchName=retryGame ? RETRY87 : driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
+            if (installedGame) scratchName=alignGame ? ALIGN87 : retryGame ? RETRY87 : driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
             if (recovery) scratchName = V76_SCRATCH;
             if (persistence) scratchName=V77_ROOT;
             if (restart) scratchName=V78_ROOT;
@@ -3537,7 +3564,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
-                                    retryGame ? patch87(context,scratch,prefix,nativeDir,loader,server,lib).getCanonicalPath() :
+                                    retryGame ? patch87(context,scratch,prefix,nativeDir,loader,server,lib,alignGame).getCanonicalPath() :
                                     driftUpgrade ? upgrade87(context,scratch,prefix,nativeDir,loader,server,lib).getCanonicalPath() :
                                     installedGame ? game86(context,scratch,prefix,nativeDir,loader,server,lib,reopenGame).getCanonicalPath() :
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);

@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Build 1321](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1321) published, v75 combined recovery awaiting Galaxy run
+
+[Source 3dc285fe](https://github.com/rgarn023/CharoitePortal/commit/3dc285fedda7c2775686167b3baf91fc38c6d51c) and [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50588910144). Signing, packaged v72 stream bytes, static checks and publication passed. APK SHA256 86ae184f05bf0d68fb930b2122b329cac770124392a62da147419b769e42b5ed. Ten targeted local tests passed. Simulated Android callback ordering passed for touch cancel and onPause. Reusing the old texture blocked the return signal.
+
+Update com.charoitx in place. Observe automatic startup, wait 20 s before manual reopen if necessary. System → Run v75 · Combined recovery → Run once. Portrait, low volume. Hold FIRE and steer into hits until the app backgrounds itself. Lift both thumbs, wait five seconds, then return through Recents. Wait for Resume, fire and steer to another hit, lift on green. Collect Saved test reports → DirectDraw v75 · Combined recovery, audible recovery observation and whether startup was automatic. If startup fails collect System → Last update report.
+
+Fresh v75 scratch. Controlled game texture removal during onStop and reattachment on resume, same game HWND. Require held input release, one distinct rebound texture before the return marker, fresh neutral frames, resumed input, new hit, waveOut and normal status 254 with isolated marker. This does not prove Android-initiated texture loss, process recreation, rotation, DeX, GPU or external games. Preserve previous reports, stable Portal, existing prefixes, rootfs, games and saves. Include a linked handoff.
+
 ## 2026-12-20 UTC — Build 1320 automatic startup and audible recovery confirmed
 
 Owner confirmed both observations on Galaxy API 37. The boot animation started automatically after updating, and gameplay audio was audible again after returning from the background. v74 is complete. No repeat reports or retest needed. The initiating launcher route remains unknown. Keep the intermittent Home issue under observation during future updates. The next unverified case is background recovery with held FIRE and a replaced game texture in the same run.

@@ -1,3 +1,13 @@
+## 2026-12-20 UTC — Galaxy v70 automatic reopen confirmed, v71 released
+
+Owner confirmed Portal reopened automatically after the build 1312 update. Splash count was not reported. No repeat v70 test needed.
+
+[Experimental build 1313](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1313) from c781d84c. [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50558126396) passed including byte checks and signing. APK SHA256 dd992aff90ca12d6bc08edf5bff201963280b392a4da83e491299dfcedb61e82. Stable release unchanged. [Fixture CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50557889489) artifact 17337852033. All 4526 ordinary references resolved, 23 delay gaps remain. Local Java gate tests and simulated C pause and resumed gameplay passed. Device run pending. Keep estimated runtime readiness around 79%.
+
+Update in place. System → Run DirectDraw v71 · Background recovery → Run once. In portrait hold FIRE and steer into hits. On orange lift both thumbs. Wait for Home 5s then go Home for about five seconds. Return via Recents. Wait for Resume, press FIRE again, move and hit again. Lift on green after 40 play seconds. Copy System → Saved test reports → DirectDraw v71 · Background recovery. Ask about silence while away and audio, image and control recovery. Preserve all data and prior reports. No uninstall or clearing storage.
+
+Require same-process stop/resume, neutral fresh frames with focus, resumed phase, new hit and movement, final release, normal exit 254 and isolated JNI marker. Overall FPS and gap include background time. This tests one controlled background cycle during a paused game. No process-death restoration, arbitrary interruptions or external game claim.
+
 ## 2026-12-19 UTC — Galaxy 1312 v70 callbacks and Portal visibility verified
 
 API 37 reported Android replacing the APK at −2 ms with status 0. No main-process crash or ANR appeared in the report window. Package replacement at +343 ms prompted a launch request. Session success followed at +362 ms. First boot was a launcher intent at +934 ms and Portal became visible at +8043 ms. The 7109 ms interval is consistent with the seven-second splash. Notifications were not allowed, so the shortcut was unavailable.

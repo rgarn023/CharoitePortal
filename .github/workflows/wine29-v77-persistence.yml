@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           BIN="$RUNNER_TEMP/charoite-llvm-mingw/bin"
           mkdir out
-          "$BIN/x86_64-w64-mingw32-clang" -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-stack-protector \
+          "$BIN/x86_64-w64-mingw32-clang" -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-builtin -fno-stack-protector \
             -Wl,--entry,entry -Wl,--no-insert-timestamp -Wl,--subsystem,windows \
             next-generation/charoite-wine/fixtures/x64-persistence-v77.c -o out/x64-persistence-v77.exe -ladvapi32 -lkernel32
           "$BIN/llvm-readobj" --file-headers --coff-imports out/x64-persistence-v77.exe > out/imports.txt

@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — Meteorite Alpha build 1319 published, Galaxy update observation pending
+
+[Release 1319](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1319) from [52dc587f](https://github.com/rgarn023/CharoitePortal/commit/52dc587fdccbf338c4c5bf6c9248a622f174fc28). [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50585303076) passed signing, packaging and publication. Static verification and all six local updater tests passed. APK SHA256 baadf1e1a01f5b9d357850001f83d238332e5be8f9cb3b2a5f0c4d7d4bae3b6f.
+
+Update com.charoitx in place via the app. Leave the phone untouched for 20 seconds after installation. If still on Home, open Meteorite Alpha from Apps. Copy System → Last update report. Record whether the splash appeared automatically and any manual action. Keep notification settings unchanged for this observation. No v73 replay. Preserve stable Portal, games, saves, prefixes, rootfs and reports.
+
+Compare request, return intent delivery to new or existing boot activity, first focus and Portal visibility. The 4 s and 15 s checks observe progress without requesting a duplicate launch. A missing sample is inconclusive. A manual launcher opening can produce focus without update delivery. One automatic success cannot rule out the intermittent Home return. Review the report before v74.
+
 ## 2026-12-20 UTC — Build 1318 returned to Home, launch requested without confirmed delivery
 
 Owner saw Home without a boot animation. Galaxy API 37 reported only the old process exiting for APK replacement at −1 ms. New process +379 ms, package replacement callback +386 ms, session success +403 ms. Launch requested, fallback unused, notifications unavailable. First boot via launcher intent +14235 ms, Portal visible +21329 ms. Boot-to-visible was 7094 ms versus 7104 ms on 1317. No crash or ANR recorded in this report. Owner confirmed intermittent returns to Home and cannot recall tapping the icon on this run. The launch route remains unknown. On the next update record whether the boot activity actually received the update intent, including any delivery to an existing activity. Compare across updates. No need to request the same report again.

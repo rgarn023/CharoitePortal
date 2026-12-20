@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy 1328 Orbit retry installed, post-update crash reported
+
+Owner reports the app crashed after the update. Cause unconfirmed. First collect System → Last update report → Copy report and ask what appeared before it closed (Home, splash, Portal or Android error). Avoid another APK update until Orbit verification on 1328 is complete. If already force-stopped still collect the report.
+
+Stage 1 passed, PID 24191. Both sources verified. CopyFileW returned error 2. Fallback wrote 7168 bytes, installed executable hash matched and setup exited 79. Writer exited 77, first server exited and profile and HKCU were present. No reinstall. After saving the update evidence, force stop only Meteorite Alpha if not already restarted, reopen from Apps on 1328, System → Run v79 · Reopen Orbit → Reopen. Await final report. Preserve prior evidence and app storage.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1328](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1328) published, v79 Orbit retry pending
 
 Galaxy 1327 reached Windows self-install exit 83 after directory creation. CopyFileW from the executing module failed. No Win32 error was logged, so cause unknown. No profile initialization or relaunch verified. Original attempt preserved in Wine v79 · Original Orbit. Do not repeat 1327 or force stop after a failed install.

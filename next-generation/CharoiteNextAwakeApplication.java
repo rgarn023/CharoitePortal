@@ -19,9 +19,12 @@ public final class CharoiteNextAwakeApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        boolean checkReturn = android.os.Build.VERSION.SDK_INT >= 28
+                && "com.charoitx".equals(getPackageName()) && getPackageName().equals(Application.getProcessName())
+                && CharoiteNextInstallStatusReceiver.armRecovery(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
-            public void onActivityCreated(Activity activity, Bundle state) {}
+            public void onActivityCreated(Activity activity, Bundle state) { activityCreated = true; }
 
             @Override
             public void onActivityStarted(Activity activity) {}
@@ -51,5 +54,12 @@ public final class CharoiteNextAwakeApplication extends Application {
             @Override
             public void onActivityDestroyed(Activity activity) {}
         });
+        if (checkReturn) {
+            new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                if (!activityCreated) CharoiteNextInstallStatusReceiver.recoverPending(this);
+            }, 150L);
+        }
     }
+
+    private boolean activityCreated;
 }

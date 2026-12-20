@@ -33,7 +33,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
                 .putString("progress","verified APK").remove("callback").remove("notice")
                 .remove("dispatch").remove("backup").remove("v70_session")
-                .remove("boot_route").remove("boot_ms").remove("visible_ms")
+                .remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
                 .remove("package_ms").remove("success_ms").remove("skip").commit())
             throw new IllegalStateException("Could not save update session");
     }
@@ -69,7 +69,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     route="update intent";
             }
             prefs.edit().putString("boot_route",route)
-                    .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime).apply();
+                    .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime).commit();
         } catch(Exception ignored) { }
     }
 
@@ -135,7 +135,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                             context.getPackageManager().getPackageInfo(context.getPackageName(),0).lastUpdateTime);
                 if(prefs.getLong("expected",-1)==installed)
                     edit.putInt("v70_session",prefs.getInt("session",-1)).remove("session").remove("expected").remove("started")
-                            .putString("progress",prefs.contains("callback") ? "Portal visible" : "Portal visible before return callback");
+                            .putString("progress",prefs.contains("callback") ? "Portal visible" : "Installed, Portal visible without a recorded callback");
                 edit.apply();
             }
         } catch(Exception ignored) { }
@@ -209,7 +209,39 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         } catch(Exception unavailable) { return false; }
     }
 
+    // The package and session broadcasts sometimes leave no record. Give both
+    // first chance. A main process started for an activity must not redirect it.
+    static boolean armRecovery(Context context) {
+        try {
+            SharedPreferences prefs=state(context);
+            if (prefs.getInt("session",-1)<0) return false;
+            PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
+            long build=info.getLongVersionCode();
+            if (prefs.getLong("expected",-1)!=build || prefs.getLong("target",-1)!=build) return false;
+            long delay=System.currentTimeMillis()-info.lastUpdateTime;
+            if (!prefs.contains("process_ms")) prefs.edit().putLong("process_ms",delay).commit();
+            return delay>=0 && delay<=15000 && !prefs.contains("boot_ms")
+                    && prefs.getLong("attempted",-1)!=build;
+        } catch(Exception unavailable) { return false; }
+    }
+
+    static void recoverPending(Context context) {
+        try {
+            SharedPreferences prefs=state(context);
+            int session=prefs.getInt("session",-1);
+            if (session<0 || prefs.contains("boot_ms") || boot.get()!=null
+                    || !"Android approval requested".equals(prefs.getString("progress",""))) return;
+            reopen(context,session,false,true);
+        } catch(RuntimeException unavailable) {
+            android.util.Log.w("NextUpdate","Update recovery unavailable",unavailable);
+        }
+    }
+
     private static void reopen(Context context, int session, boolean replaced) {
+        reopen(context,session,replaced,false);
+    }
+
+    private static void reopen(Context context, int session, boolean replaced, boolean recovery) {
         try {
             String name=context.getPackageName();
             PackageManager manager=context.getPackageManager();
@@ -219,6 +251,15 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
+            if (recovery) {
+                if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>20000
+                        || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
+                        || prefs.getLong("received",-1)==installed) return;
+                String source=Build.VERSION.SDK_INT>=30
+                        ? manager.getInstallSourceInfo(name).getInstallingPackageName()
+                        : manager.getInstallerPackageName(name);
+                if (!name.equals(source)) return;
+            }
             int saved=prefs.getLong("target",-1)==installed ? prefs.getInt("v70_session",-1) : -1;
             if (pending<0 && saved>=0 && !replaced && session!=saved) return;
             if(pending>=0) {
@@ -234,7 +275,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     if(!name.equals(installer)) return;
                 } else if(session<0) return;
             }
-            String event=replaced ? "package_ms" : "success_ms";
+            String event=recovery ? "recovery_ms" : replaced ? "package_ms" : "success_ms";
             Activity active=boot.get();
             boolean starting=active!=null && !active.isFinishing() && !active.isDestroyed();
             boolean attempted=prefs.getLong("attempted",-1)==installed;
@@ -245,6 +286,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (pending>=0) trace.putInt("v70_session",pending);
             if (reason!=null) {
                 if (prefs.getLong("target",-1)==installed) {
+                    if (!recovery && !prefs.contains("callback"))
+                        trace.putString("callback",replaced ? "package replaced" : "session success");
                     if (!attempted && !prefs.contains("skip")) {
                         trace.putString("skip",reason).putString("dispatch","skipped: "+reason)
                                 .putString("callback",replaced ? "package replaced" : "session success")
@@ -254,20 +297,20 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 }
                 return;
             }
+            if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
             if(!trace.putLong("attempted",installed).putLong("target",installed)
-                    .putString("callback",replaced ? "package replaced" : "session success")
                     .putString("progress","installed").remove("expected")
                     .remove("session").remove("started").commit())return;
             Intent launch=returnIntent(context,installed);
-            boolean notified=postReturn(context,launch,false);
-            prefs.edit().putString("notice",notified ? "posted" : "unavailable").apply();
             try {
                 context.startActivity(launch);
-                prefs.edit().putString("dispatch","requested").apply();
+                prefs.edit().putString("dispatch","requested").commit();
             } catch(RuntimeException blocked) {
-                prefs.edit().putString("dispatch",blocked.getClass().getSimpleName()).apply();
+                prefs.edit().putString("dispatch",blocked.getClass().getSimpleName()).commit();
             }
+            boolean notified=postReturn(context,launch,false);
+            prefs.edit().putString("notice",notified ? "posted" : "unavailable").apply();
         } catch(Exception blocked) {
             android.util.Log.w("NextUpdate","Could not reopen Meteorite Alpha",blocked);
         }
@@ -292,6 +335,17 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     case ApplicationExitInfo.REASON_CRASH_NATIVE: reason="native crash"; break;
                     case ApplicationExitInfo.REASON_ANR: reason="unresponsive"; break;
                     case ApplicationExitInfo.REASON_LOW_MEMORY: reason="low memory"; break;
+                    case ApplicationExitInfo.REASON_OTHER:
+                        reason="Android system termination (13)";
+                        String detail=exit.getDescription();
+                        if (detail!=null) {
+                            String lower=detail.toLowerCase(java.util.Locale.ROOT);
+                            // Never copy arbitrary system descriptions or private paths.
+                            if (lower.contains("update") || lower.contains("replace")) reason+=" — update mentioned";
+                            else if (lower.contains("install")) reason+=" — install mentioned";
+                            else if (lower.contains("stop")) reason+=" — stop mentioned";
+                        }
+                        break;
                     default: reason="Android reason "+exit.getReason();
                 }
                 out.append("\n").append(delta).append(" ms  ").append(reason)
@@ -323,6 +377,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +" / "+prefs.getString("notice","unknown")
                     +"\nFirst boot: "+prefs.getString("boot_route","not observed")
                     +"\nTimes relative to APK replacement"
+                    +"\nFirst process / fallback request: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
                     +"\nBoot / Portal visible: "+timing(prefs,"boot_ms")+" / "+timing(prefs,"visible_ms")
                     +"\nPackage replaced / session success: "+timing(prefs,"package_ms")+" / "+timing(prefs,"success_ms");
             }

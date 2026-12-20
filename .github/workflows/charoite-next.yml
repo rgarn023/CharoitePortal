@@ -2301,6 +2301,8 @@ jobs:
             unzip -p "$apk" "assets/wine29-v87s/${file##*/}" | cmp - "$file"
           done
           grep -rFq 'WineActivity.openAlign87(this)' upstream/app/src/main/java
+          grep -rFq 'WineActivity.openControls87(this)' upstream/app/src/main/java
+          grep -rFq 'frameColor(rgb,73,64,173)' upstream/app/src/main/java
           echo WINE29_V87S_PINNED_DRIFT_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
@@ -3427,6 +3429,8 @@ jobs:
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[wine29-v87-controls]")' "$GITHUB_EVENT_PATH" >/dev/null; then
+              notes="Meteorite Alpha • System → V87 controls · Crystal Drift → Reopen & play after exit 231. Use arrows and FIRE. Check sound, then copy the V87 controls report."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v87s/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → V87 alignment · Crystal Drift → Patch & play after exit 115. Check media volume. Return to V87 alignment and copy the report."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v87r/symbols.json' >/dev/null; then

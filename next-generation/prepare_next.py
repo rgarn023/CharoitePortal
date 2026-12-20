@@ -4176,6 +4176,13 @@ ui = ui.replace(anchor, anchor + """
 
         try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
             android.widget.Button play87 = new android.widget.Button(this);
+            play87.setText("V87 controls · Crystal Drift · Play / report");
+            play87.setAllCaps(false);
+            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openControls87(this));
+            nextCoreCard.addView(play87);
+        } catch (java.io.IOException absentGame) { }
+        try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
+            android.widget.Button play87 = new android.widget.Button(this);
             play87.setText("V87 alignment · Crystal Drift · Play / report");
             play87.setAllCaps(false);
             play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openAlign87(this));

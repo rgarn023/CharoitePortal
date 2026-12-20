@@ -3414,8 +3414,116 @@ public final class WineActivity extends Activity {
         }
     }
 
+    private int session86;
+    private static AtomicFile checkpoint86(Context c,int n) {
+        return new AtomicFile(new File(c.getFilesDir(),"wine29-installed-v86-"+n+".json"));
+    }
+    private static org.json.JSONObject row86(Context c,int n) throws Exception {
+        AtomicFile f=checkpoint86(c,n);
+        if (f.getBaseFile().length()>32768) throw new IOException("Oversized report");
+        return new org.json.JSONObject(new String(f.readFully(),StandardCharsets.UTF_8));
+    }
+    private static long build86(Context c) throws Exception {
+        return c.getPackageManager().getPackageInfo(c.getPackageName(),0).getLongVersionCode();
+    }
+    private static void reserve86(Activity portal,int n) {
+        try {
+            AtomicFile f=checkpoint86(portal,n);
+            if (f.getBaseFile().exists()) return;
+            org.json.JSONObject row=new org.json.JSONObject().put("phase","reserved")
+                    .put("portal",android.os.Process.myPid()).put("build",build86(portal));
+            writeStreamRow(f,row);
+            portal.startActivity(new Intent(portal,WineActivity.class).putExtra("installed86",n));
+        } catch (Exception error) {
+            new AlertDialog.Builder(portal).setMessage("Could not open V86. "+error.getClass().getSimpleName())
+                    .setPositiveButton("Close",null).show();
+        }
+    }
+    private static int verify86(Activity portal,int n,int prior,StringBuilder text) throws Exception {
+        org.json.JSONObject r=row86(portal,n);
+        int hits=r.optInt("hits");
+        text.append("\nSession ").append(n).append(" · Portal PID ").append(r.optInt("portal"))
+            .append(" · ").append(r.optString("phase")).append('\n');
+        if (!"fixture".equals(r.optString("phase"))) {
+            String detail=r.optString("detail");
+            text.append(detail.substring(Math.max(0,detail.length()-1400))).append('\n');
+            throw new IOException("Game launch incomplete");
+        }
+        text.append(n==1 ? "Setup exit 86 · " : "Reopened · ").append("installed EXE and stars matched\n")
+            .append("Seconds / frames / shots / hits: ").append(r.optInt("seconds")).append(" / ")
+            .append(r.optInt("frames")).append(" / ").append(r.optInt("shots")).append(" / ").append(hits)
+            .append("\nPause / neutral / new fire / movement: ").append(r.optBoolean("pause")).append(" / ")
+            .append(r.optBoolean("neutral")).append(" / ").append(r.optBoolean("freshFire")).append(" / ")
+            .append(r.optBoolean("freshMove")).append('\n');
+        boolean normal=false;
+        if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.R) {
+            ActivityManager manager=portal.getSystemService(ActivityManager.class);
+            for (ApplicationExitInfo e:manager.getHistoricalProcessExitReasons(portal.getPackageName(),r.getInt("pid"),20)) {
+                if (!(portal.getPackageName()+":wine29_display").equals(e.getProcessName())
+                        || e.getPid()!=r.getInt("pid") || e.getTimestamp()<r.getLong("timestamp")) continue;
+                text.append("Android reason / exit: ").append(e.getReason()).append(" / ").append(e.getStatus()).append('\n');
+                normal=e.getReason()==ApplicationExitInfo.REASON_EXIT_SELF && e.getStatus()==253;
+                break;
+            }
+        }
+        String log=streamLog(portal,com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.ROOT86+n);
+        boolean marker=java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
+        text.append("JNI exit marker: ").append(marker).append('\n');
+        if (!normal || !marker) throw new IOException("Waiting for normal exit 253 and JNI marker");
+        if (r.optBoolean("cancelled") || r.optInt("seconds")!=40 || r.optInt("frames")<3
+                || r.optInt("shots")<3 || hits<=r.optInt("pauseHits") || r.optInt("pauseHits")<=0
+                || (r.optInt("pauseRelease")&16)==0 || r.optLong("response",-1)<0)
+            throw new IOException("Missing gameplay evidence");
+        for (String key:new String[]{"pause","neutral","freshFire","freshMove","overlap","moved","released","complete"})
+            if (!r.optBoolean(key)) throw new IOException("Missing "+key);
+        int total=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.score86(portal,n,prior,hits);
+        text.append("Saved hits: ").append(prior).append(" + ").append(hits).append(" = ").append(total).append('\n');
+        return total;
+    }
+    public static void openInstalled86(Activity portal) {
+        if (!"com.charoitx".equals(portal.getPackageName())) return;
+        StringBuilder text=new StringBuilder("V86 · Installed Crystal Drift · x64 / FEX · CPU\n");
+        int next=0;
+        try {
+            long build=build86(portal);
+            if (!checkpoint86(portal,1).getBaseFile().exists()) {
+                text.append("Install once on a new private game drive. Two 40-second sessions share this game and its score. After play, return to this button for results.\n");
+                next=1;
+            } else {
+                org.json.JSONObject first=row86(portal,1);
+                text.append("Build ").append(first.getLong("build")).append(" · API ").append(Build.VERSION.SDK_INT).append('\n');
+                int prior=verify86(portal,1,0,text);
+                if (checkpoint86(portal,2).getBaseFile().exists()) {
+                    org.json.JSONObject second=row86(portal,2);
+                    if (second.getLong("build")!=first.getLong("build") || first.getInt("portal")==second.getInt("portal"))
+                        throw new IOException("Expected a fresh Portal process on the same build");
+                    verify86(portal,2,prior,text);
+                    text.append("RESULT: PASS — installed game restored and increased your score after Portal restart. waveOut completed. Confirm sound by ear.");
+                } else if (build!=first.getLong("build")) text.append("Reopening requires the original build.");
+                else if (first.getInt("portal")==android.os.Process.myPid())
+                    text.append("Score verified. Force stop only Meteorite Alpha in App info, reopen it and tap V86 again. Keep app data.");
+                else {
+                    text.append("Fresh Portal process. Look for ").append(prior).append(" saved hit marks near the top.\n");
+                    next=2;
+                }
+            }
+        } catch (Exception error) {
+            text.append("RESULT: NOT VERIFIED — ").append(error instanceof IOException ? error.getMessage() : error.getClass().getSimpleName());
+        }
+        final int play=next;
+        if (play>0) text.append("\nPortrait · low volume. Hold FIRE and steer below targets. Lift both thumbs on orange. At Resume, fire and move again. Lift both on green. Check sound before and after pause.");
+        String body=text.toString();
+        AlertDialog.Builder dialog=new AlertDialog.Builder(portal).setTitle("V86 · Crystal Drift")
+                .setMessage(body).setNegativeButton("Close",null)
+                .setNeutralButton("Copy report",(d,w)->copyReportText(portal,"V86",body));
+        if (play>0) dialog.setPositiveButton(play==1 ? "Install & play" : "Reopen & play",(d,w)->reserve86(portal,play));
+        dialog.show();
+    }
+
     private static final String V69_SCRATCH="charoite-next-wine29-directdraw-v69";
     private static AtomicFile v69Checkpoint(Context context) {
+        if (context instanceof WineActivity && ((WineActivity)context).session86!=0)
+            return checkpoint86(context,((WineActivity)context).session86);
         return new AtomicFile(new File(context.getFilesDir(),"wine29-directdraw-v69-report.json"));
     }
     private static org.json.JSONObject readV69(Context context) throws Exception {
@@ -3435,7 +3543,9 @@ public final class WineActivity extends Activity {
     }
 
     private static void writeV69(Context context, org.json.JSONObject row) throws IOException {
-        AtomicFile file = v69Checkpoint(context);
+        writeStreamRow(v69Checkpoint(context),row);
+    }
+    private static void writeStreamRow(AtomicFile file,org.json.JSONObject row) throws IOException {
         FileOutputStream output = file.startWrite();
         try {
             output.write(row.toString().getBytes(StandardCharsets.UTF_8));
@@ -3448,6 +3558,11 @@ public final class WineActivity extends Activity {
 
     private static void recordV69(Context context, String phase, String detail) throws Exception {
         org.json.JSONObject row = new org.json.JSONObject();
+        if (context instanceof WineActivity && ((WineActivity)context).session86!=0) {
+            org.json.JSONObject previous=readV69(context);
+            if (previous.getLong("build")!=build86(context)) throw new IOException("Build changed");
+            row.put("portal",previous.getInt("portal"));
+        }
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());
         row.put("timestamp", System.currentTimeMillis());
@@ -3485,7 +3600,11 @@ public final class WineActivity extends Activity {
 
     private static String directDrawV69Log(Activity portal) throws IOException {
         File base = portal.getNoBackupFilesDir().getCanonicalFile();
-        File log = new File(base, V69_SCRATCH + "/directdraw-v69-native.log");
+        return streamLog(portal,V69_SCRATCH);
+    }
+    private static String streamLog(Activity portal,String root) throws IOException {
+        File base=portal.getNoBackupFilesDir().getCanonicalFile();
+        File log = new File(base, root + "/directdraw-v69-native.log");
         if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
         try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
             long size = input.length();
@@ -5118,7 +5237,9 @@ public final class WineActivity extends Activity {
         directDrawV65 = getIntent().getBooleanExtra("directDrawV65", false);
         directDrawV66 = getIntent().getBooleanExtra("directDrawV66", false);
         directDrawV76 = getIntent().getBooleanExtra("directDrawV76", false);
-        directDrawV69 = getIntent().getBooleanExtra("directDrawV69", false);
+        session86=getIntent().getIntExtra("installed86",0);
+        if (session86<0 || session86>2) { finish(); return; }
+        directDrawV69 = session86!=0 || getIntent().getBooleanExtra("directDrawV69", false);
         directDrawV67 = getIntent().getBooleanExtra("directDrawV67", false);
         waveOutV68 = getIntent().getBooleanExtra("waveOutV68",false);
         if (waveOutV68) {
@@ -5181,11 +5302,13 @@ public final class WineActivity extends Activity {
                 if (!"reserved".equals(readV69(this).getString("phase"))) { finish(); return; }
                 recordV69(this, "preparing", "Preparing only the new v69 private prefix.");
             } catch (Exception failure) { finish(); return; }
-            result.setText("Preparing private DirectDraw v69 test… wait for the arrows and FIRE.");
+            result.setText(session86!=0 ? "Preparing installed Crystal Drift · session "+session86+"…" : "Preparing private DirectDraw v69 test… wait for the arrows and FIRE.");
             layout.addView(result);
             setContentView(layout);
             new Thread(() -> {
-                String checked = com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV69(this, this::launchDirectDrawV69Fixture);
+                String checked = session86!=0
+                        ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runInstalled86(this,this::launchDirectDrawV69Fixture,session86==2)
+                        : com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runDirectDrawV69(this, this::launchDirectDrawV69Fixture);
                 runOnUiThread(() -> {
                     try {
                         org.json.JSONObject row = readV69(this);

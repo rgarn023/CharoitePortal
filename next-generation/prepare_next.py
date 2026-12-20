@@ -4174,6 +4174,13 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
+        try (java.io.InputStream proof = getAssets().open("wine29-v86/setup-v86.exe")) {
+            android.widget.Button play86 = new android.widget.Button(this);
+            play86.setText("V86 · Installed Crystal Drift · Play / report");
+            play86.setAllCaps(false);
+            play86.setOnClickListener(v -> org.winehq.wine.WineActivity.openInstalled86(this));
+            nextCoreCard.addView(play86);
+        } catch (java.io.IOException absentGame) { }
         try (java.io.InputStream proof = getAssets().open("wine29-v85/x64-orbit-v85.exe")) {
             android.widget.Button persistenceTest = new android.widget.Button(this);
             persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label85(this));

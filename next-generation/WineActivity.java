@@ -2185,8 +2185,10 @@ public final class WineActivity extends Activity {
     /** Open existing reports only. Never call a test launcher from this menu. */
     public static void showSavedReports(Activity portal) {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
+        if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasOriginalOrbit(portal))
+            reports.put("Wine v79 · Original Orbit", () -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.originalOrbit(portal));
         if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV79(portal))
-            reports.put("Wine v79 · Orbit persistence", () -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.showV79(portal));
+            reports.put("Wine v79 · Orbit retry", () -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.showV79(portal));
         if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV78(portal))
             reports.put("Wine v78 · Portal restart", () -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.showV78(portal));
         if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV77(portal))

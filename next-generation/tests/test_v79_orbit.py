@@ -54,3 +54,27 @@ class Check {
             self.assertNotIn(forbidden,after)
         self.assertIn('RegQueryValueExW(h,L"Accent"',after)
         self.assertIn('return 85;',after)
+
+    def test_private_retry(self):
+        self.assertIn('"charoite-next-wine29-orbit-v79r"',JAVA)
+        self.assertIn('"wine29-v79-orbit-retry"',JAVA)
+        self.assertIn('getSharedPreferences("wine29-v79-orbit",Context.MODE_PRIVATE).getString("report"',JAVA)
+        self.assertIn('stageV28SetupModule(payload,child(prefix,"drive_c/orbit-package.bin"),ORBIT_SHA)',JAVA)
+        self.assertIn('CreateFileW(installed,GENERIC_WRITE,0,NULL,CREATE_NEW',C)
+        self.assertNotIn('CREATE_ALWAYS',C)
+        self.assertIn('if (!orbitInstalled(prefix)) return',JAVA)
+
+    def test_event_filter(self):
+        code=JAVA[JAVA.index('    private static String orbitEvents'):JAVA.index('    private static String checkV77')]
+        source="import java.io.*; import java.nio.file.*; class Events {\n"+code+r'''
+        public static void main(String[] args) throws Exception {
+            File log=new File(args[0],"log");
+            Files.writeString(log.toPath(),"private /path\nORBIT79 C 0000000002\r\nORBIT79 P 0000008192\nORBIT79 C text\n");
+            String result=orbitEvents(log);
+            if (!result.equals("CopyFileW error: 2\nPackage bytes written: 8192\n")) throw new AssertionError(result);
+        }}
+'''
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/'Events.java'
+            f.write_text(source)
+            subprocess.run(['java',str(f),d],check=True,timeout=60)

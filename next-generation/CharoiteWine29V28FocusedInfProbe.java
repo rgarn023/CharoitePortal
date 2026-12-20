@@ -1551,10 +1551,21 @@ public final class CharoiteWine29V28FocusedInfProbe {
         });
         b.show();
     }
-    private static final String V79_ROOT="charoite-next-wine29-orbit-v79";
+    private static final String V79_ROOT="charoite-next-wine29-orbit-v79r";
     private static final String V79_PENDING="Orbit installed";
     private static android.content.SharedPreferences state79(Context c) {
-        return c.getSharedPreferences("wine29-v79-orbit",Context.MODE_PRIVATE);
+        return c.getSharedPreferences("wine29-v79-orbit-retry",Context.MODE_PRIVATE);
+    }
+    public static boolean hasOriginalOrbit(Context c) {
+        return c.getSharedPreferences("wine29-v79-orbit",Context.MODE_PRIVATE).contains("report");
+    }
+    public static void originalOrbit(android.app.Activity a) {
+        String report=a.getSharedPreferences("wine29-v79-orbit",Context.MODE_PRIVATE).getString("report","No prior report");
+        new android.app.AlertDialog.Builder(a).setTitle("v79 · Original Orbit attempt")
+            .setMessage(report).setPositiveButton("Copy report",(d,i)->{
+                android.content.ClipboardManager clip=a.getSystemService(android.content.ClipboardManager.class);
+                if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Original v79",report));
+            }).setNegativeButton("Close",null).show();
     }
     public static boolean hasV79(Context c) {
         return state79(c).contains("phase") || new File(c.getNoBackupFilesDir(),V79_ROOT).exists();
@@ -1565,7 +1576,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 android.os.Process.myPid(),android.os.Process.getStartElapsedRealtime());
     }
     public static String label79(Context c) {
-        if (!hasV79(c)) return "Run v79 · Install Orbit";
+        if (!hasV79(c)) return "Run v79 · Orbit retry";
         if ("saved".equals(state79(c).getString("phase","")))
             return restarted79(c) ? "Run v79 · Reopen Orbit" : "v79 · Restart instructions";
         return "View v79 report";
@@ -1668,7 +1679,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return new ProcessBuilder(server.getAbsolutePath(),"-f","-d",window ? "-p30" : "-p");
     }
 
-    private static final String ORBIT_SHA="bf7e86962102651b5fc411587a43e13c944a41a1bad15c22ee4fbc3099967c88";
+    private static final String ORBIT_SHA="43152de8743d88075aed68b1f0196015a88edfe6ce62b40f9a1dba4f89295c52";
     private static final String ORBIT_PATH="drive_c/CharoiteOrbit/Orbit.exe";
     private static boolean orbitProfile(File prefix,String token) throws Exception {
         File f=new File(prefix,"drive_c/CharoiteOrbit/profile.dat");
@@ -1800,9 +1811,34 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return value.contains("\"Launch\"=\""+token+"\"");
     }
 
+    private static String orbitEvents(File log) throws Exception {
+        if (!log.isFile() || log.length()>65536 || !log.getAbsoluteFile().equals(log.getCanonicalFile()))
+            return "Installer diagnostics unavailable\n";
+        StringBuilder result=new StringBuilder();
+        String output=new String(java.nio.file.Files.readAllBytes(log.toPath()),java.nio.charset.StandardCharsets.US_ASCII);
+        for (String line:output.split("\\r?\\n")) {
+            if (!line.matches("ORBIT79 [CMSRNDWP] [0-9]{10}")) continue;
+            long number=Long.parseLong(line.substring(10));
+            String label;
+            switch(line.charAt(8)) {
+                case 'C': label="CopyFileW error"; break;
+                case 'M': label="Module copy succeeded"; break;
+                case 'P': label="Package bytes written"; break;
+                case 'S': label="Package open error"; break;
+                case 'R': label="Package read error"; break;
+                case 'N': label="Invalid package size or header, bytes"; break;
+                case 'D': label="Destination create error"; break;
+                default: label="Destination write or flush error";
+            }
+            result.append(label).append(": ").append(number).append('\n');
+            if (result.length()>300) break;
+        }
+        return result.length()==0 ? "No installer event recorded\n" : result.toString();
+    }
+
     private static String checkV77(Context context,File nativeDir,File loader,File server,Process original,ProcessBuilder pb,
                                    File scratch,File prefix,File lib,boolean restart,boolean orbit) {
-        StringBuilder trace=new StringBuilder(orbit ? "V79 Orbit · x64 / FEX\n" : restart ? "V78 writer · x64 / FEX\n" : "V77 persistence · x64 / FEX\n");
+        StringBuilder trace=new StringBuilder(orbit ? "V79 Orbit retry · x64 / FEX\n" : restart ? "V78 writer · x64 / FEX\n" : "V77 persistence · x64 / FEX\n");
         try {
             File expected=child(context.getNoBackupFilesDir(),orbit ? V79_ROOT : restart ? V78_ROOT : V77_ROOT);
             if (!scratch.equals(expected) || !expected.equals(expected.getCanonicalFile())
@@ -1812,11 +1848,17 @@ public final class CharoiteWine29V28FocusedInfProbe {
             File exe;
             if (orbit) {
                 File installer=child(lib,"x64-orbit-v79.exe");
-                stageV28SetupModule(readStandaloneAsset(context,"wine29-v79/x64-orbit-v79.exe",65536),installer,ORBIT_SHA);
+                byte[] payload=readStandaloneAsset(context,"wine29-v79/x64-orbit-v79.exe",65536);
+                stageV28SetupModule(payload,installer,ORBIT_SHA);
+                stageV28SetupModule(payload,child(prefix,"drive_c/orbit-package.bin"),ORBIT_SHA);
+                trace.append("Build ").append(context.getPackageManager().getPackageInfo(PACKAGE,0).versionCode)
+                     .append(" · Both source hashes matched\n");
                 if (new File(prefix,"drive_c/CharoiteOrbit").exists()) return trace+"RESULT: destination already exists";
                 int setup=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,installer,child(scratch,"install.log"),"I");
                 trace.append("Self-install exit (79 expected): ").append(setup).append('\n');
-                if (setup!=79 || !original.isAlive() || !orbitInstalled(prefix)) return trace+"RESULT: install incomplete";
+                trace.append(orbitEvents(child(scratch,"install.log")));
+                if (setup!=79 || !original.isAlive()) return trace+"RESULT: install incomplete";
+                if (!orbitInstalled(prefix)) return trace+"RESULT: installed executable missing or hash mismatch";
                 exe=new File(prefix,ORBIT_PATH);
                 trace.append("Installed executable hash matched\n");
             } else {

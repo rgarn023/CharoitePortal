@@ -1799,13 +1799,13 @@ jobs:
           set -euo pipefail
           test -s upstream/app/src/main/assets/wine29-v69-stream/symbols.json
           archive="$RUNNER_TEMP/v79.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17376411347/zip" > "$archive"
-          echo "4907633e2f51add2e8873f24f1db2e99f2ec4dc40f4100a91362559ddc9e350c  $archive" | sha256sum --check
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17375804365/zip" > "$archive"
+          echo "1e6093f8cea431ada94dd80a5ab696c1cde3abaa7d2288d524111ebec946455b  $archive" | sha256sum --check
           dest=upstream/app/src/main/assets/wine29-v79
           mkdir "$dest"
           unzip -q "$archive" x64-orbit-v79.exe symbols.json -d "$dest"
-          echo "bf7e86962102651b5fc411587a43e13c944a41a1bad15c22ee4fbc3099967c88  $dest/x64-orbit-v79.exe" | sha256sum --check
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==2044 and not r["delay_unresolved"]' "$dest/symbols.json"
+          echo "43152de8743d88075aed68b1f0196015a88edfe6ce62b40f9a1dba4f89295c52  $dest/x64-orbit-v79.exe" | sha256sum --check
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==2045 and not r["delay_unresolved"]' "$dest/symbols.json"
 
       - name: Apply the allocated Android version
         env:
@@ -3158,7 +3158,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v79/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • System → Run v79 · Install Orbit. Wait for Orbit installed. Force stop Meteorite Alpha from App info. Open from Apps and select System → Run v79 · Reopen Orbit."
+              notes="Meteorite Alpha • System → Run v79 · Orbit retry. Wait for Orbit installed. Force stop Meteorite Alpha from App info. Open from Apps and select System → Run v79 · Reopen Orbit."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v77/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run v78 · Save before restart. Wait for Stage 1 saved. Force stop Meteorite Alpha from App info, reopen, then System → Verify v78 · After restart. Keep app data intact."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v76-stream/symbols.json' >/dev/null; then

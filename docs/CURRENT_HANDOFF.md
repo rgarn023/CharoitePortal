@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1333 V83 direct copy passed, intermittent post-update incident reported again
+
+Owner reports C:\setup.exe 7680 bytes, verified hash, no fallback package. Setup 79, direct CopyFileW true, distinct matching files true, installed writer 77, private server stopped with profile/HKCU/progress verified. Second server live, reader 78 and original value recovered, level 7 score 42. PASS. Use private C: staging for future Orbit installers. No need to repeat. Runtime-folder module path remains unresolved. Keep visible progress bars and separate the runtime engineering estimate from overall release readiness.
+
+Owner also reports another apparent crash after update, intermittent. Cause unknown. Keep build 1333 until System → Last update report → Copy report is collected. Ask what appeared before the interruption (Home without splash, splash, Portal, Android error) and whether reopening was manual or automatic. Check exit reason and times, request/delivery, boot/focus/visibility, notification and 4/15 second checks. Do not infer a crash or missed return from the Orbit report alone. Preserve stable Portal, existing environments, data and earlier reports.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1333](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1333) published, v83 direct install pending on Galaxy
 
 [Source 0c213d94](https://github.com/rgarn023/CharoitePortal/commit/0c213d947ee38ddf586a92e69e32232bc3d70eeb) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50664580700) passed including exact Orbit 1 asset verification, UI wiring, signing and release. APK SHA256 e4b069e5bd99d68fe02e65a545bbd3f4113de59f28fb525883a80fd882493a28. 36 local tests and GitHub static checks passed. Continue visible progress bars. Runtime engineering estimate still about 90%, separate from unscored Beta and 1.0.

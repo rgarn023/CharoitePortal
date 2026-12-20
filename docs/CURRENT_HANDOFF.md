@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy build 1325 v78 Portal restart persistence passed
+
+API 37 x64 / FEX. Writer PID 26214, exit 77, original server exited and both disk checks passed. New Android process PID 27275 verified the original file and HKCU value before Wine launched. Runtime and reader hashes matched. Reader exit 78, original value recovered and second server live. No v78 rerun needed. This establishes persistence across a Portal process restart in the dedicated v78 prefix. Automatic startup after the APK update is a separate observation and remains unreported for 1325.
+
+Next proposed milestone is to verify an installed Windows application can reopen from its saved location and load its own settings in an isolated test environment. No external game, device reboot or GPU claim. Preserve v78 evidence, previous reports, stable Portal, games, saves, existing prefixes and rootfs.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1325](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1325) published, Galaxy v78 Portal restart pending
 
 [Source 5e6d3bca](https://github.com/rgarn023/CharoitePortal/commit/5e6d3bca0899bf085983007a7e8fd8341c674888) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50649154592) passed including reused v77 x64 client byte verification, signing and publication. APK SHA256 f74cb28ef45721deabe8daa5c40f5c4f52b3f01db63114276011013993fbef4e. Twenty local tests passed. Runtime readiness remains an engineering estimate of 87% following v77, separate from release scope.

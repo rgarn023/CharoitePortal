@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Meteorite Alpha build 1324](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1324) published, Galaxy v77 persistence pending
+
+[Source c85da265](https://github.com/rgarn023/CharoitePortal/commit/c85da265efdcdec6d56c74c977b46c70df6a6cca) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50645041152) packaging, byte comparison, signing and release passed. APK SHA256 1351a379d953817170536ef854476b71ef27199ba0225b6626a30c30aab5f4f0. [x64 probe](https://github.com/rgarn023/CharoitePortal/actions/runs/50644617741) audit 2041 ordinary references, no unresolved ordinary or delay imports. Seventeen targeted local tests and simulated Windows file and registry calls passed. Build 1323 stopped on launcher count before publication. Reused the original private server launcher without changing the existing isolation test.
+
+Update com.charoitx in place. Observe whether startup was automatic. System → Run v77 · Wine persistence → Run once. Remain in Portal until the report opens. No manual restart or gameplay. Copy report, also accessible from Saved test reports → Wine v77 · Persistence. If startup fails, collect System → Last update report. Preserve the v77 private directory, prior reports, games, saves, stable Portal, existing prefixes and rootfs.
+
+New one-shot prefix. Windows writer receives a random value, creates a new file and HKCU setting. Writer exit 77 (68 means flush unavailable, still requires both disk checks). Require original private server exit, matching file and user.reg data on disk, new private server, second x64 process reading both values with no expected value supplied, exact stdout echo, status 78 and live server. Does not test a full Android app relaunch, reboot, or external game yet. Runtime estimate remains 85% pending evidence. Keep separate from beta and 1.0 release scope.
+
 ## 2026-12-20 UTC — v76 complete on Galaxy build 1322
 
 Owner confirmed automatic startup after updating and audible music and effects after both returns. Exact launcher route remains unconfirmed. Runtime engineering estimate now 85%, separate from Beta and overall release scope. Next proposed milestone is isolated persistence across launches, preserving existing data.

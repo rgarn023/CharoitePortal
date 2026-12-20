@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy v72 retry passed on build 1317
+
+Galaxy S26 Ultra API 37, experimental com.charoitx. Both v72 runs passed live background recovery. Retry completed 40 play seconds, 274 shots, 56 hits (19 before pause, 37 after), all eight directions, 32 ms first FIRE echo. Android away 7472 ms, qualified recovery frame 521 ms after resume. Active FPS 19.5 → 19.6. Overall 16.9 includes time away. Neutral input, fresh movement and firing, waveOut completion, expected exit 254 and isolated JNI marker verified.
+
+FIRE was already up at Android pause. Release mask 0. Automatic release of held FIRE remains untested on the phone. Ask whether sound stopped and returned. Texture losses/restorations 0/0. Both v72 attempts consumed. Avoid repeating the same gesture. Proposed v73 should deliberately recreate the rendering surface, require observed loss, restoration and fresh Wine frames in the same process. Use a controlled held-key check separately. CPU fixture only. Automatic update route and missing-callback fallback remain unconfirmed. Preserve stable Portal, games, saves, prefixes, rootfs and prior reports. Include linked copyable handoffs.
+
 ## 2026-12-20 UTC — Galaxy build 1317 reached Portal, late permission change exit
 
 Current experimental app com.charoitx on Galaxy S26 Ultra, Android API 37. Build 1317 installed. First process +407 ms, package replaced callback +410 ms, session success +417 ms. Launch requested. Launcher intent +1039 ms, Portal visible +8143 ms. Notifications unavailable. No fallback request. Confirm whether Portal opened without a tap and how many splash screens appeared. The missing-callback recovery path remains untested on device.

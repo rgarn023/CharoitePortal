@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1320 v74 Background FIRE passed
+
+Owner report, com.charoitx. Held mask 25 fully released through onPause in 13 ms. Android stopped for 3919 ms, retained the texture (0 losses or restorations), then showed Windows frame 271 after 270 in 54 ms from resume. Neutral echo, fresh FIRE and movement, 40/40 seconds, 265 shots, 56 hits (17 before pause, 39 after), all eight directions and final release verified. Active FPS 19.6 to 19.5. Overall 18.0 includes time away. Normal exit 254 and isolated JNI marker confirm fixture and waveOut completion. Audible recovery awaits owner confirmation. No combined background plus texture loss, GPU or external game claim. No v74 rerun.
+
+Update return remains separate. “Portal opened without confirmed return delivery” does not identify who launched it. Obtain build 1320 System → Last update report before another installation, and ask whether the splash appeared automatically. Preserve prior reports, stable Portal, games, saves, existing prefixes and rootfs.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1320](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1320) published, v74 Galaxy observation pending
 
 [Source 5182c4f0](https://github.com/rgarn023/CharoitePortal/commit/5182c4f04ba76ae776c511fbf645a99ddefa7267) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50586569209) passed including signing and release. APK SHA256 0cee437977db29370b9472517bfb9148d96357bb9481849bec93ae43c83fccb8. Static checks, nine targeted local tests and simulated cancel-first and pause-first callbacks passed. Device result pending.

@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy build 1324 v77 persistence passed
+
+Galaxy API 37, x64 / FEX. Writer exited 77 with successful registry flush. Original private Wine server exited and the test file and HKCU value matched on disk. Independent reader exited 78 and recovered the original value while the second server was live. All v77 gates passed. No rerun needed. This establishes Wine server restart persistence within one Portal session.
+
+Proposed v78: verify persistence across distinct Android app processes using a dedicated test prefix. Require proof of process change and a read-only check of prior test data before any recreation. Preserve v77 evidence, earlier prefixes, stable Portal, games, saves, rootfs and reports. No device reboot, external game or GPU claim. Build 1324 automatic startup not yet reported.
+
 ## 2026-12-20 UTC — [Meteorite Alpha build 1324](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1324) published, Galaxy v77 persistence pending
 
 [Source c85da265](https://github.com/rgarn023/CharoitePortal/commit/c85da265efdcdec6d56c74c977b46c70df6a6cca) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50645041152) packaging, byte comparison, signing and release passed. APK SHA256 1351a379d953817170536ef854476b71ef27199ba0225b6626a30c30aab5f4f0. [x64 probe](https://github.com/rgarn023/CharoitePortal/actions/runs/50644617741) audit 2041 ordinary references, no unresolved ordinary or delay imports. Seventeen targeted local tests and simulated Windows file and registry calls passed. Build 1323 stopped on launcher count before publication. Reused the original private server launcher without changing the existing isolation test.

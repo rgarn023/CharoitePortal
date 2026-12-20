@@ -168,8 +168,8 @@ public final class CharoiteNextUpdateChecker {
                             +"Download the APK inside Charoite Portal (Meteorite Alpha) and ask Android to install "
                             +"the verified update? No browser or file manager is needed. "
                             +"Android will ask for approval and close the old build. Meteorite Alpha will try to reopen. "
-                            +(notifications ? "If it stays closed, tap the update notification or open it from Apps. "
-                                : "Notifications are off. You can enable them for a reopen shortcut or open the app manually. ")
+                            +(notifications ? "If it stays closed, tap the update notification or select Meteorite Alpha in Recent apps. "
+                                : "Notifications are off. You can enable them for a reopen shortcut or open from Recent apps or Apps. ")
                             +"Install OVER the existing com.charoitx app; never uninstall, "
                             +"clear storage or touch stable Portal or Wine prefixes.\n\n"
                             +"Release checksum: "+result.sha256)
@@ -214,7 +214,7 @@ public final class CharoiteNextUpdateChecker {
         AlertDialog.Builder dialog=new AlertDialog.Builder(activity)
                 .setTitle("Update reopen shortcut")
                 .setMessage("Notifications: "+state+".\n\nIf Android leaves you on Home after installation, "
-                        +"tap the update notification or open Meteorite Alpha from Apps. "
+                        +"tap the update notification or select Meteorite Alpha in Recent apps or Apps. "
                         +"Notifications are optional. Enabling them does not guarantee automatic launch.")
                 .setNegativeButton("Close",null)
                 .setNeutralButton("Settings",(d,w)->

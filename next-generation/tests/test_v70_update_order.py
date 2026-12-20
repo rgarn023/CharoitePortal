@@ -17,7 +17,8 @@ class ReturnOrder(unittest.TestCase):
         logic = (part("    static void expect(", "    static void failed(")
                  + part("    private static final String RETURN_BUILD", "    private static void cancelNotice")
                  + part("    public static void portalVisible", "    private static Intent returnIntent")
-                 + part("    static boolean armRecovery(", "    private static void watchReturn("))
+                 + part("    static boolean armRecovery(", "    private static void watchReturn(")
+                 + part("    private static void recordLaunchWarning(", "    private static void watchLaunchPolicy("))
         with tempfile.TemporaryDirectory() as tmp:
             source=Path(tmp)/"Harness.java"
             source.write_text(STUBS + logic + CHECKS)
@@ -67,11 +68,15 @@ class Harness {
         void startActivity(Intent i){launches++;}
     }
     static class Activity extends Context {
+        int getTaskId(){return 8;}
         boolean isFinishing(){return false;}
         boolean isDestroyed(){return false;}
     }
     static class Intent {
         static String ACTION_MAIN="MAIN";
+        static final int FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY=0x100000;
+        int flags;
+        int getFlags(){return flags;}
         String action=ACTION_MAIN;
         String getAction(){return action;}
         boolean hasExtra(String k){return true;}
@@ -89,6 +94,10 @@ class Harness {
     static void cancelNotice(Context c){}
     static boolean postReturn(Context c,Intent i,boolean b){return false;}
     static void watchReturn(Context c,long b){}
+    static void watchLaunchPolicy(Context c,long b){}
+    static void sampleTasks(Context c,SharedPreferences.Editor e,String key) {
+        e.putString(key,"retained").putInt(key+"_id",8);
+    }
     static Intent returnIntent(Context c,long b){
         Intent i=new Intent();i.action="com.charoitx.action.RETURN_AFTER_UPDATE";return i;
     }
@@ -117,6 +126,33 @@ CHECKS = r"""
         for(String key:new String[]{"request_ms","delivery_ms","recovery_ms","callback","package_ms","success_ms","session"})
             check(!launcher.prefs.contains(key));
         check(returnReport(launcher,2).contains("without a recorded return request"));
+        // A history launch may replay a stale return intent. Never count it as delivery.
+        Activity recent=approved(); reopen(recent,42,false);
+        long stamp=recent.prefs.getLong("request_ms",-1);
+        String warning="android.os.strictmode.BackgroundActivityLaunchViolation";
+        recordLaunchWarning(recent.prefs,1,stamp,20,warning);
+        recordLaunchWarning(recent.prefs,2,stamp+1,20,warning);
+        recordLaunchWarning(recent.prefs,2,stamp,4001,warning);
+        recordLaunchWarning(recent.prefs,2,stamp,20,"UnrelatedViolation");
+        check(!recent.prefs.contains("bal_ms"));
+        recordLaunchWarning(recent.prefs,2,stamp,36,warning);
+        recordLaunchWarning(recent.prefs,2,stamp,40,warning);
+        check(recent.prefs.getLong("bal_ms",-1)==36);
+        shortcut="active";
+        check(!checkReturn(recent,2,false) && !checkReturn(recent,2,true));
+        Intent history=returnIntent(recent,2);
+        history.flags=Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY;
+        bootStarted(recent,history,false); noteLauncher(recent,history);
+        portalVisible(recent);
+        check(recent.launches==1 && !recent.prefs.contains("delivery_ms"));
+        check(returnReport(recent,2).contains("task history"));
+        check(taskMatch(recent.prefs).equals("same / same / same"));
+        recent.prefs.edit().putInt("task4_id",9).remove("task15_id").apply();
+        check(taskMatch(recent.prefs).equals("same / different / unknown"));
+        expect(recent,43,3);
+        for(String key:new String[]{"bal","bal_ms","task0","task0_id","task4","task4_id",
+                "task15","task15_id","history_boot","boot_task"}) check(!recent.prefs.contains(key));
+        shortcut="absent";
         Activity missing=approved(); reopen(missing,42,false);
         missing.prefs.edit().putString("notice","posted").apply();
         check(checkReturn(missing,2,false) && !checkReturn(missing,2,true));

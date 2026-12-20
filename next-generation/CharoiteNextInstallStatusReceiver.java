@@ -32,6 +32,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(!state(context).edit().putInt("session",session).putLong("expected",version)
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
                 .putString("progress","verified APK").remove("callback").remove("notice")
+                .remove("bal").remove("bal_ms").remove("task0").remove("task0_id")
+                .remove("task4").remove("task4_id").remove("task15").remove("task15_id")
+                .remove("history_boot").remove("boot_task")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
@@ -56,6 +59,10 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     // must not leave behind a persistent "boot in progress" lock.
     private static java.lang.ref.WeakReference<Activity> boot = new java.lang.ref.WeakReference<>(null);
 
+    private static boolean fromHistory(Intent intent) {
+        return intent!=null && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0;
+    }
+
     static void bootStarted(Activity activity, Intent intent, boolean restored) {
         boot = new java.lang.ref.WeakReference<>(activity);
         try {
@@ -71,6 +78,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     route="update intent";
             }
             prefs.edit().putString("boot_route",route)
+                    .putInt("boot_task",activity.getTaskId()).putBoolean("history_boot",fromHistory(intent))
                     .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime).commit();
         } catch(Exception ignored) { }
     }
@@ -103,7 +111,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
 
     static void noteLauncher(Context context, Intent intent, boolean existing) {
         try {
-            if(intent==null || !"com.charoitx.action.RETURN_AFTER_UPDATE".equals(intent.getAction())
+            // A task restored from history can replay the old base intent, including notification extras.
+            if(intent==null || fromHistory(intent) || !"com.charoitx.action.RETURN_AFTER_UPDATE".equals(intent.getAction())
                     || !intent.hasExtra(RETURN_BUILD))return;
             long build=intent.getLongExtra(RETURN_BUILD,-1);
             SharedPreferences prefs=state(context);
@@ -122,6 +131,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     public static String returnReport(Context context,long build) {
         SharedPreferences prefs=state(context);
         String label="Update return: ";
+        if (prefs.getLong("target",-1)==build && prefs.getLong("opened",-1)==build
+                && prefs.getLong("received",-1)!=build && prefs.getBoolean("history_boot",false))
+            return label+"Portal opened from task history, direct delivery unconfirmed";
         if(prefs.getLong("opened",-1)==build && prefs.getLong("received",-1)==build
                 && "existing boot activity".equals(prefs.getString("delivery_route","")))
             return label+"return reached an existing boot screen, Portal opened";
@@ -136,6 +148,18 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             return label+"Portal opened without a recorded return request";
         }
         return label+"no request recorded for this build";
+    }
+
+    private static String taskMatch(SharedPreferences prefs) {
+        int bootTask=prefs.getInt("boot_task",-1);
+        if (bootTask<0) return "no boot task recorded";
+        StringBuilder matches=new StringBuilder();
+        for (String key:new String[]{"task0_id","task4_id","task15_id"}) {
+            if (matches.length()>0) matches.append(" / ");
+            int id=prefs.getInt(key,-1);
+            matches.append(id<0 ? "unknown" : id==bootTask ? "same" : "different");
+        }
+        return matches.toString();
     }
 
     private static void cancelNotice(Context context) {
@@ -257,7 +281,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
                     .setOnlyAlertOnce(true)
-                    .setContentText(pending ? "After installation, tap to reopen Charoite Portal." : "Tap to reopen Charoite Portal.")
+                    .setContentText(pending ? "After installation, tap to reopen Charoite Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")
                     .setContentIntent(open).setAutoCancel(true).build());
             return true;
         } catch(Exception unavailable) { return false; }
@@ -352,12 +376,15 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 return;
             }
             if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
+            sampleTasks(context,trace,"task0");
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
             if(!trace.putLong("attempted",installed).putLong("target",installed)
                     .putLong("request_ms",System.currentTimeMillis()-info.lastUpdateTime)
                     .putString("progress","installed").remove("expected")
                     .remove("session").remove("started").commit())return;
             Intent launch=returnIntent(context,installed);
+            try { watchLaunchPolicy(context,installed); } catch(RuntimeException ignored) { }
+
             try {
                 context.startActivity(launch);
                 prefs.edit().putString("dispatch","requested").commit();
@@ -390,6 +417,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 && (prior.isEmpty() || (!active && "reopen notification active".equals(prior)));
         SharedPreferences.Editor edit=prefs.edit().putString(key,stage)
                 .putString(last ? "shortcut15" : "shortcut4",shortcut);
+        sampleTasks(context,edit,last ? "task15" : "task4");
         if (assist) edit.putString("assistance",active
                 ? "reopen notification active" : "manual open hint requested");
         edit.apply();
@@ -403,10 +431,74 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             handler.postDelayed(() -> {
                 try {
                     if (checkReturn(app,build,delay==15000))
-                        Toast.makeText(app,"Meteorite Alpha updated. If still on Home, open it from Apps.",
+                        Toast.makeText(app,"Meteorite Alpha updated. Open from Recent apps or Apps.",
                                 Toast.LENGTH_LONG).show();
                 } catch(RuntimeException ignored) { }
             },delay);
+        }
+    }
+
+    // Only app-owned task records. Never include intent contents, component names or other apps.
+    private static void sampleTasks(Context context,SharedPreferences.Editor edit,String key) {
+        String result="unavailable";
+        if (Build.VERSION.SDK_INT>=29) {
+            try {
+                ActivityManager manager=context.getSystemService(ActivityManager.class);
+                int count=0,running=0,id=-1;
+                for (ActivityManager.AppTask task:manager.getAppTasks()) {
+                    ActivityManager.RecentTaskInfo info=task.getTaskInfo();
+                    if (info==null) continue;
+                    count++;
+                    if (info.isRunning) running++;
+                    id=info.taskId;
+                }
+                result=count==0 ? "none" : count==1 ? (running==1 ? "running" : "retained")
+                        : count+" tasks ("+running+" running)";
+                if (count==1 && id>=0) edit.putInt(key+"_id",id);
+            } catch(RuntimeException ignored) { }
+        }
+        edit.putString(key,result);
+    }
+
+    // This is a process-level warning, not proof of the cause of any specific missed launch.
+    private static void recordLaunchWarning(SharedPreferences prefs,long build,long request,long elapsed,String type) {
+        if (elapsed<0 || elapsed>4000 || !"android.os.strictmode.BackgroundActivityLaunchViolation".equals(type)
+                || prefs.getLong("target",-1)!=build || prefs.getLong("attempted",-1)!=build
+                || prefs.getLong("request_ms",-1)!=request || prefs.contains("bal_ms")) return;
+        prefs.edit().putString("bal","background launch warning")
+                .putLong("bal_ms",elapsed).apply();
+    }
+
+    private static void watchLaunchPolicy(Context context,long build) {
+        SharedPreferences prefs=state(context);
+        if (Build.VERSION.SDK_INT<36) {
+            prefs.edit().putString("bal","unsupported").apply();
+            return;
+        }
+        try {
+            // Compile SDK 35. Use the public Android 16 method only where available.
+            android.os.StrictMode.VmPolicy prior=android.os.StrictMode.getVmPolicy();
+            android.os.StrictMode.VmPolicy.Builder builder=new android.os.StrictMode.VmPolicy.Builder(prior);
+            builder.getClass().getMethod("detectBlockedBackgroundActivityLaunch").invoke(builder);
+            android.os.Handler handler=new android.os.Handler(context.getMainLooper());
+            long request=prefs.getLong("request_ms",-1);
+            long start=android.os.SystemClock.elapsedRealtime();
+            android.os.StrictMode.VmPolicy observed=builder.penaltyListener(handler::post,
+                    violation -> recordLaunchWarning(prefs,build,request,android.os.SystemClock.elapsedRealtime()-start,violation.getClass().getName())).build();
+            // Schedule cleanup before changing policy. Do not overwrite a newer policy.
+            if (!handler.postDelayed(()->{
+                try {
+                    boolean ours=android.os.StrictMode.getVmPolicy()==observed;
+                    if (ours) android.os.StrictMode.setVmPolicy(prior);
+                    if (prefs.getLong("target",-1)==build && prefs.getLong("request_ms",-1)==request
+                            && "watching".equals(prefs.getString("bal","")))
+                        prefs.edit().putString("bal",ours ? "no warning observed" : "monitor interrupted").apply();
+                } catch(RuntimeException ignored) { }
+            },4000)) return;
+            android.os.StrictMode.setVmPolicy(observed);
+            prefs.edit().putString("bal","watching").apply();
+        } catch(Exception unavailable) {
+            prefs.edit().putString("bal","monitor unavailable").apply();
         }
     }
 
@@ -475,7 +567,16 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
                     +" / "+prefs.getString("notice","unknown")
                     +"\nReopen shortcut at 4s / 15s: "+prefs.getString("shortcut4","not sampled")+" / "+prefs.getString("shortcut15","not sampled")
+                    +"\nAndroid launch monitor (4s): "+prefs.getString("bal","not sampled")
+                    +(prefs.contains("bal_ms") ? " at +"+timing(prefs,"bal_ms") : "")
+                    +"\nApp tasks before / 4s / 15s: "+prefs.getString("task0","not sampled")+" / "
+                    +prefs.getString("task4","not sampled")+" / "+prefs.getString("task15","not sampled")
+                    +"\nBoot task match before / 4s / 15s: "+taskMatch(prefs)
                     +"\nFirst boot: "+prefs.getString("boot_route","not observed")
+                    +(prefs.contains("history_boot") ? (prefs.getBoolean("history_boot",false)
+                        ? " (history flag set)" : " (no history flag)") : "")
+                    +(prefs.contains("request_ms") && prefs.getLong("boot_ms",-1)>=prefs.getLong("request_ms",0)
+                        ? "\nRequest to first boot: "+(prefs.getLong("boot_ms",0)-prefs.getLong("request_ms",0))+" ms" : "")
                     +"\nTimes relative to APK replacement"
                     +"\nFirst process / fallback request: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
                     +"\nRequest / delivery / boot focus: "+timing(prefs,"request_ms")+" / "+timing(prefs,"delivery_ms")+" / "+timing(prefs,"focus_ms")

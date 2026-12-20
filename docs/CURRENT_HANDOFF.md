@@ -1,3 +1,9 @@
+## 2026-12-19 UTC — Galaxy 1312 v70 callbacks and Portal visibility verified
+
+API 37 reported Android replacing the APK at −2 ms with status 0. No main-process crash or ANR appeared in the report window. Package replacement at +343 ms prompted a launch request. Session success followed at +362 ms. First boot was a launcher intent at +934 ms and Portal became visible at +8043 ms. The 7109 ms interval is consistent with the seven-second splash. Notifications were not allowed, so the shortcut was unavailable.
+
+The report confirms installation, both callbacks and Portal visibility. It does not establish whether the user tapped to open Portal or how many times the splash appeared. Ask for the observation only. No repeat update needed. Next planned work is v71 Android background and foreground recovery.
+
 ## 2026-12-19 UTC — v70 update return handling released, awaiting Galaxy
 
 [Build 1312](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1312), experimental com.charoitx 11.2-next.0.1281, source 24773d0a. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50554286940) passed callback-order simulation, packaging, signing and release. APK SHA256 7d4d6564c44307c47ac868cf85c84190967ca0652e8680c50dc53e289235e59b. Stable release unchanged. Build 1311 did not publish.

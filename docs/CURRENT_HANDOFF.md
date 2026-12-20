@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy 1320 update report received, prompt launcher entry
+
+API 37. Process +479 ms, package replacement and return request +483 ms, session success +500 ms. Launcher intent +922 ms, first focus +1085 ms, Portal visible +8027 ms. Boot focused at the 4 s check, Portal visible at 15 s. No recorded delivery of the tagged return intent, fallback or recovery. Notifications disabled. Only reported exit was APK replacement at −1 ms. No crash or ANR in this report.
+
+Boot to Portal took 7105 ms vs 7091 ms on 1319 and 7094 ms on 1318. The 1318 delay occurred before boot. This run opened promptly, but the 439 ms interval from request to launcher entry cannot establish causality. Do not infer a failed reopening from missing tagged intent delivery, or conclude the intermittent Home issue is fixed. No need to repeat either 1320 report. Await owner observations of automatic splash and audible recovery.
+
 ## 2026-12-20 UTC — Galaxy API 37 build 1320 v74 Background FIRE passed
 
 Owner report, com.charoitx. Held mask 25 fully released through onPause in 13 ms. Android stopped for 3919 ms, retained the texture (0 losses or restorations), then showed Windows frame 271 after 270 in 54 ms from resume. Neutral echo, fresh FIRE and movement, 40/40 seconds, 265 shots, 56 hits (17 before pause, 39 after), all eight directions and final release verified. Active FPS 19.6 to 19.5. Overall 18.0 includes time away. Normal exit 254 and isolated JNI marker confirm fixture and waveOut completion. Audible recovery awaits owner confirmation. No combined background plus texture loss, GPU or external game claim. No v74 rerun.

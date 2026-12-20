@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1331 v81 Orbit in-place upgrade passed
+
+Owner verified x64 / FEX across three processes, PIDs 15411 → 16143 → 16604. Initial CopyFileW returned 2. Package fallback wrote 7680 bytes, installed hash matched, setup exited 79 and writer 77. Orbit 1 saved level 7 and score 42. After the first Portal restart, Orbit 1 read back the original profile and save (exit 78), then the Windows upgrade returned 81. Server stopped, Orbit 2 executable hash, profile, HKCU and progress all verified. After the second Portal restart, Orbit 2 returned 82 with original profile, accent, level 7 and score 42 and a live server. Both restarts verified runtime, installed executable, file and HKCU. No repeat needed.
+
+This verifies the controlled Orbit upgrade. Direct self-copy still needs investigation. Suggested next test is to compare the running module path and a known C: source in a fresh private fixture, capturing exact open and copy errors without raw paths. Android post-update launch on 1331 remains unconfirmed. Collect Last update report separately if available. Preserve stable Portal, earlier test environments, rootfs, games, saves and reports.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1331](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1331) published, v81 Orbit upgrade pending on device
 
 [Source 8c903111](https://github.com/rgarn023/CharoitePortal/commit/8c903111c2c2b83eec784c7e48a767dc69ede736) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50660675445) passed packaging, byte comparison of both x64 clients, signing and release. APK SHA256 bfa94656da34d2f0f3408f205b84cec4c88cedb799956bd2bf7256a6707a9433. [Orbit fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50660378740) audited against 1330 with 2059 ordinary references and no unresolved imports. ARM64EC source and static checks passed. 32 local tests passed. Windows upgrade on the phone remains unverified.

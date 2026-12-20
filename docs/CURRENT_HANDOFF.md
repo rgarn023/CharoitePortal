@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1322 v76 double recovery passed
+
+Owner's com.charoitx report verified both held-input releases, distinct replacement textures, fresh frames, new movement and firing, projectile hits and waveOut restarts in one 40/40 second run. Release / time stopped / first fresh frame after resume in ms: 13 / 5548 / 88, then 19 / 5694 / 97. Second rebind 8 ms, fresh frame 89 ms later. HWND 3003c, 265 shots, 52 hits split 16 / 14 / 22, all eight directions. Active FPS 19.6 to 19.5. Overall 15.7 includes both pauses. Normal exit 254 with isolated JNI marker. No retest needed.
+
+Confirm audible music and effects after each return and whether startup was automatic. Update route unconfirmed. This CPU fixture does not verify external games or GPU acceleration. Keep the estimated runtime series separate from release criteria. Next priority is an isolated persistent Wine environment with verification across launches. Preserve prior reports, stable Portal, games, saves, existing prefixes and rootfs.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1322](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1322) published, Galaxy v76 double recovery pending
 
 [Source ff59a283](https://github.com/rgarn023/CharoitePortal/commit/ff59a28345dfece9a80c3880ad8947b1de6b3af6) and [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50593096958) passed packaging and signing. APK SHA256 c4c33ba4ddea018ecbf53d7f85bdc5bc0d9082b7ba9ef3921e295fd7a1aa3073. [v76 fixture CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50592936868) audited 4526 ordinary references, zero unresolved ordinary and 23 unresolved delay imports. SHA256 83e83789289749b70205004d00d5b9d8e9859494de6d0614c65bd26f1d6a0b23. Eleven local tests passed. Simulated C gameplay completed two cycles and remained paused with the second ready signal withheld. No Galaxy result yet.

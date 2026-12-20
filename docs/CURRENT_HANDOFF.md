@@ -1,3 +1,7 @@
+## 2026-12-20 UTC — Build 1320 automatic startup and audible recovery confirmed
+
+Owner confirmed both observations on Galaxy API 37. The boot animation started automatically after updating, and gameplay audio was audible again after returning from the background. v74 is complete. No repeat reports or retest needed. The initiating launcher route remains unknown. Keep the intermittent Home issue under observation during future updates. The next unverified case is background recovery with held FIRE and a replaced game texture in the same run.
+
 ## 2026-12-20 UTC — Galaxy 1320 update report received, prompt launcher entry
 
 API 37. Process +479 ms, package replacement and return request +483 ms, session success +500 ms. Launcher intent +922 ms, first focus +1085 ms, Portal visible +8027 ms. Boot focused at the 4 s check, Portal visible at 15 s. No recorded delivery of the tagged return intent, fallback or recovery. Notifications disabled. Only reported exit was APK replacement at −1 ms. No crash or ANR in this report.

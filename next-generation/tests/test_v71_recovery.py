@@ -17,6 +17,14 @@ class BackgroundRecovery(unittest.TestCase):
     static void check(boolean ok) { if(!ok) throw new AssertionError(); }
     public static void main(String[] args) {
         ReturnCycle c=new ReturnCycle();
+        check(c.fireRelease().equals("pause pending"));
+        c.maskAtPause=0;
+        check(c.fireRelease().startsWith("already up"));
+        c.maskAtCancel=17;
+        check(c.fireRelease().startsWith("released on touch"));
+        c.maskAtCancel=0;
+        c.maskAtPause=16;
+        check(c.fireRelease().startsWith("held at"));
         check(!c.request(80));
         c.observe(2,11,4,true,16);
         check(!c.armed);
@@ -65,7 +73,7 @@ class BackgroundRecovery(unittest.TestCase):
     def test_live_is_separate(self):
         probe=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
         for source in (HOST,probe):
-            self.assertIn('"charoite-next-wine29-directdraw-v72"',source)
+            self.assertIn('"charoite-next-wine29-directdraw-v72r"',source)
         self.assertIn('V71_FIRST="charoite-next-wine29-directdraw-v71"',HOST)
         self.assertIn('wine29-directdraw-v71-retry-report.json',HOST)
         self.assertIn('wine29-directdraw-v71-report.json',HOST)
@@ -74,4 +82,7 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn('cycle.requested>=0 && driftMask==0',HOST)
         self.assertIn('wine29-directdraw-v72-report.json',HOST)
         self.assertIn('releaseDriftKeys() && markCycle("v72-pause")',HOST)
+        self.assertIn('wine29-directdraw-v72-retry-report.json',HOST)
+        self.assertIn('original ? v72Original(portal) : v72Checkpoint(portal)',HOST)
+        self.assertIn('first ? V72_FIRST : V72_SCRATCH',HOST)
         self.assertIn('GO HOME NOW',HOST)

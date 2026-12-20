@@ -1437,7 +1437,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, false, false, false, true, Provider.ORIGINAL);
     }
 
-    private static final String V72_SCRATCH = "charoite-next-wine29-directdraw-v72";
+    private static final String V72_SCRATCH = "charoite-next-wine29-directdraw-v72r";
     private static final String V72_FIXTURE = "x64-ddraw-drift-v72.exe";
     private static final String V72_SHA = "c7c7802d8277cfdb429fcff8a4d045e7ef1c60617a35536a79f0d6fafd65b00e";
     private static byte[] readV72Fixture(Context context) throws Exception {

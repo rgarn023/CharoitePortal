@@ -3103,7 +3103,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v72-stream/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • System → Run v72 · Live recovery. Go Home on blue during gameplay with FIRE held if possible. Listen for silence for 5 seconds. Return via Recents and wait for Resume. Release on green. Original report preserved."
+              notes="Meteorite Alpha • System → Retry v72 · Live recovery. Go Home on blue during gameplay with FIRE held if possible. Listen for silence for 5 seconds. Return via Recents and wait for Resume. Release on green. Original report preserved."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v69-stream/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run DirectDraw v69 · Crystal Drift waveOut. Set media volume low, hold FIRE and steer for 40 seconds of play. Lift on orange, resume with fresh touches and release on green. Listen for music and effects before and after the pause."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v68-audio/manifest.json' >/dev/null; then

@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — Live recovery v72 available, build 1315
+
+Galaxy API 37 build 1314 v71 retry passed. Android stopped for 6025 ms, fresh frame at 55 ms, 19.6 to 19.5 active FPS, 49 hits, exit 254 and JNI marker. Owner heard silence at scripted pause. Audible return uncertain. No texture loss.
+
+[Build 1315](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1315) from afa77487. [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50561561226) passed signing, packaged bytes and release checks. SHA256 8e08f57a66bb7d7672ae104bc983448be9be12d3965091ae6bc9b218fe2ba299. Stable unchanged. [Fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50561399877) c67ce761 artifact 17339282711, 4526 ordinary references resolved, 23 delay gaps. Local lifecycle, release mask and simulated gameplay checks passed.
+
+Device pending. Update experimental package in place. System → Run v72 · Live recovery → Run once. Portrait, low volume. Hold FIRE and steer into hits. On blue go Home while playing, keeping FIRE held if possible. Listen for silence. After 5 seconds return through Recents, wait for Resume, fire and move again, hit again and lift on green. Copy Saved test reports → DirectDraw v72 · Live recovery. Ask about audible stop and return. Check automatic FIRE release separately as manual lift can still pass recovery. One same-process cycle, exit 254. Preserve both v71 reports, games and all existing data. No uninstall or storage clearing.
+
 ## 2026-12-20 UTC — Background recovery retry available, build 1314
 
 Owner requested a redo after missing the first test instructions. No failure inferred. [Build 1314](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1314) from 18002922. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50559456221) verified the unchanged Windows fixture, signed and published the experimental update. Stable release unchanged.

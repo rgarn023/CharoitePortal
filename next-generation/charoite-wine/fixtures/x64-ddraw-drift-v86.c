@@ -1,0 +1,544 @@
+/* Crystal Drift audio. Win32 drives a timed game pause and verifies key recovery. */
+#include <string.h>
+#define COBJMACROS
+#include <windows.h>
+#include <ddraw.h>
+#include <mmsystem.h>
+
+enum { WIDTH = 640, HEIGHT = 410 };
+typedef HRESULT (WINAPI *create_ex_fn)(GUID *, void **, REFIID, IUnknown *);
+static const GUID iid_ddraw7 = {0x15e65ec0,0x3b9c,0x11d2,{0xb9,0x2f,0x00,0x60,0x97,0x97,0xea,0x5b}};
+
+enum { LEFT_BIT=1, RIGHT_BIT=2, UP_BIT=4, DOWN_BIT=8, FIRE_BIT=16 };
+static BOOL active, ready, finished;
+static int fault;
+enum { RUNNING=2, PAUSED=1, RESUMED=3 };
+static unsigned phase=RUNNING, play_steps, pause_steps, neutral_steps;
+static BYTE star;
+static DWORD previous;
+static unsigned old_hits, old_shots, old_travel;
+static unsigned held, shots, hits, travel, tick;
+static int px=320, py=338;
+static struct { int x,y; } bolts[12];
+static int burst[5];
+static BYTE pixels[HEIGHT][WIDTH];
+static const DWORD colors[] = {
+    0x100f2c,0x221948,0x7353c7,0x9c83ff,0x55f5ec,0xffab43,
+    0xff507e,0xfff1c9,0xffffff,0x33265e,0x23cc96,0x5483e8
+};
+
+static int bounded(int n,int low,int high) { return n<low ? low : n>high ? high : n; }
+static int magnitude(int n) { return n<0 ? -n : n; }
+static int target_x(int i) {
+    int phase=(tick+24*i)%160;
+    return 80+120*i+(40-magnitude(80-phase));
+}
+static int target_y(int i) { return 76+24*(i%2)+magnitude((int)((tick+9*i)%48)-24); }
+
+/* 25 ms simulation steps, independent of DirectDraw frame cost. */
+static void advance(void)
+{
+    if (phase==PAUSED) {
+        ++pause_steps;
+        neutral_steps=held ? 0 : neutral_steps+1;
+        if (pause_steps>=120 && neutral_steps>=40) phase=RESUMED;
+        return;
+    }
+    if (play_steps || (held&FIRE_BIT)) ++play_steps;
+    ++tick;
+    int dx=!!(held&RIGHT_BIT)-!!(held&LEFT_BIT), dy=!!(held&DOWN_BIT)-!!(held&UP_BIT);
+    int speed=dx && dy ? 4 : 6;
+    int x=bounded(px+dx*speed,26,613), y=bounded(py+dy*speed,174,376);
+    if (held&FIRE_BIT) travel+=magnitude(px-x)+magnitude(py-y);
+    px=x; py=y;
+    if ((held&FIRE_BIT) && tick%6==0) {
+        int slot=shots++%12;
+        bolts[slot].x=px;
+        bolts[slot].y=py-20;
+    }
+    for (int i=0;i<5;i++) if (burst[i]) --burst[i];
+    for (int b=0;b<12;b++) {
+        if (bolts[b].y<=0) continue;
+        bolts[b].y-=12;
+        for (int i=0;i<5;i++) {
+            if (!burst[i] && magnitude(bolts[b].x-target_x(i))<=26
+                    && magnitude(bolts[b].y-target_y(i))<=21) {
+                bolts[b].y=0;
+                burst[i]=24;
+                if (hits<255) ++hits;
+                break;
+            }
+        }
+    }
+    if (phase==RUNNING && play_steps>=480 && hits && travel>=48 && (held&FIRE_BIT)) {
+        phase=PAUSED;
+        old_hits=hits;
+        old_shots=shots;
+        old_travel=travel;
+        // A hit after resuming must come from a new shot.
+        memset(bolts,0,sizeof(bolts));
+    }
+    ready=phase==RESUMED && play_steps>=1600 && hits>old_hits
+            && travel>=old_travel+48 && shots>=old_shots+3;
+}
+
+static void box(int x,int y,int w,int h,BYTE c)
+{
+    int end=bounded(x+w,0,WIDTH);
+    x=bounded(x,0,WIDTH);
+    if (x>=end) return;
+    for (int j=bounded(y,0,HEIGHT);j<y+h && j<HEIGHT;j++)
+        memset(&pixels[j][x],c,end-x);
+}
+
+static void draw_scene(unsigned frame)
+{
+    memset(pixels,0,sizeof(pixels));
+    for (int i=0;i<7;i++) box(0,16+i*22,WIDTH,21,1);
+    for (int i=0;i<112;i++) {
+        int x=(i*i*31+57*i+11)%WIDTH, y=16+(i*73+tick*(1+i%3))%380;
+        box(x,y,2,2+i%5,i%4 ? 9 : star);
+    }
+    for (int i=0;i<5;i++) {
+        int x=target_x(i),y=target_y(i);
+        if (burst[i]) {
+            int r=28-burst[i];
+            for (int j=-1;j<=1;j++) for (int k=-1;k<=1;k++)
+                if (j || k) box(x+j*r-3,y+k*r-3,6,6,r<15 ? 7 : 6);
+            continue;
+        }
+        for (int j=-19;j<=19;j++) {
+            int w=26-magnitude(j);
+            box(x-w,y+j,2*w,1,j<0 ? 5 : 6);
+            box(x-w+4,y+j,w-4,1,j<0 ? 7 : 2);
+        }
+        box(x-12,y-5,24,10,0);
+        box(x-5,y-3,10,6,5);
+    }
+    for (int b=0;b<12;b++) if (bolts[b].y>0) {
+        box(bolts[b].x-4,bolts[b].y,8,17,4);
+        box(bolts[b].x-2,bolts[b].y,4,10,8);
+    }
+    for (int j=-20;j<=16;j++) {
+        int w=3+(j+20)*3/5;
+        box(px-w,py+j,w,1,3);
+        box(px,py+j,w,1,11);
+        box(px-w/3,py+j,2*w/3,1,4);
+    }
+    box(px-6,py-6,13,13,8);
+    box(px-5,py+17,10,5+tick%7,5);
+    box(0,402,WIDTH,8,9);
+    box(0,402,ready ? WIDTH : bounded(play_steps,0,1600)*WIDTH/1600,8,ready ? 10 : phase==PAUSED ? 5 : 4);
+    /* Restored score, one pip per prior hit in rows of 64. */
+    for (DWORD i=0;i<previous;i++) box(128+6*(i%64),30+4*(i/64),4,3,10);
+    for (unsigned i=0;i<hits && i<20;i++) box(12+i*31,21,24,5,5);
+
+    unsigned seconds=play_steps/40;
+    if (seconds>40) seconds=40;
+    for (int i=0;i<7;i++) box(558+10*i,30,9,10,(seconds>>i)&1 ? 4 : 2);
+    /* Binary telemetry in the top trim. Sample cell interiors at half scale. */
+    unsigned long long data=49ull | ((unsigned long long)frame<<6)
+        | ((unsigned long long)held<<18) | ((unsigned long long)px<<23)
+        | ((unsigned long long)py<<33) | ((unsigned long long)hits<<42)
+        | ((unsigned long long)shots<<50) | ((unsigned long long)ready<<60)
+        | ((unsigned long long)finished<<61) | ((unsigned long long)phase<<62);
+    for (int i=0;i<64;i++) box(i*10,2,9,10,(data>>i)&1 ? 4 : 2);
+}
+
+/* Six reusable 25 ms stereo buffers. Keep the v67 synth at 24 kHz,
+ * expanding each sample to two frames at the v68 device rate. */
+enum { SAMPLES=600, SLOTS=6, LIMIT=4000 };
+static unsigned blocks, laser, bell, tone, bass, spark, ring1, ring2;
+static short pcm[SLOTS][SAMPLES*4];
+static WAVEHDR headers[SLOTS];
+static HWAVEOUT output;
+static WAVEFORMATEX fmt={WAVE_FORMAT_PCM,2,48000,192000,4,16,0};
+static unsigned prepared, submitted;
+static BOOL pausedOnce, resumedOnce;
+
+static BOOL completed(unsigned index, unsigned timeout)
+{
+    ULONGLONG start=GetTickCount64();
+    volatile WAVEHDR *h=&headers[index];
+    while (!(h->dwFlags & WHDR_DONE)) {
+        if (GetTickCount64()-start>=timeout) return FALSE;
+        Sleep(1);
+    }
+    return TRUE;
+}
+
+static int open_audio(void)
+{
+    if (!waveOutGetNumDevs() || waveOutOpen(&output,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL)) return 241;
+    for (;prepared<SLOTS;prepared++) {
+        WAVEHDR *h=&headers[prepared];
+        h->lpData=(LPSTR)pcm[prepared];
+        h->dwBufferLength=sizeof(pcm[prepared]);
+        if (waveOutPrepareHeader(output,h,sizeof(*h))) return 242;
+    }
+    return waveOutPause(output) ? 243 : 0;
+}
+
+static int close_audio(int result)
+{
+    if (!output) return result;
+    if (result==250) {
+        if (!pausedOnce || !resumedOnce || submitted<1600 || submitted!=blocks) result=248;
+        for (unsigned i=0;i<SLOTS && result==250;i++)
+            if (!completed(i,1500)) result=249;
+    }
+    if (result!=250) waveOutReset(output);
+    for (unsigned i=0;i<prepared;i++)
+        if (waveOutUnprepareHeader(output,&headers[i],sizeof(WAVEHDR)) && result==250) result=251;
+    if (waveOutClose(output) && result==250) result=252;
+    return result==250 ? 253 : result;
+}
+
+static int triangle(unsigned phase_value)
+{
+    int n=(int)(phase_value>>16);
+    return (n<32768 ? n : 65535-n)-16384;
+}
+static unsigned increment(unsigned hz) { return hz*178957u; }
+
+static void mix_block(BOOL fired,BOOL hit)
+{
+    static const unsigned melody[]={
+        440,659,880,988, 784,659,523,659, 392,587,784,880, 740,587,494,587,
+        349,523,698,880, 1047,880,698,523, 330,494,659,784, 988,784,659,494
+    };
+    static const unsigned roots[]={110,98,87,82};
+    unsigned beat=(blocks/10)%32;
+    if (fired) { laser=1800; spark=0; }
+    if (hit) { bell=4800; ring1=ring2=0; }
+    short *dst=pcm[blocks%SLOTS];
+    for (int i=0;i<SAMPLES;i++) {
+        int t=(int)(blocks%10)*SAMPLES+i;
+        int env=bounded(t*16,0,6000-t);
+        tone+=increment(melody[beat]);
+        bass+=increment(roots[beat/8]);
+        int sample=triangle(tone)*env/40000 + triangle(bass)*env/60000;
+        if (laser) {
+            spark+=increment(340+laser/2);
+            sample+=triangle(spark)*bounded((1800-(int)laser)*15,0,(int)laser)/11000;
+            --laser;
+        }
+        if (bell) {
+            ring1+=increment(1319);
+            ring2+=increment(1976);
+            sample+=(triangle(ring1)+triangle(ring2)/2)*bounded((4800-(int)bell)*30,0,(int)bell)/23500;
+            --bell;
+        }
+        for (int j=0;j<4;j++) dst[4*i+j]=(short)sample;
+    }
+    ++blocks;
+}
+
+static unsigned keyboard(void)
+{
+    return ((GetKeyState('A')&0x8000)?LEFT_BIT:0) | ((GetKeyState('D')&0x8000)?RIGHT_BIT:0)
+        | ((GetKeyState('W')&0x8000)?UP_BIT:0) | ((GetKeyState('S')&0x8000)?DOWN_BIT:0)
+        | ((GetKeyState('Z')&0x8000)?FIRE_BIT:0);
+}
+
+static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
+{
+    if (message == WM_KEYDOWN || message == WM_KEYUP || message == WM_KILLFOCUS || message == WM_CANCELMODE) {
+        if (active && (message==WM_KILLFOCUS || message==WM_CANCELMODE)) fault=236;
+        if (active && finished && (message==WM_KEYDOWN || message==WM_KEYUP)) fault=237;
+        if (message == WM_KEYDOWN || message == WM_KEYUP) return 0;
+    }
+    if (message == WM_ERASEBKGND) return 1;
+    if (message == WM_PAINT) {
+        PAINTSTRUCT ps;
+        BeginPaint(window, &ps);
+        EndPaint(window, &ps);
+        return 0;
+    }
+    return DefWindowProcW(window, message, wp, lp);
+}
+
+static BOOL pump(HWND window)
+{
+    MSG msg;
+    /* Bound each drain so an input flood cannot prevent timeout. */
+    for (unsigned i = 0; i < 128 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++i) {
+        if (msg.message == WM_QUIT) return FALSE;
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    return IsWindow(window) && IsWindowVisible(window);
+}
+
+static HRESULT make_surface(IDirectDraw7 *dd, IDirectDrawSurface7 **surface, unsigned width, unsigned height)
+{
+    DDSURFACEDESC2 d = {0};
+    d.dwSize = sizeof(d);
+    d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
+    d.dwWidth = width;
+    d.dwHeight = height;
+    d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+    d.ddpfPixelFormat.dwSize = sizeof(d.ddpfPixelFormat);
+    d.ddpfPixelFormat.dwFlags = DDPF_RGB;
+    d.ddpfPixelFormat.dwRGBBitCount = 32;
+    d.ddpfPixelFormat.dwRBitMask = 0x00ff0000;
+    d.ddpfPixelFormat.dwGBitMask = 0x0000ff00;
+    d.ddpfPixelFormat.dwBBitMask = 0x000000ff;
+    return IDirectDraw7_CreateSurface(dd, &d, surface, NULL);
+}
+
+static HRESULT make_indexed(IDirectDraw7 *dd, IDirectDrawSurface7 **surface)
+{
+    DDSURFACEDESC2 d = {0};
+    d.dwSize = sizeof(d);
+    d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
+    d.dwWidth = WIDTH;
+    d.dwHeight = HEIGHT;
+    d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+    d.ddpfPixelFormat.dwSize = sizeof(d.ddpfPixelFormat);
+    d.ddpfPixelFormat.dwFlags = DDPF_RGB | DDPF_PALETTEINDEXED8;
+    d.ddpfPixelFormat.dwRGBBitCount = 8;
+    return IDirectDraw7_CreateSurface(dd, &d, surface, NULL);
+}
+
+/* Verify that conversion preserves each new indexed source. */
+static BOOL indices(IDirectDrawSurface7 *surface, BOOL write)
+{
+    DDSURFACEDESC2 d = {0};
+    d.dwSize = sizeof(d);
+    if (FAILED(IDirectDrawSurface7_Lock(surface, NULL, &d,
+            DDLOCK_WAIT | (write ? 0 : DDLOCK_READONLY), NULL))) return FALSE;
+    BOOL ok = d.lpSurface && d.lPitch >= WIDTH && d.dwWidth == WIDTH &&
+        d.dwHeight == HEIGHT && d.ddpfPixelFormat.dwRGBBitCount == 8 &&
+        (d.ddpfPixelFormat.dwFlags & DDPF_PALETTEINDEXED8);
+    for (unsigned y = 0; ok && y < HEIGHT; ++y) {
+        BYTE *row = (BYTE *)d.lpSurface + y*d.lPitch;
+        if (write) memcpy(row,pixels[y],WIDTH);
+        else if (memcmp(row,pixels[y],WIDTH)) ok=FALSE;
+    }
+    return SUCCEEDED(IDirectDrawSurface7_Unlock(surface, NULL)) && ok;
+}
+
+static BOOL check_rgb(IDirectDrawSurface7 *surface)
+{
+    DDSURFACEDESC2 d = {0};
+    d.dwSize = sizeof(d);
+    if (FAILED(IDirectDrawSurface7_Lock(surface, NULL, &d, DDLOCK_WAIT | DDLOCK_READONLY, NULL))) return FALSE;
+    BOOL ok = d.lpSurface && d.lPitch >= WIDTH * 4 && d.dwWidth == WIDTH && d.dwHeight == HEIGHT
+        && d.ddpfPixelFormat.dwRGBBitCount == 32 && d.ddpfPixelFormat.dwRBitMask == 0xff0000
+        && d.ddpfPixelFormat.dwGBitMask == 0xff00 && d.ddpfPixelFormat.dwBBitMask == 0xff;
+    for (unsigned y = 0; ok && y < HEIGHT; ++y) {
+        DWORD *row = (DWORD *)((BYTE *)d.lpSurface + y*d.lPitch);
+        for (unsigned x = 0; x < WIDTH; ++x)
+            if ((row[x] & 0xffffff) != colors[pixels[y][x]]) { ok = FALSE; break; }
+    }
+    return SUCCEEDED(IDirectDrawSurface7_Unlock(surface, NULL)) && ok;
+}
+
+static BOOL match_samples(HDC dc, POINT origin)
+{
+    POINT points[] = {{4,6},{14,6},{64,6},{624,6},{px,py},{px-10,py+10},{12,404},{620,390}};
+    if (!dc) return FALSE;
+    for (unsigned i = 0; i < sizeof(points)/sizeof(points[0]); ++i) {
+        DWORD c = colors[pixels[points[i].y][points[i].x]];
+        COLORREF expected = RGB((c >> 16) & 255, (c >> 8) & 255, c & 255);
+        if (GetPixel(dc, origin.x + points[i].x, origin.y + points[i].y) != expected)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+/* 115: window closed/geometry changed; 113: client readback missing;
+ * 114: screen readback missing. Require both at the SAME sample iteration.
+ * New key messages change only the next snapshot. */
+static int observe(HWND window, POINT origin)
+{
+    ULONGLONG start = GetTickCount64();
+    BOOL client_ok = FALSE, screen_ok = FALSE, both = FALSE;
+    do {
+        POINT now = {0,0};
+        RECT r;
+        if (!pump(window) || !ClientToScreen(window, &now) ||
+            now.x != origin.x || now.y != origin.y || !GetClientRect(window, &r) ||
+            r.right != WIDTH || r.bottom != HEIGHT) return 115;
+        HDC client = GetDC(window), screen = GetDC(NULL);
+        POINT zero = {0,0};
+        client_ok = match_samples(client, zero);
+        screen_ok = match_samples(screen, origin);
+        if (client) ReleaseDC(window, client);
+        if (screen) ReleaseDC(NULL, screen);
+        both = client_ok && screen_ok;
+        if (both && (!finished || GetTickCount64()-start >= 1200)) return 250;
+        MsgWaitForMultipleObjectsEx(0, NULL, 15, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+    } while (GetTickCount64() - start < 6000);
+    return !client_ok ? 113 : 114;
+}
+
+int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int show)
+{
+    (void)previous; (void)command; (void)show;
+    int result = 150;
+    HWND window = NULL;
+    HMODULE dll = LoadLibraryW(L"ddraw.dll");
+    IDirectDraw7 *dd = NULL;
+    IDirectDrawSurface7 *src = NULL, *canvas = NULL, *primary = NULL;
+    IDirectDrawPalette *palette = NULL;
+    IDirectDrawClipper *clipper = NULL;
+    if (!dll) goto done;
+    create_ex_fn create = (create_ex_fn)(void *)GetProcAddress(dll, "DirectDrawCreateEx");
+    if (!create || FAILED(create(NULL, (void **)&dd, &iid_ddraw7, NULL)) || !dd) goto done;
+
+    result = 151;
+    typedef HANDLE (WINAPI *set_dpi_fn)(HANDLE);
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    set_dpi_fn dpi = user32 ? (set_dpi_fn)(void *)GetProcAddress(user32, "SetThreadDpiAwarenessContext") : NULL;
+    if (!dpi || !dpi(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) SetProcessDPIAware();
+    WNDCLASSW wc = {0};
+    wc.lpfnWndProc = window_proc;
+    wc.hInstance = instance;
+    wc.lpszClassName = L"CharoiteDirectDrawPrimaryV69";
+    if (!RegisterClassW(&wc)) goto done;
+    window = CreateWindowExW(0, wc.lpszClassName, L"Charoite DirectDraw primary v69",
+        WS_POPUP, 40, 40, WIDTH, HEIGHT, NULL, NULL, instance, NULL);
+    if (!window) goto done;
+    ShowWindow(window, SW_SHOWNORMAL);
+    UpdateWindow(window);
+    if (!pump(window) || FAILED(IDirectDraw7_SetCooperativeLevel(dd, window, DDSCL_NORMAL))) goto done;
+    POINT origin = {0,0};
+    RECT client;
+    if (!ClientToScreen(window, &origin) || !GetClientRect(window, &client) ||
+        client.right != WIDTH || client.bottom != HEIGHT) goto done;
+
+    result = 152;
+    DDSURFACEDESC2 d = {0};
+    d.dwSize = sizeof(d);
+    d.dwFlags = DDSD_CAPS;
+    d.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
+    if (FAILED(IDirectDraw7_CreateSurface(dd, &d, &primary, NULL)) || !primary) goto done;
+    result = 153;
+    if (FAILED(IDirectDraw7_CreateClipper(dd, 0, &clipper, NULL)) || !clipper ||
+        FAILED(IDirectDrawClipper_SetHWnd(clipper, 0, window)) ||
+        FAILED(IDirectDrawSurface7_SetClipper(primary, clipper))) goto done;
+    result = 154;
+    if (FAILED(make_indexed(dd, &src)) || !src ||
+        FAILED(make_surface(dd, &canvas, WIDTH, HEIGHT)) || !canvas) goto done;
+    PALETTEENTRY entries[256] = {0};
+    for (unsigned i=0;i<sizeof(colors)/sizeof(colors[0]);i++)
+        entries[i]=(PALETTEENTRY){(BYTE)(colors[i]>>16),(BYTE)(colors[i]>>8),(BYTE)colors[i],0};
+    result = 155;
+    if (FAILED(IDirectDraw7_CreatePalette(dd, DDPCAPS_8BIT | DDPCAPS_ALLOW256, entries, &palette, NULL))
+        || !palette || FAILED(IDirectDrawSurface7_SetPalette(src, palette))) goto done;
+    RECT from = {0,0,WIDTH,HEIGHT};
+    RECT to = {origin.x, origin.y, origin.x + WIDTH, origin.y + HEIGHT};
+    int opened=open_audio();
+    if (opened) { result=opened; goto done; }
+    unsigned frame=0;
+    ULONGLONG start=GetTickCount64(), last=start, next=start, released=0;
+    for (;;) {
+        if (!pump(window)) { result=115; goto done; }
+        if (fault) { result=fault; goto done; }
+        ULONGLONG now=GetTickCount64();
+        if (now-start>=97000) {
+            result=phase==RUNNING ? 231 : phase==PAUSED ? 232 :
+                    hits==old_hits ? 233 : !ready ? 234 : 235;
+            goto done;
+        }
+        if (now<next) {
+            MsgWaitForMultipleObjectsEx(0,NULL,(DWORD)(next-now),QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+            continue;
+        }
+        next=now+50;
+        held=keyboard();
+        if (now-last>200) last=now-200;
+        while (now-last>=25) {
+            unsigned prior=tick, fired=shots, scored=hits;
+            advance();
+            last+=25;
+            if (phase==RESUMED && !resumedOnce) {
+                if (!pausedOnce || waveOutRestart(output)) { result=247; goto done; }
+                resumedOnce=TRUE;
+            }
+            if (prior==tick) continue;
+            unsigned slot=submitted%SLOTS;
+            if (blocks>=LIMIT || (submitted>=SLOTS && !completed(slot,500))) { result=244; goto done; }
+            mix_block(shots!=fired,hits!=scored);
+            if (waveOutWrite(output,&headers[slot],sizeof(WAVEHDR))) { result=245; goto done; }
+            ++submitted;
+            if (submitted==4 && waveOutRestart(output)) { result=247; goto done; }
+            if (phase==PAUSED && !pausedOnce) {
+                if (waveOutPause(output)) { result=246; goto done; }
+                pausedOnce=TRUE;
+            }
+        }
+        if (!ready || held) released=0;
+        else if (!released) released=now;
+        finished=released && now-released>=650;
+        draw_scene(++frame);
+        result = 161;
+        if (!indices(src, TRUE)) goto done;
+        result = 157;
+        if (FAILED(IDirectDrawSurface7_Blt(canvas, &from, src, &from, DDBLT_WAIT, NULL))) goto done;
+        result = 158;
+        if (!indices(src,FALSE) || !check_rgb(canvas)) goto done;
+        result = 159;
+        if (!pump(window) || FAILED(IDirectDrawSurface7_Blt(primary, &to, canvas, &from, DDBLT_WAIT, NULL))) goto done;
+        /* Re-establish the isolated desktop routing after the first primary
+         * blit and before pumping messages for the visible target. */
+        if (!active) {
+            SetForegroundWindow(window);
+            SetActiveWindow(window);
+            SetFocus(window);
+            if (GetActiveWindow() != window || GetFocus() != window) { result = 181; goto done; }
+        }
+        active = TRUE;
+        if (frame==1 || frame%20==0 || finished) {
+            result=observe(window,origin);
+            if (result!=250) goto done;
+        }
+        if (fault) { result=fault; goto done; }
+        if (finished) {
+            if (keyboard()) result=237;
+            break;
+        }
+    }
+done:
+    result=close_audio(result);
+    active = FALSE;
+    if (primary) IDirectDrawSurface7_Release(primary);
+    if (clipper) IDirectDrawClipper_Release(clipper);
+    if (canvas) IDirectDrawSurface7_Release(canvas);
+    if (palette) IDirectDrawPalette_Release(palette);
+    if (src) IDirectDrawSurface7_Release(src);
+    if (dd) IDirectDraw7_Release(dd);
+    if (window) DestroyWindow(window);
+    if (dll) FreeLibrary(dll);
+    return result;
+}
+
+static BOOL read_exact(LPCWSTR path, void *data, DWORD size) {
+    HANDLE h=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
+    if (h==INVALID_HANDLE_VALUE) return FALSE;
+    DWORD n=0;
+    BOOL ok=GetFileSize(h,NULL)==size && ReadFile(h,data,size,&n,NULL) && n==size;
+    return CloseHandle(h) && ok;
+}
+
+void entry(void) {
+    if (!SetCurrentDirectoryW(L"D:\\CrystalDrift")) ExitProcess(104);
+    if (!read_exact(L"stars.dat",&star,1) || star!='7') ExitProcess(105);
+    star-='0';
+    DWORD save[4]={0};
+    if (GetFileAttributesW(L"first.sav")!=INVALID_FILE_ATTRIBUTES) {
+        if (!read_exact(L"first.sav",save,sizeof(save)) || save[0]!=86 || save[1] ||
+            !save[2] || save[2]>255 || save[2]!=save[3]) ExitProcess(106);
+        previous=save[3];
+    } else if (GetLastError()!=ERROR_FILE_NOT_FOUND) ExitProcess(107);
+    DWORD result=WinMain(GetModuleHandleW(NULL),NULL,NULL,SW_SHOW);
+    if (result!=253) ExitProcess(result);
+    save[0]=86; save[1]=previous; save[2]=hits; save[3]=previous+hits;
+    HANDLE h=CreateFileW(previous ? L"second.sav" : L"first.sav",GENERIC_WRITE,0,NULL,CREATE_NEW,0,NULL);
+    if (h==INVALID_HANDLE_VALUE) ExitProcess(108);
+    DWORD n=0;
+    BOOL ok=WriteFile(h,save,sizeof(save),&n,NULL) && n==sizeof(save) && FlushFileBuffers(h);
+    ExitProcess(CloseHandle(h) && ok ? 253 : 109);
+}

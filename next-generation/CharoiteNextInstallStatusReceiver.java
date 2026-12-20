@@ -32,6 +32,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(!state(context).edit().putInt("session",session).putLong("expected",version)
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
                 .putString("progress","verified APK").remove("callback").remove("notice")
+                .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
+                .remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
                 .remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
                 .remove("package_ms").remove("success_ms").remove("skip").commit())
@@ -85,28 +87,49 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return null;
     }
 
-    static void noteLauncher(Context context, Intent intent) {
+    static void bootFocused(Activity activity) {
         try {
-            if(intent==null || !intent.hasExtra(RETURN_BUILD))return;
+            SharedPreferences prefs=state(activity);
+            if (!prefs.contains("boot_ms") || prefs.contains("focus_ms")) return;
+            PackageInfo info=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
+            if (prefs.getLong("target",-1)==info.getLongVersionCode())
+                prefs.edit().putLong("focus_ms",System.currentTimeMillis()-info.lastUpdateTime).apply();
+        } catch(Exception ignored) { }
+    }
+
+    static void noteLauncher(Context context, Intent intent) {
+        noteLauncher(context,intent,false);
+    }
+
+    static void noteLauncher(Context context, Intent intent, boolean existing) {
+        try {
+            if(intent==null || !"com.charoitx.action.RETURN_AFTER_UPDATE".equals(intent.getAction())
+                    || !intent.hasExtra(RETURN_BUILD))return;
             long build=intent.getLongExtra(RETURN_BUILD,-1);
             SharedPreferences prefs=state(context);
             if(build<1 || (prefs.getLong("attempted",-1)!=build &&
                     !(intent.getBooleanExtra(NOTICE_TAP,false) && prefs.getLong("expected",-1)==build))
                     || prefs.getLong("opened",-1)==build || prefs.getLong("received",-1)==build) return;
-            if(context.getPackageManager().getPackageInfo(context.getPackageName(),0).getLongVersionCode()!=build) return;
+            PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
+            if(info.getLongVersionCode()!=build || prefs.getLong("target",-1)!=build) return;
             prefs.edit().putLong("received",build)
-                    .putBoolean("notice_tap",intent.getBooleanExtra(NOTICE_TAP,false)).apply();
+                    .putLong("delivery_ms",System.currentTimeMillis()-info.lastUpdateTime)
+                    .putString("delivery_route",existing ? "existing boot activity" : "new boot activity")
+                    .putBoolean("notice_tap",intent.getBooleanExtra(NOTICE_TAP,false)).commit();
         } catch(Exception ignored) { }
     }
 
     public static String returnReport(Context context,long build) {
         SharedPreferences prefs=state(context);
         String label="Update return: ";
+        if(prefs.getLong("opened",-1)==build && prefs.getLong("received",-1)==build
+                && "existing boot activity".equals(prefs.getString("delivery_route","")))
+            return label+"return reached an existing boot screen, Portal opened";
         if(prefs.getLong("opened",-1)==build && prefs.getLong("received",-1)==build)
             return label+(prefs.getBoolean("notice_tap",false) ? "notification tap" : "automatic launch")
                     +" reached Portal";
         if(prefs.getLong("attempted",-1)==build)
-            return label+(prefs.getLong("opened",-1)==build ? "Portal opened, route unconfirmed" : "requested, Portal not yet visible");
+            return label+(prefs.getLong("opened",-1)==build ? "Portal opened without confirmed return delivery" : "requested, Portal not yet visible");
         if(prefs.getLong("opened",-1)==build) {
             if(prefs.getLong("target",-1)==build && prefs.contains("skip"))
                 return label+"Portal opened, duplicate launch skipped";
@@ -146,7 +169,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return new Intent(context,CharoiteNextBootActivity.class)
                 .setAction("com.charoitx.action.RETURN_AFTER_UPDATE")
                 .putExtra(RETURN_BUILD,build)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
     private static void prepareReturn(Context context,int session) {
@@ -155,7 +178,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(target<1 || prefs.getInt("session",-1)!=session) return;
         Intent backup=returnIntent(context,target);
         // An early tap during approval should not clear the active Portal.
-        backup.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        backup.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         boolean posted=postReturn(context,backup,true);
         prefs.edit().putString("progress","Android approval requested")
                 .putString("backup",posted ? "posted" : "unavailable").commit();
@@ -300,6 +323,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
             if(!trace.putLong("attempted",installed).putLong("target",installed)
+                    .putLong("request_ms",System.currentTimeMillis()-info.lastUpdateTime)
                     .putString("progress","installed").remove("expected")
                     .remove("session").remove("started").commit())return;
             Intent launch=returnIntent(context,installed);
@@ -311,8 +335,43 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             }
             boolean notified=postReturn(context,launch,false);
             prefs.edit().putString("notice",notified ? "posted" : "unavailable").apply();
+            watchReturn(context,installed);
         } catch(Exception blocked) {
             android.util.Log.w("NextUpdate","Could not reopen Meteorite Alpha",blocked);
+        }
+    }
+
+    // Only observe a pending update. Never launch a second activity on a timer.
+    static boolean checkReturn(Context context,long build,boolean last) {
+        SharedPreferences prefs=state(context);
+        String key=last ? "check15" : "check4";
+        if (prefs.getLong("target",-1)!=build || prefs.getLong("attempted",-1)!=build
+                || prefs.contains(key)) return false;
+        boolean visible=prefs.getLong("opened",-1)==build;
+        boolean focused=prefs.contains("focus_ms");
+        String stage=visible ? "Portal visible" : focused ? "boot focused"
+                : prefs.contains("boot_ms") ? "boot created without focus"
+                : prefs.getLong("received",-1)==build ? "intent received" : "no boot observed";
+        boolean assist=!visible && (last || !focused) && !prefs.contains("assistance");
+        SharedPreferences.Editor edit=prefs.edit().putString(key,stage);
+        if (assist) edit.putString("assistance","posted".equals(prefs.getString("notice",""))
+                ? "reopen notification posted" : "manual open hint requested");
+        edit.apply();
+        return assist;
+    }
+
+    private static void watchReturn(Context context,long build) {
+        Context app=context.getApplicationContext();
+        android.os.Handler handler=new android.os.Handler(app.getMainLooper());
+        for (int delay : new int[]{4000,15000}) {
+            handler.postDelayed(() -> {
+                try {
+                    if (checkReturn(app,build,delay==15000)
+                            && !"posted".equals(state(app).getString("notice","")))
+                        Toast.makeText(app,"Meteorite Alpha updated. If still on Home, open it from Apps.",
+                                Toast.LENGTH_LONG).show();
+                } catch(RuntimeException ignored) { }
+            },delay);
         }
     }
 
@@ -374,11 +433,16 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nReturn callback: "+prefs.getString("callback","not recorded")
                     +"\nLaunch: "+prefs.getString("dispatch","not recorded")
+                    +"\nReturn delivery: "+prefs.getString("delivery_route","not observed")
+                    +(prefs.getLong("received",-1)==build ? (prefs.getBoolean("notice_tap",false) ? " (notification)" : " (automatic intent)") : "")
+                    +"\nAfter request at 4s / 15s: "+prefs.getString("check4","not sampled")+" / "+prefs.getString("check15","not sampled")
+                    +"\nRecovery: "+prefs.getString("assistance","none recorded")
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
                     +" / "+prefs.getString("notice","unknown")
                     +"\nFirst boot: "+prefs.getString("boot_route","not observed")
                     +"\nTimes relative to APK replacement"
                     +"\nFirst process / fallback request: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
+                    +"\nRequest / delivery / boot focus: "+timing(prefs,"request_ms")+" / "+timing(prefs,"delivery_ms")+" / "+timing(prefs,"focus_ms")
                     +"\nBoot / Portal visible: "+timing(prefs,"boot_ms")+" / "+timing(prefs,"visible_ms")
                     +"\nPackage replaced / session success: "+timing(prefs,"package_ms")+" / "+timing(prefs,"success_ms");
             }

@@ -88,7 +88,7 @@ class InAppUpdater(unittest.TestCase):
         for token in ('ACTION_MY_PACKAGE_REPLACED', 'pending!=session', 'getInstallingPackageName()',
                       'getLong("expected",-1)!=installed', 'getLong("opened",-1)==installed',
                       'getLong("attempted",-1)==installed', 'session<0', 'lastUpdateTime>120000',
-                      'RETURN_AFTER_UPDATE', 'Intent.FLAG_ACTIVITY_CLEAR_TOP', 'CharoiteNextBootActivity.class',
+                      'RETURN_AFTER_UPDATE', 'Intent.FLAG_ACTIVITY_SINGLE_TOP', 'CharoiteNextBootActivity.class',
                       'PendingIntent.FLAG_IMMUTABLE', 'cancel(NOTICE)'):
             self.assertIn(token, R)
         self.assertLess(R.index('putLong("attempted",installed)'), R.index('context.startActivity(launch)'))
@@ -96,6 +96,13 @@ class InAppUpdater(unittest.TestCase):
         self.assertIn('if(confirmation==null) { failed(context,session); return; }',R)
         self.assertNotIn('reopen(', R.rsplit('failed(context,session);',1)[1])
         self.assertNotIn('FLAG_ACTIVITY_CLEAR_TASK', R)
+        self.assertNotIn('FLAG_ACTIVITY_CLEAR_TOP', R)
+        boot=(ROOT/"CharoiteNextBootActivity.java").read_text()
+        existing=boot.split('void onNewIntent(Intent intent)',1)[1].split('@Override',1)[0]
+        self.assertIn('noteLauncher(this,intent,true)',existing)
+        self.assertNotIn('startActivity(',existing)
+        self.assertNotIn('playCrystalChime(',existing)
+        self.assertNotIn('startActivity(',R.split('static boolean checkReturn(',1)[1].split('// Bound diagnostics',1)[0])
 
     def test_update_fallback_and_exit_history(self):
         self.assertIn('if(!state(context).edit()',R)

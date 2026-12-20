@@ -749,6 +749,17 @@ public final class CharoiteNextBootActivity extends Activity {
         handler.postDelayed(openMain, BOOT_DURATION_MS);
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // A return tap during the splash must not replay its animation or sound.
+        CharoiteNextInstallStatusReceiver.noteLauncher(this,intent,true);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && !completed) CharoiteNextInstallStatusReceiver.bootFocused(this);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (completed) {

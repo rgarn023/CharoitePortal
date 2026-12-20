@@ -17,7 +17,7 @@ class ReturnOrder(unittest.TestCase):
         logic = (part("    static void expect(", "    static void failed(")
                  + part("    private static final String RETURN_BUILD", "    private static void cancelNotice")
                  + part("    public static void portalVisible", "    private static Intent returnIntent")
-                 + part("    static boolean armRecovery(", "    // Bound diagnostics"))
+                 + part("    static boolean armRecovery(", "    private static void watchReturn("))
         with tempfile.TemporaryDirectory() as tmp:
             source=Path(tmp)/"Harness.java"
             source.write_text(STUBS + logic + CHECKS)
@@ -72,7 +72,8 @@ class Harness {
     }
     static class Intent {
         static String ACTION_MAIN="MAIN";
-        String getAction(){return ACTION_MAIN;}
+        String action=ACTION_MAIN;
+        String getAction(){return action;}
         boolean hasExtra(String k){return true;}
         long getLongExtra(String k,long d){return 2L;}
         boolean getBooleanExtra(String k,boolean d){return false;}
@@ -84,7 +85,10 @@ class Harness {
     static SharedPreferences state(Context c){return c.prefs;}
     static void cancelNotice(Context c){}
     static boolean postReturn(Context c,Intent i,boolean b){return false;}
-    static Intent returnIntent(Context c,long b){return new Intent();}
+    static void watchReturn(Context c,long b){}
+    static Intent returnIntent(Context c,long b){
+        Intent i=new Intent();i.action="com.charoitx.action.RETURN_AFTER_UPDATE";return i;
+    }
 """
 
 CHECKS = r"""
@@ -96,6 +100,28 @@ CHECKS = r"""
         return a;
     }
     public static void main(String[] args){
+        Activity delayed=approved(); reopen(delayed,-1,true);
+        check(delayed.prefs.contains("request_ms"));
+        check(checkReturn(delayed,2,false));
+        check(!checkReturn(delayed,2,false));
+        bootStarted(delayed,new Intent(),false);
+        noteLauncher(delayed,new Intent()); bootFocused(delayed);
+        check(!delayed.prefs.contains("delivery_ms") && delayed.prefs.contains("focus_ms"));
+        check(!checkReturn(delayed,2,true) && delayed.launches==1);
+        portalVisible(delayed);
+        check(returnReport(delayed,2).contains("without confirmed return delivery"));
+        expect(delayed,43,3);
+        check(!checkReturn(delayed,2,true) && !delayed.prefs.contains("assistance"));
+        check(!delayed.prefs.contains("check4") && !delayed.prefs.contains("focus_ms"));
+        Activity hot=approved();reopen(hot,-1,true);bootStarted(hot,new Intent(),false);
+        noteLauncher(hot,returnIntent(hot,2),true);bootFocused(hot);
+        check(hot.prefs.contains("delivery_ms") && !checkReturn(hot,2,false));
+        portalVisible(hot);check(!checkReturn(hot,2,true));
+        check(returnReport(hot,2).contains("existing boot") && hot.launches==1);
+        Activity stalled=approved();reopen(stalled,42,false);
+        bootStarted(stalled,returnIntent(stalled,2),false);bootFocused(stalled);
+        check(!checkReturn(stalled,2,false) && checkReturn(stalled,2,true));
+        check(stalled.launches==1);
         Activity retry=approved();
         check(armRecovery(retry)); recoverPending(retry); recoverPending(retry);
         check(retry.launches==1 && retry.prefs.contains("recovery_ms"));
@@ -117,7 +143,7 @@ CHECKS = r"""
                 if(stage>=1)bootStarted(a,new Intent(),false);
                 if(stage==2)portalVisible(a);
                 reopen(a,packageFirst?-1:42,packageFirst);
-                if(stage==0)noteLauncher(a,new Intent());
+                if(stage==0)noteLauncher(a,returnIntent(a,2));
                 portalVisible(a);
                 reopen(a,packageFirst?42:-1,!packageFirst);
                 check(a.launches==(stage==0?1:0));

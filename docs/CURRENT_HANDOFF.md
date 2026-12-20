@@ -1,6 +1,6 @@
 ## 2026-12-20 UTC — Galaxy API 37 build 1342 V87 upgraded gameplay and score carryover passed
 
-Owner report confirms installed alignment game reopened and files verified, PID 31872. Controls shown, 907 frame and timer readings from 908 samples. 40 seconds, 259 shots and 53 projectile hits. Pause, neutral, fresh fire and movement verified. Android texture signal, first primary attempt HRESULT 0 in 0 ms, Android reason 1 / exit 253 and JNI marker true. Both original V86 saves matched, 114 + 53 = 167 saved hits verified. waveOut completed. Audible music and effects pending owner confirmation. No repeat needed for gameplay. CPU DirectDraw x64 / FEX only.
+Owner report confirms installed alignment game reopened and files verified, PID 31872. Controls shown, 907 frame and timer readings from 908 samples. 40 seconds, 259 shots and 53 projectile hits. Pause, neutral, fresh fire and movement verified. Android texture signal, first primary attempt HRESULT 0 in 0 ms, Android reason 1 / exit 253 and JNI marker true. Both original V86 saves matched, 114 + 53 = 167 saved hits verified. waveOut completed. Owner confirmed hearing music and sound effects before and after the pause on build 1342. No repeat needed for gameplay. CPU DirectDraw x64 / FEX only.
 
 Suggested next check is reopening the upgraded game with the 167-hit save and verifying it advances again without rerunning setup. Preserve both original saves and upgrade.sav. Continue progress bars with runtime estimate separate from Beta and 1.0.
 

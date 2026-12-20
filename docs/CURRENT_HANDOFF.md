@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1320](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1320) published, v74 Galaxy observation pending
+
+[Source 5182c4f0](https://github.com/rgarn023/CharoitePortal/commit/5182c4f04ba76ae776c511fbf645a99ddefa7267) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50586569209) passed including signing and release. APK SHA256 0cee437977db29370b9472517bfb9148d96357bb9481849bec93ae43c83fccb8. Static checks, nine targeted local tests and simulated cancel-first and pause-first callbacks passed. Device result pending.
+
+Update com.charoitx in place. Leave untouched for 20 seconds after installation, open from Apps if needed. Record automatic vs manual startup and System → Last update report. System → Run v74 · Background FIRE → Run once. Portrait, low volume. Hold FIRE and steer into hits. After at least 12 seconds and observed movement while firing, the task backgrounds itself with FIRE held. Lift both thumbs as it disappears. Wait five seconds and return via Recents. Wait for Resume, fire and steer into another hit, lift on green. Collect Saved test reports → DirectDraw v74 · Background FIRE. Ask whether sound resumed.
+
+Fresh v74 scratch, prior reports preserved. Same audited v72 fixture. Release on Android touch cancellation or onPause, actual stop and resume, neutral input and fresh frames on the same HWND, new gameplay and normal 254 with JNI marker required. No claim of process restart, rotation, DeX, GPU or external games. Do not rerun consumed tests or change stable Portal, games, saves, existing prefixes or rootfs. Include linked handoff.
+
 ## 2026-12-20 UTC — Galaxy 1319 automatic return observed, origin unresolved
 
 Owner confirmed the splash started automatically. API 37 recorded process +1181 ms, launcher intent +1190 ms, focus +1346 ms and Portal visible +8281 ms (7091 ms after boot). No recorded installer callbacks, app launch request, return delivery or fallback. Request-based samples did not run. Notifications disabled. Only reported exit was APK replacement at 0 ms. Launcher intent alone cannot establish who initiated it. This is one successful return. The intermittent 1318 Home incident remains unresolved.

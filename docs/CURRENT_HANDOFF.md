@@ -1,3 +1,7 @@
+## 2026-12-20 UTC — 1333 manual recovery from Android Recent apps confirmed
+
+Owner saw Home without splash, opened Recent apps, tapped the existing Meteorite Alpha card, then saw boot and Portal opened normally. Classify as missed automatic return followed by manual Recents recovery. The launcher intent alone does not distinguish Recents from an icon tap. Notification active at both checks, tap untested. No recorded crash or ANR. Cause of missed foreground return remains unknown. Do not request another 1333 report or repeat V83. Include Recents in recovery guidance and future return choices. Keep progress bars visible.
+
 ## 2026-12-20 UTC — 1333 returned to Home without splash, reopen notification active
 
 Owner confirmed A and supplied the API 37 report. APK replacement status 0 at −1 ms was the only recorded exit. Process +360 ms, session success and launch requested +374 ms, package replaced callback and return delivery unobserved. No boot at 4 or 15 seconds. Notification posted before and after, active at both checks. First launcher intent +16324 ms, focus +16447 ms, Portal visible +23419 ms. Request to boot 15950 ms, boot to visible 7095 ms. Closely parallels 1328 (7093 ms boot to visible) with backup now active. No recorded crash or ANR. No confirmed Android denial or notification tap. Do not ask for this report again. Clarify whether owner tapped Apps, tapped notification or waited. Preserve duplicate-boot guard and notification. V83 passed. Continue visible status bars.

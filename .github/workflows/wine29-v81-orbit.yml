@@ -1,0 +1,78 @@
+name: Wine29 v81 x64 orbit fixture (no APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wine29-v81-orbit.yml'
+      - 'next-generation/charoite-wine/fixtures/x64-orbit-v81.c'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Compile x64 and check file and registry imports
+        run: |
+          set -euo pipefail
+          BIN="$RUNNER_TEMP/charoite-llvm-mingw/bin"
+          mkdir out
+          for release in 1 2; do
+          "$BIN/x86_64-w64-mingw32-clang" -DORBIT_RELEASE=$release -std=c11 -Wall -Wextra -Werror -Os -nostdlib -fno-builtin -fno-stack-protector \
+            -Wl,--entry,entry -Wl,--no-insert-timestamp -Wl,--subsystem,windows \
+            next-generation/charoite-wine/fixtures/x64-orbit-v81.c -o out/orbit-$release.exe -ladvapi32 -lkernel32
+          "$BIN/llvm-readobj" --file-headers --coff-imports out/orbit-$release.exe >> out/imports.txt
+          done
+          cat out/imports.txt
+          python3 - <<'PY'
+          import re,pathlib
+          data=pathlib.Path("out/imports.txt").read_text()
+          assert 'IMAGE_FILE_MACHINE_AMD64' in data
+
+          PY
+          python3 -m pip install pefile==2024.8.26
+          curl -fLsS --retry 3 --max-time 360 https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1330/Charoite-Next-Android.apk -o app.apk
+          echo '32481eeb16eea4317654cfd1fd1b6209d83a118806ee79a37e199926f5f02581  app.apk' | sha256sum -c -
+          PYTHONPATH=next-generation/wine29-imports python3 - <<'PY'
+          import json,zipfile,pathlib
+          import directdraw_symbols as sym
+          prefix='assets/charoite-next/wine29-sealed012/modules/pe_arm64ec_'
+          with zipfile.ZipFile('app.apk') as apk:
+              raw={n[len(prefix):-4]:apk.read(n) for n in apk.namelist() if n.startswith(prefix) and n.endswith('.dll.bin')}
+              assert len(raw)==34
+          clients=['orbit-1.exe','orbit-2.exe']
+          for exe in clients:
+              raw[exe]=pathlib.Path('out',exe).read_bytes()
+          assert raw[clients[0]]!=raw[clients[1]]
+          images={n:sym.parse_pe(data) for n,data in raw.items()}
+          writer,reader=({s for m,s in images[e]['ordinary']} for e in clients)
+          assert {'RegSetValueExW','RegFlushKey','CreateFileW','WriteFile'} <= writer
+          assert {'MoveFileExW','RegQueryValueExW','ReadFile'} <= reader
+          assert not {'RegSetValueExW','RegCreateKeyExW'} & reader
+          report=sym.audit_graph(images,clients,sym.parse_apiset(raw['apisetschema.dll']))
+          print('V81_AUDIT',report['ordinary_symbol_references'],len(report['delay_unresolved']),report['ordinary_unresolved'][:5])
+          assert not report['ordinary_unresolved'] and not report['delay_unresolved']
+          pathlib.Path('out/symbols.json').write_text(json.dumps(report,sort_keys=True))
+          PY
+          (cd out && sha256sum *.exe imports.txt | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v81-x64-orbit
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

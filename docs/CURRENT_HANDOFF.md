@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Background recovery retry available, build 1314
+
+Owner requested a redo after missing the first test instructions. No failure inferred. [Build 1314](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1314) from 18002922. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50559456221) verified the unchanged Windows fixture, signed and published the experimental update. Stable release unchanged.
+
+Update in place. System → Retry v71 · Background recovery. Hold FIRE and steer. Orange means lift both thumbs and wait. Blue GO HOME NOW means Android Home for five seconds. Return from Recents, wait for Resume, use fresh touches to move, fire and hit again. Release on green. Copy System → Saved test reports → DirectDraw v71 · Retry. Preserve the original report and scratch. Separate v71r scratch, retry report and log. Same exit 254 and recovery criteria as 1313. No storage clearing or uninstall.
+
 ## 2026-12-20 UTC — Galaxy v70 automatic reopen confirmed, v71 released
 
 Owner confirmed Portal reopened automatically after the build 1312 update. Splash count was not reported. No repeat v70 test needed.

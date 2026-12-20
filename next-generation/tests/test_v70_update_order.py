@@ -100,6 +100,20 @@ CHECKS = r"""
         return a;
     }
     public static void main(String[] args){
+        // Galaxy 1319: launcher entry before fallback, no installer callbacks.
+        Activity launcher=approved();
+        check(armRecovery(launcher));
+        Intent main=new Intent();
+        bootStarted(launcher,main,false); noteLauncher(launcher,main); bootFocused(launcher);
+        recoverPending(launcher);
+        portalVisible(launcher); recoverPending(launcher);
+        check(launcher.launches==0 && !armRecovery(launcher));
+        check("launcher intent".equals(launcher.prefs.getString("boot_route","")));
+        for(String key:new String[]{"process_ms","boot_ms","focus_ms","visible_ms"})
+            check(launcher.prefs.contains(key));
+        for(String key:new String[]{"request_ms","delivery_ms","recovery_ms","callback","package_ms","success_ms","session"})
+            check(!launcher.prefs.contains(key));
+        check(returnReport(launcher,2).contains("without a recorded return request"));
         Activity delayed=approved(); reopen(delayed,-1,true);
         check(delayed.prefs.contains("request_ms"));
         check(checkReturn(delayed,2,false));

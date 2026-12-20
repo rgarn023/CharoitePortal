@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Build 1328 returned to Home before splash, update report captured
+
+Owner confirmed Home with no animation. Main process +518 ms, session success +521 ms, launch requested +523 ms. No recorded delivery or boot at either 4 or 15 seconds. Notifications disabled, manual open hint requested (display unconfirmed). First launcher intent +19018 ms, focus +19261 ms, Portal visible +26111 ms. Request to boot 18495 ms. Boot to visible 7093 ms vs 7094 ms on 1318. Only exit at replacement was package update status 0. No recorded crash or ANR. Unlike 1318 the session success callback triggered the request. No evidence identifying the cause of non-delivery or whether the launcher was tapped. Do not request this report again.
+
+Orbit stage 1 already passed. Keep 1328 until stage 2 is complete. Force stop only Meteorite Alpha if still in the writer process, reopen from Apps and use System → Run v79 · Reopen Orbit → Reopen. Preserve all data. After Orbit, address the missed update return and retain duplicate splash protection.
+
 ## 2026-12-20 UTC — Galaxy 1328 Orbit retry installed, post-update crash reported
 
 Owner reports the app crashed after the update. Cause unconfirmed. First collect System → Last update report → Copy report and ask what appeared before it closed (Home, splash, Portal or Android error). Avoid another APK update until Orbit verification on 1328 is complete. If already force-stopped still collect the report.

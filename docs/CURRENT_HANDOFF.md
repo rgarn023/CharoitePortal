@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy v73 passed, owner reported post-update crash on build 1318
+
+Priority is the separate Portal update incident. Obtain System → Last update report for 1318 before another update and ask whether the boot animation appeared before closing. The gameplay summary “Portal opened, route unconfirmed” means an attempt was recorded and Portal eventually opened. It cannot establish automatic return or identify a crash. Do not infer the cause from earlier builds. No repeat of v73 needed.
+
+Galaxy API 37, com.charoitx. Controlled foreground surface replacement passed. Same game window 3003c, one texture lost, one distinct replacement, Windows frame 263 to 264. Surface gap 665 ms, first fresh frame 48 ms after rebind. Held FIRE automatically released (mask 22), neutral and fresh controls verified. 40/40 seconds, 264 shots, 56 hits (16 before pause), active FPS 19.6 before and after. waveOut completed, expected isolated exit 254. Audible recovery unconfirmed. No background held-key, rotation, DeX, GPU or external game claim. Preserve all reports, games, prefixes, saves, rootfs and stable Portal. Include a linked handoff.
+
 ## 2026-12-20 UTC — v73 surface recovery published, build 1318
 
 [Build 1318](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1318) from 1ed45d67. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50568551692) passed including signing, verified v72 Windows fixture bytes and experimental release. Stable unchanged. APK SHA256 a2320388f56bc23888db7a8e40fd7dc568f95eaf3c36bbcdce05bd9d1ab45b3b. Nine local tests passed. Android reason 8 now labeled runtime permission change.

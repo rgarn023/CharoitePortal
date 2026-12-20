@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1332 v82 isolated the module-path failure
+
+Owner requests visible progress bars in ongoing development updates. Include bars for runtime engineering estimate (about 90% reflecting v79–81 controlled lifecycle successes, no increase for diagnosis alone) and measured test milestones. Beta and overall 1.0 have no independently scored percentages. Keep them separate.
+
+V82 x64 / FEX complete 2/2 launches, exit 84 each, 5/6 copy cases verified. All sources identical 6656 bytes. Runtime-folder module path form other, length 119, copy / attributes / open all 2, read skipped and no destination. Both explicit C: and peer succeeded. On private drive launch, module form C: length 12, all three cases succeeded including the running program. All successful reads matched peer and destination hashes. Failure specific to runtime-folder module path in this test. Exact path form and root cause unknown. No general CopyFileW fix claimed. No repeat needed.
+
+Suggested v83: stage the actual self-installing Orbit test executable on a fresh private C: drive, run it there and require direct CopyFileW success, matching installed hash and executable launch with no package fallback. Keep prior reports, stable Portal, prefixes, games, saves and rootfs intact.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1332](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1332) published, v82 CopyFileW comparison pending
 
 [Source 3f501a80](https://github.com/rgarn023/CharoitePortal/commit/3f501a802d76360ea87c2e0be159e0c8c1905e3a) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50662706620) passed byte verification, signing and release. APK SHA256 f57d206ef99979a4d807cb1a8929d11e2ee4bf4ec307c2d78e39c800b34d12e8. [x64 probe](https://github.com/rgarn023/CharoitePortal/actions/runs/50662455446) audited against build 1331, 1354 ordinary references and no unresolved imports. ARM64EC source and static checks passed. 34 local tests passed including all 64 combinations of six verified source results.

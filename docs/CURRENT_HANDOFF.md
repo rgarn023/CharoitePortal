@@ -1,3 +1,7 @@
+## 2026-12-20 UTC — 1333 returned to Home without splash, reopen notification active
+
+Owner confirmed A and supplied the API 37 report. APK replacement status 0 at −1 ms was the only recorded exit. Process +360 ms, session success and launch requested +374 ms, package replaced callback and return delivery unobserved. No boot at 4 or 15 seconds. Notification posted before and after, active at both checks. First launcher intent +16324 ms, focus +16447 ms, Portal visible +23419 ms. Request to boot 15950 ms, boot to visible 7095 ms. Closely parallels 1328 (7093 ms boot to visible) with backup now active. No recorded crash or ANR. No confirmed Android denial or notification tap. Do not ask for this report again. Clarify whether owner tapped Apps, tapped notification or waited. Preserve duplicate-boot guard and notification. V83 passed. Continue visible status bars.
+
 ## 2026-12-20 UTC — Galaxy API 37 build 1333 V83 direct copy passed, intermittent post-update incident reported again
 
 Owner reports C:\setup.exe 7680 bytes, verified hash, no fallback package. Setup 79, direct CopyFileW true, distinct matching files true, installed writer 77, private server stopped with profile/HKCU/progress verified. Second server live, reader 78 and original value recovered, level 7 score 42. PASS. Use private C: staging for future Orbit installers. No need to repeat. Runtime-folder module path remains unresolved. Keep visible progress bars and separate the runtime engineering estimate from overall release readiness.

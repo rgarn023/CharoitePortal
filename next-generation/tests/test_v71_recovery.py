@@ -27,7 +27,15 @@ class BackgroundRecovery(unittest.TestCase):
         check(!c.resume(100));
         check(!c.ready(101,1,true,true));
         check(c.stop(120,2) && !c.stop(121,3));
+        check(!c.unbind(121,true));
+        c.hidden=true;
+        check(!c.bind(121,true) && !c.unbind(121,false));
+        check(c.unbind(122,true) && !c.unbind(123,true));
+        check(!c.bind(125,true));
         check(!c.resume(119) && c.resume(5120) && !c.resume(5130));
+        check(!c.ready(5121,3,true,true));
+        check(!c.bind(5119,true) && !c.bind(5121,false));
+        check(c.bind(5122,true) && !c.bind(5123,true));
         check(!c.ready(5200,2,true,true));
         check(!c.ready(5201,3,false,true));
         check(!c.ready(5202,4,true,false));
@@ -37,6 +45,11 @@ class BackgroundRecovery(unittest.TestCase):
         check(!c.ready(5703,5,true,true));
         check(c.ready(5703,7,true,true));
         check(c.freshSerial==5);
+        check(ReturnCycle.replacementVerified(true,1,1,c.stopped,c.lostAt,c.resumed,c.boundAt,c.fresh));
+        check(!ReturnCycle.replacementVerified(false,1,1,120,122,5120,5122,5203));
+        check(!ReturnCycle.replacementVerified(true,2,1,120,122,5120,5122,5203));
+        check(!ReturnCycle.replacementVerified(true,1,1,120,122,5120,5122,5121));
+        check(!ReturnCycle.replacementVerified(true,1,1,120,122,5120,5119,5203));
         for(String route:new String[]{"onPause","touch cancel"}) {
             check(ReturnCycle.verified(18,18,90,100,101,120,5120,2,5,route));
             check(!ReturnCycle.verified(2,2,90,100,101,120,5120,2,5,route));
@@ -63,7 +76,7 @@ class BackgroundRecovery(unittest.TestCase):
             self.assertIn('markCycle("'+name+'")',HOST)
         self.assertIn("returned_seen && neutral_steps>=40",fixture)
         self.assertIn("data=52ull",fixture)
-        self.assertIn("directDrawV74 ? 52",HOST)
+        self.assertIn("directDrawV75 ? 52",HOST)
         self.assertIn("result==250 ? 254",fixture)
         self.assertIn("expected=254;",HOST)
         self.assertIn("&& lifecycleOK",HOST)
@@ -71,13 +84,13 @@ class BackgroundRecovery(unittest.TestCase):
     def test_live_is_separate(self):
         probe=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
         for source in (HOST,probe):
-            self.assertIn('"charoite-next-wine29-directdraw-v74"',source)
+            self.assertIn('"charoite-next-wine29-directdraw-v75"',source)
         self.assertIn('V71_FIRST="charoite-next-wine29-directdraw-v71"',HOST)
         self.assertIn('wine29-directdraw-v71-retry-report.json',HOST)
         self.assertIn('wine29-directdraw-v71-report.json',HOST)
         self.assertIn('first ? V71_FIRST : V71_SCRATCH',HOST)
         self.assertIn('original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)',HOST)
-        self.assertIn('wine29-directdraw-v74-report.json',HOST)
+        self.assertIn('wine29-directdraw-v75-report.json',HOST)
         self.assertIn('wine29-directdraw-v72-report.json',HOST)
         self.assertIn('!releaseDriftKeys() || !markCycle("v72-pause")',HOST)
         self.assertIn('wine29-directdraw-v72-retry-report.json',HOST)
@@ -89,6 +102,14 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn('releaseForBackground("onPause")',HOST)
         self.assertIn('(echo & driftMask & 16)!=0',HOST)
         self.assertIn('lifecycleOK &= ReturnCycle.verified',HOST)
-        self.assertIn('directdraw-v74-native.log',probe)
+        self.assertIn('directdraw-v75-native.log',probe)
         self.assertIn('readV73(portal)',HOST)
         self.assertIn('lifecycleOK &= replaced',HOST)
+
+    def test_combined_report(self):
+        self.assertIn('readV74(portal)',HOST)
+        self.assertIn('wine29-directdraw-v74-report.json',HOST)
+        self.assertIn('lifecycleOK &= ReturnCycle.replacementVerified',HOST)
+        self.assertIn('texture!=replacementTexture',HOST)
+        self.assertIn('desktop.removeView(keysView)',HOST)
+        self.assertIn('desktop.addView(keysView,',HOST)

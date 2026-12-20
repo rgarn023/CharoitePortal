@@ -1551,6 +1551,17 @@ public final class CharoiteWine29V28FocusedInfProbe {
         });
         b.show();
     }
+    private static final String V81_ROOT="charoite-next-wine29-orbit-v81";
+    private static final String INITIAL81="Orbit 1 progress saved";
+    private static final String UPDATED81="Orbit 2 installed";
+    private static android.content.SharedPreferences state81(Context c) {
+        return c.getSharedPreferences("wine29-v81-upgrade",Context.MODE_PRIVATE);
+    }
+    private static boolean restarted81(Context c) {
+        android.content.SharedPreferences s=state81(c);
+        return changedProcess(s.getInt("pid",-1),s.getLong("started",-1),
+                android.os.Process.myPid(),android.os.Process.getStartElapsedRealtime());
+    }
     private static final String V80_ROOT="charoite-next-wine29-orbit-v80";
     private static final String INITIAL80="Original settings saved";
     private static final String UPDATED80="Changed settings saved";
@@ -1586,39 +1597,61 @@ public final class CharoiteWine29V28FocusedInfProbe {
             default: return "View v80 report";
         }
     }
-    private static void show80(android.app.Activity a) {
+    private static Step80 step81(Context c) {
+        return next80(state81(c).getString("phase",""),new File(c.getNoBackupFilesDir(),V81_ROOT).exists(),restarted81(c));
+    }
+    public static String label81(Context c) {
+        switch(step81(c)) {
+            case INSTALL: return "Run v81 · Orbit upgrade";
+            case EDIT: return "Run v81 · Upgrade Orbit";
+            case VERIFY: return "Run v81 · Verify Orbit 2";
+            case WAIT: return "v81 · Restart instructions";
+            default: return "View v81 report";
+        }
+    }
+    private static void showOrbit(android.app.Activity a,boolean upgrade) {
         if (a.isFinishing() || a.isDestroyed()) return;
-        android.content.SharedPreferences s=state80(a);
-        String report=s.getString("report","Private v80 environment already exists. No changes made.");
-        boolean waiting=step80(a)==Step80.WAIT;
-        String next="initial".equals(s.getString("phase","")) ? "Change settings" : "Verify changes";
-        String guide=waiting ? "\n\nTap App info → Force stop for Meteorite Alpha only. Reopen from Apps on this build. Select System → Run v80 · "+next+". Keep storage intact." : "";
+        android.content.SharedPreferences s=upgrade ? state81(a) : state80(a);
+        String report=s.getString("report","Private Orbit environment already exists. No changes made.");
+        boolean waiting=(upgrade ? step81(a) : step80(a))==Step80.WAIT;
+        String next="initial".equals(s.getString("phase","")) ? (upgrade ? "Upgrade Orbit" : "Change settings") : (upgrade ? "Verify Orbit 2" : "Verify changes");
+        String guide=waiting ? "\n\nTap App info → Force stop for Meteorite Alpha only. Reopen from Apps on this build. Select System → Run "+(upgrade ? "v81" : "v80")+" · "+next+". Keep storage intact." : "";
         android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(a)
-                .setTitle("v80 · Orbit settings").setMessage(report+guide)
+                .setTitle(upgrade ? "v81 · Orbit upgrade" : "v80 · Orbit settings").setMessage(report+guide)
                 .setNegativeButton("Close",null).setPositiveButton("Copy report",(d,i)->{
                     android.content.ClipboardManager clip=a.getSystemService(android.content.ClipboardManager.class);
-                    if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("v80",report));
+                    if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText(upgrade ? "v81" : "v80",report));
                 });
         if (waiting) dialog.setNeutralButton("App info",(d,i)->{
             try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.parse("package:"+PACKAGE))); }
-            catch(android.content.ActivityNotFoundException e) { show80(a); }
+            catch(android.content.ActivityNotFoundException e) { showOrbit(a,upgrade); }
         });
         dialog.show();
     }
     public static void offerV80(android.app.Activity a,android.widget.Button button) {
+        offerOrbit(a,button,false);
+    }
+    public static void offerV81(android.app.Activity a,android.widget.Button button) {
+        offerOrbit(a,button,true);
+    }
+    private static void offerOrbit(android.app.Activity a,android.widget.Button button,boolean upgrade) {
         if (!PACKAGE.equals(a.getPackageName())) return;
-        Step80 step=step80(a);
-        if (step==Step80.WAIT || step==Step80.REPORT) { show80(a); return; }
+        String version=upgrade ? "v81" : "v80";
+        Step80 step=upgrade ? step81(a) : step80(a);
+        if (step==Step80.WAIT || step==Step80.REPORT) { showOrbit(a,upgrade); return; }
         boolean install=step==Step80.INSTALL, edit=step==Step80.EDIT;
-        new android.app.AlertDialog.Builder(a).setTitle(label80(a))
-            .setMessage(install ? "1 of 3 · Install a fresh, separate x64 Orbit test and save a teal profile. Requires two manual restarts of Meteorite Alpha. Wait for the instructions after each step. One attempt."
+        new android.app.AlertDialog.Builder(a).setTitle(upgrade ? label81(a) : label80(a))
+            .setMessage(upgrade ? (install ? "1 of 3 · Install Orbit 1 in a new private test drive and save level 7, score 42. Follow two restart prompts on this build. One attempt."
+                    : edit ? "2 of 3 · Read Orbit 1 progress and upgrade only the private test executable to Orbit 2."
+                    : "3 of 3 · Open Orbit 2 and verify the original profile, accent, level and score.")
+                    : install ? "1 of 3 · Install a fresh, separate x64 Orbit test and save a teal profile. Requires two manual restarts of Meteorite Alpha. Wait for the instructions after each step. One attempt."
                     : edit ? "2 of 3 · Reopen the installed test, check the original settings and change the profile and accent to violet."
                     : "3 of 3 · Read the changed profile and violet accent from the installed test without writing settings.")
-            .setNegativeButton("Cancel",null).setPositiveButton(install ? "Install once" : edit ? "Change" : "Verify",(d,i)->{
+            .setNegativeButton("Cancel",null).setPositiveButton(install ? "Install once" : edit ? (upgrade ? "Upgrade" : "Change") : "Verify",(d,i)->{
                 Context c=a.getApplicationContext();
-                if (step80(c)!=step) { show80(a); return; }
-                android.content.SharedPreferences s=state80(c);
+                if ((upgrade ? step81(c) : step80(c))!=step) { showOrbit(a,upgrade); return; }
+                android.content.SharedPreferences s=upgrade ? state81(c) : state80(c);
                 if (!install && android.os.Build.VERSION.SDK_INT>=28) {
                     try {
                         if (c.getPackageManager().getPackageInfo(PACKAGE,0).versionCode!=s.getInt("build",-1)) {
@@ -1628,31 +1661,31 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 }
                 String prior=install ? "" : s.getString("report","")+"\n";
                 if (!s.edit().putString("phase",install ? "writing" : "reading")
-                        .putString("report",prior+"v80 in progress. An interrupted step is incomplete.").commit()) {
-                    android.widget.Toast.makeText(a,"Cannot reserve v80",1).show(); return;
+                        .putString("report",prior+version+" in progress. An interrupted step is incomplete.").commit()) {
+                    android.widget.Toast.makeText(a,"Cannot reserve "+version,1).show(); return;
                 }
                 button.setEnabled(false);
-                button.setText("Testing Orbit settings…");
+                button.setText(upgrade ? "Testing Orbit upgrade…" : "Testing Orbit settings…");
                 new Thread(()->{
                     String result;
                     try {
-                        result=install ? run(c,true,true,null,false,false,false,false,false,Provider.SETTINGS)
-                                : readAfterRestart(c,true,step);
-                        if (install && !result.startsWith("V80 Orbit")) {
-                            StringBuilder failure=new StringBuilder("V80 setup incomplete\n");
+                        result=install ? run(c,true,true,null,false,false,false,false,false,upgrade ? Provider.UPGRADE : Provider.SETTINGS)
+                                : readAfterRestart(c,true,step,upgrade);
+                        if (install && !result.startsWith(upgrade ? "V81 Orbit" : "V80 Orbit")) {
+                            StringBuilder failure=new StringBuilder(version+" setup incomplete\n");
                             for (String line:result.split("\n"))
                                 if (line.startsWith("RESULT:") || line.contains("BLOCKED") || line.contains("FAIL"))
                                     failure.append(line).append('\n');
                             result=failure.toString();
                         }
-                    } catch(Exception e) { result="v80 blocked — "+e.getClass().getSimpleName(); }
-                    String phase=install && result.endsWith(INITIAL80) ? "initial"
-                            : edit && result.endsWith(UPDATED80) ? "updated" : "done";
+                    } catch(Exception e) { result=version+" blocked — "+e.getClass().getSimpleName(); }
+                    String phase=install && result.endsWith(upgrade ? INITIAL81 : INITIAL80) ? "initial"
+                            : edit && result.endsWith(upgrade ? UPDATED81 : UPDATED80) ? "updated" : "done";
                     if (!s.edit().putString("phase",phase).putString("report",prior+result).commit())
-                        s.edit().putString("phase","done").putString("report",prior+"v80 report storage failed").apply();
+                        s.edit().putString("phase","done").putString("report",prior+version+" report storage failed").apply();
                     a.runOnUiThread(()->{
                         if (a.isFinishing() || a.isDestroyed()) return;
-                        button.setText(label80(a)); button.setEnabled(true); show80(a);
+                        button.setText(upgrade ? label81(a) : label80(a)); button.setEnabled(true); showOrbit(a,upgrade);
                     });
                 },"Wine29Settings").start();
             }).show();
@@ -1812,17 +1845,30 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return app.isFile() && SETTINGS_SHA.equals(digest78(app));
     }
 
-    private static String readAfterRestart(Context c,boolean orbit) throws Exception {
-        return readAfterRestart(c,orbit,null);
+    private static final String FIRST81="fa11e1162b1730ec0420649c0f57e8397a33d92f108e9d1cc256d073de4925c3";
+    private static final String SECOND81="0a6e282cab079f067e657c7679fbcb3a59d533cfc13554498836071870491148";
+    private static final String NEXT81="drive_c/CharoiteOrbit/Orbit.next";
+    private static boolean progress81(File prefix,String token) throws Exception {
+        File f=new File(prefix,"drive_c/CharoiteOrbit/progress.sav");
+        if (!token.matches("[0-9a-f]{32}") || !f.isFile() || f.length()!=40 ||
+                !f.getAbsoluteFile().equals(f.getCanonicalFile())) return false;
+        byte[] expected=java.nio.ByteBuffer.allocate(40).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .putInt(0x3142524f).putShort((short)7).putShort((short)42)
+                .put(token.getBytes(java.nio.charset.StandardCharsets.US_ASCII)).array();
+        return java.util.Arrays.equals(expected,java.nio.file.Files.readAllBytes(f.toPath()));
     }
-    private static String readAfterRestart(Context c,boolean orbit,Step80 step) throws Exception {
+
+    private static String readAfterRestart(Context c,boolean orbit) throws Exception {
+        return readAfterRestart(c,orbit,null,false);
+    }
+    private static String readAfterRestart(Context c,boolean orbit,Step80 step,boolean upgrade) throws Exception {
         boolean settings=step!=null;
         if (settings && (!orbit || (step!=Step80.EDIT && step!=Step80.VERIFY))) throw new SecurityException();
-        android.content.SharedPreferences s=settings ? state80(c) : orbit ? state79(c) : state78(c);
-        if (!PACKAGE.equals(c.getPackageName()) || !"reading".equals(s.getString("phase","")) || (settings ? !restarted80(c) : orbit ? !restarted79(c) : !restarted78(c))
+        android.content.SharedPreferences s=upgrade ? state81(c) : settings ? state80(c) : orbit ? state79(c) : state78(c);
+        if (!PACKAGE.equals(c.getPackageName()) || !"reading".equals(s.getString("phase","")) || (upgrade ? !restarted81(c) : settings ? !restarted80(c) : orbit ? !restarted79(c) : !restarted78(c))
                 || c.getPackageManager().getPackageInfo(PACKAGE,0).versionCode!=s.getInt("build",-1))
             return "RESULT: BLOCKED — require a new process on the same build";
-        File root=settings ? new File(c.getNoBackupFilesDir().getCanonicalFile(),V80_ROOT) : orbit ? new File(c.getNoBackupFilesDir().getCanonicalFile(),V79_ROOT) : new File(c.getNoBackupFilesDir().getCanonicalFile(),V78_ROOT);
+        File root=upgrade ? new File(c.getNoBackupFilesDir().getCanonicalFile(),V81_ROOT) : settings ? new File(c.getNoBackupFilesDir().getCanonicalFile(),V80_ROOT) : orbit ? new File(c.getNoBackupFilesDir().getCanonicalFile(),V79_ROOT) : new File(c.getNoBackupFilesDir().getCanonicalFile(),V78_ROOT);
         File prefix=new File(root,"prefix"), drive=new File(prefix,"drive_c");
         File link=new File(prefix,"dosdevices/c:");
         if (!root.isDirectory() || !drive.isDirectory() || !drive.getAbsoluteFile().equals(drive.getCanonicalFile())
@@ -1831,25 +1877,28 @@ public final class CharoiteWine29V28FocusedInfProbe {
         StringBuilder trace=new StringBuilder("New Android process: true · PID ").append(android.os.Process.myPid()).append('\n');
         String token=s.getString("token","");
         if (!token.matches("[0-9a-f]{32}")) return trace+"RESULT: missing checkpoint";
-        if (settings) {
+        if (upgrade) {
+            if (!progress81(prefix,token)) return trace+"RESULT: progress changed before Wine launch";
+            trace.append(step==Step80.EDIT ? "Session 2 · Orbit 1 save matched\n" : "Session 3 · Orbit 2 inherited save matched\n");
+        } else if (settings) {
             String updated=updated80(token);
             if (step==Step80.VERIFY) token=updated;
             trace.append(step==Step80.EDIT ? "Session 2 · original teal profile\n" : "Session 3 · changed violet profile\n");
         }
         boolean disk=orbit ? orbitProfile(prefix,token) : v77DiskFile(prefix,token);
         boolean registry=orbit ? orbitSettings(prefix,token) : v77Registry(prefix,token);
-        if (settings ? !installed80(prefix) : orbit && !orbitInstalled(prefix)) return trace+"RESULT: BLOCKED — Orbit.exe missing or changed";
+        if (!upgrade && (settings ? !installed80(prefix) : orbit && !orbitInstalled(prefix))) return trace+"RESULT: BLOCKED — Orbit.exe missing or changed";
         trace.append("Before Wine launch — file / HKCU: ").append(disk).append(" / ").append(registry).append('\n');
         if (!disk || !registry) return trace+"RESULT: NOT VERIFIED — stopped before launching Wine";
         verifyV6Native(c);
         File nativeDir=new File(c.getApplicationInfo().nativeLibraryDir).getCanonicalFile();
         File loader=child(nativeDir,NATIVE_LOADER), server=child(nativeDir,NATIVE_SERVER);
         File lib=new File(root,"runtime/lib/wine/aarch64-windows"), exe=orbit ? new File(prefix,ORBIT_PATH) : new File(lib,V77_EXE);
-        if (!fingerprint78(root).equals(s.getString("runtime","")) || !(settings ? SETTINGS_SHA : orbit ? ORBIT_SHA : V77_HASH).equals(digest78(exe)))
+        if (!fingerprint78(root).equals(s.getString("runtime","")) || !(upgrade ? (step==Step80.EDIT ? FIRST81 : SECOND81) : settings ? SETTINGS_SHA : orbit ? ORBIT_SHA : V77_HASH).equals(digest78(exe)))
             return trace+"RESULT: BLOCKED — saved runtime changed";
         trace.append(orbit ? "Runtime and installed Orbit.exe matched. Reopening C:\\CharoiteOrbit\\Orbit.exe\n" : "Runtime and reader hashes matched\n");
         return readPersistence(trace,serverBuilder(server,false),nativeDir,loader,server,root,prefix,lib,exe,
-                token,s.getInt("writer",-1),true,disk,registry,true,orbit,step,s);
+                token,s.getInt("writer",-1),true,disk,registry,true,orbit,step,s,upgrade);
     }
 
     private static final String V77_ROOT="charoite-next-wine29-persistence-v77";
@@ -1959,20 +2008,20 @@ public final class CharoiteWine29V28FocusedInfProbe {
     }
 
     private static String checkV77(Context context,File nativeDir,File loader,File server,Process original,ProcessBuilder pb,
-                                   File scratch,File prefix,File lib,boolean restart,boolean orbit,boolean settings) {
-        StringBuilder trace=new StringBuilder(settings ? "V80 Orbit settings · x64 / FEX\n" : orbit ? "V79 Orbit retry · x64 / FEX\n" : restart ? "V78 writer · x64 / FEX\n" : "V77 persistence · x64 / FEX\n");
+                                   File scratch,File prefix,File lib,boolean restart,boolean orbit,boolean settings,boolean upgrade) {
+        StringBuilder trace=new StringBuilder(upgrade ? "V81 Orbit upgrade · x64 / FEX\n" : settings ? "V80 Orbit settings · x64 / FEX\n" : orbit ? "V79 Orbit retry · x64 / FEX\n" : restart ? "V78 writer · x64 / FEX\n" : "V77 persistence · x64 / FEX\n");
         try {
-            File expected=child(context.getNoBackupFilesDir(),settings ? V80_ROOT : orbit ? V79_ROOT : restart ? V78_ROOT : V77_ROOT);
+            File expected=child(context.getNoBackupFilesDir(),upgrade ? V81_ROOT : settings ? V80_ROOT : orbit ? V79_ROOT : restart ? V78_ROOT : V77_ROOT);
             if (!scratch.equals(expected) || !expected.equals(expected.getCanonicalFile())
                     || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
                     || !original.isAlive()) throw new SecurityException();
             stageX64Emulator(context,prefix);
             File exe;
             if (orbit) {
-                File installer=child(lib,settings ? "x64-orbit-v80.exe" : "x64-orbit-v79.exe");
-                byte[] payload=readStandaloneAsset(context,settings ? "wine29-v80/x64-orbit-v80.exe" : "wine29-v79/x64-orbit-v79.exe",65536);
-                stageV28SetupModule(payload,installer,settings ? SETTINGS_SHA : ORBIT_SHA);
-                if (settings) stageV28SetupModule(payload,child(prefix,"drive_c/orbit-package.bin"),SETTINGS_SHA);
+                File installer=child(lib,upgrade ? "orbit-1.exe" : settings ? "x64-orbit-v80.exe" : "x64-orbit-v79.exe");
+                byte[] payload=readStandaloneAsset(context,upgrade ? "wine29-v81/orbit-1.exe" : settings ? "wine29-v80/x64-orbit-v80.exe" : "wine29-v79/x64-orbit-v79.exe",65536);
+                stageV28SetupModule(payload,installer,upgrade ? FIRST81 : settings ? SETTINGS_SHA : ORBIT_SHA);
+                if (settings) stageV28SetupModule(payload,child(prefix,"drive_c/orbit-package.bin"),upgrade ? FIRST81 : SETTINGS_SHA);
                 else stageV28SetupModule(payload,child(prefix,"drive_c/orbit-package.bin"),ORBIT_SHA);
                 trace.append("Build ").append(context.getPackageManager().getPackageInfo(PACKAGE,0).versionCode)
                      .append(" · Both source hashes matched\n");
@@ -1981,7 +2030,12 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 trace.append("Self-install exit (79 expected): ").append(setup).append('\n');
                 trace.append(orbitEvents(child(scratch,"install.log")));
                 if (setup!=79 || !original.isAlive()) return trace+"RESULT: install incomplete";
-                if (settings) {
+                if (upgrade) {
+                    if (!FIRST81.equals(digest78(new File(prefix,ORBIT_PATH)))) return trace+"RESULT: Orbit 1 hash mismatch";
+                    byte[] second=readStandaloneAsset(context,"wine29-v81/orbit-2.exe",65536);
+                    stageV28SetupModule(second,child(lib,"orbit-updater.exe"),SECOND81);
+                    stageV28SetupModule(second,child(prefix,NEXT81),SECOND81);
+                } else if (settings) {
                     if (!installed80(prefix)) return trace+"RESULT: v80 executable missing or hash mismatch";
                 } else if (!orbitInstalled(prefix)) return trace+"RESULT: installed executable missing or hash mismatch";
                 exe=new File(prefix,ORBIT_PATH);
@@ -2010,15 +2064,19 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 int pid=android.os.Process.myPid();
                 trace.append("Build ").append(build).append(" · API ").append(Build.VERSION.SDK_INT)
                      .append(" · Writer PID ").append(pid).append('\n');
-                if (!(settings ? state80(context) : orbit ? state79(context) : state78(context)).edit().putInt("pid",pid).putInt("writer",writer).putInt("build",build)
+                if (upgrade) {
+                    if (writer!=77 || !progress81(prefix,token)) return trace+"RESULT: progress missing or invalid";
+                    trace.append("Orbit 1 save verified · level 7 · score 42\n");
+                }
+                if (!(upgrade ? state81(context) : settings ? state80(context) : orbit ? state79(context) : state78(context)).edit().putInt("pid",pid).putInt("writer",writer).putInt("build",build)
                         .putLong("started",android.os.Process.getStartElapsedRealtime()).putString("token",token)
                         .putString("runtime",fingerprint78(scratch)).commit())
                     return trace+"RESULT: cannot save checkpoint";
-                return trace+(settings ? INITIAL80 : orbit ? V79_PENDING : V78_PENDING);
+                return trace+(upgrade ? INITIAL81 : settings ? INITIAL80 : orbit ? V79_PENDING : V78_PENDING);
             }
             saveV77(context,trace+"Starting independent reader");
             return readPersistence(trace,pb,nativeDir,loader,server,scratch,prefix,lib,exe,
-                    token,writer,stopped,disk,reg,false,false,null,null);
+                    token,writer,stopped,disk,reg,false,false,null,null,false);
         } catch(Exception e) {
             return trace+"RESULT: BLOCKED — "+e.getClass().getSimpleName();
         }
@@ -2026,7 +2084,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private static String readPersistence(StringBuilder trace,ProcessBuilder pb,File nativeDir,File loader,File server,
             File scratch,File prefix,File lib,File exe,String token,int writer,boolean stopped,boolean disk,boolean reg,boolean restart,boolean orbit,
-            Step80 step,android.content.SharedPreferences checkpoint) {
+            Step80 step,android.content.SharedPreferences checkpoint,boolean upgrade) {
         Process fresh=null;
         try {
             boolean editing=step==Step80.EDIT;
@@ -2046,12 +2104,14 @@ public final class CharoiteWine29V28FocusedInfProbe {
             }
             if (!listening) return trace+"RESULT: second server unavailable";
             File log=child(scratch,editing ? "edit.log" : "reader.log");
-            int reader=editing ? runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,log,"U")
+            int reader=editing && !upgrade ? runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,log,"U")
                     : runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,log,"R");
             boolean echo=log.length()<=65536 && java.util.Arrays.asList(new String(
                     java.nio.file.Files.readAllBytes(log.toPath()),java.nio.charset.StandardCharsets.UTF_8)
                     .split("\\r?\\n")).contains(token);
             boolean alive=fresh.isAlive();
+            if (upgrade) return finish81(trace,editing,reader,echo,alive,nativeDir,loader,server,
+                    scratch,prefix,lib,exe,token,fresh,checkpoint);
             if (editing) {
                 trace.append("Edit exit (80 expected) / original profile recovered / server live: ")
                         .append(reader).append(" / ").append(echo).append(" / ").append(alive).append('\n');
@@ -2093,7 +2153,43 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
 
-    private enum Provider { SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private static String finish81(StringBuilder trace,boolean upgrading,int reader,boolean echo,boolean alive,
+            File nativeDir,File loader,File server,File scratch,File prefix,File lib,File exe,String token,
+            Process fresh,android.content.SharedPreferences checkpoint) throws Exception {
+        int expected=upgrading ? 78 : 82;
+        trace.append(upgrading ? "Orbit 1" : "Orbit 2").append(" exit (").append(expected)
+                .append(" expected) / profile echo / server live: ").append(reader).append(" / ")
+                .append(echo).append(" / ").append(alive).append('\n');
+        if (reader!=expected || !echo || !alive || !progress81(prefix,token)
+                || !orbitProfile(prefix,token) || !orbitSettings(prefix,token))
+            return trace+"RESULT: Windows profile or progress verification incomplete";
+        File next=child(prefix,NEXT81);
+        if (!upgrading) {
+            if (next.exists() || !SECOND81.equals(digest78(exe))) return trace+"RESULT: Orbit 2 identity changed";
+            return trace+"RESULT: PASS — Orbit 2 read the original profile, accent, level 7 and score 42 after an in-place upgrade and two Portal restarts.";
+        }
+        File updater=child(lib,"orbit-updater.exe"), log=child(scratch,"upgrade.log");
+        if (log.exists() || !FIRST81.equals(digest78(exe)) || !SECOND81.equals(digest78(next))
+                || !SECOND81.equals(digest78(updater))) return trace+"RESULT: version check failed before upgrade";
+        int exit=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,updater,log,"A");
+        trace.append("Windows upgrade exit (81 expected): ").append(exit).append('\n');
+        if (exit>120 && exit<240) trace.append("MoveFileExW error: ").append(exit-120).append('\n');
+        if (exit!=81 || !fresh.isAlive()) return trace+"RESULT: upgrade incomplete";
+        fresh.destroy();
+        boolean stopped=fresh.waitFor(6,TimeUnit.SECONDS);
+        boolean replaced=!next.exists() && SECOND81.equals(digest78(exe));
+        boolean profile=orbitProfile(prefix,token), registry=orbitSettings(prefix,token), save=progress81(prefix,token);
+        trace.append("Server stopped / Orbit 2 hash / profile / HKCU / progress: ")
+                .append(stopped).append(" / ").append(replaced).append(" / ").append(profile)
+                .append(" / ").append(registry).append(" / ").append(save).append('\n');
+        if (!stopped || !replaced || !profile || !registry || !save) return trace+"RESULT: upgrade evidence incomplete";
+        if (!checkpoint.edit().putInt("pid",android.os.Process.myPid())
+                .putLong("started",android.os.Process.getStartElapsedRealtime()).commit())
+            return trace+"RESULT: cannot save upgrade checkpoint";
+        return trace+UPDATED81;
+    }
+
+    private enum Provider { UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -2162,7 +2258,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         final boolean drag = provider == Provider.DRAG;
         final boolean touch = provider == Provider.TOUCH;
         final boolean wave = provider == Provider.WAVE;
-        final boolean settings=provider==Provider.SETTINGS;
+        final boolean upgrade=provider==Provider.UPGRADE;
+        final boolean settings=provider==Provider.SETTINGS || upgrade;
         final boolean orbit=provider==Provider.ORBIT || settings;
         final boolean restart=provider==Provider.RESTART || orbit;
         final boolean persistence=provider==Provider.PERSISTENCE || restart;
@@ -2324,6 +2421,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (restart) scratchName=V78_ROOT;
             if (orbit) scratchName=V79_ROOT;
             if (settings) scratchName=V80_ROOT;
+            if (upgrade) scratchName=V81_ROOT;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -2746,7 +2844,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && persistence) {
-                            return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib,restart,orbit,settings);
+                            return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib,restart,orbit,settings,upgrade);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

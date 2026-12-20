@@ -4174,6 +4174,13 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
+        try (java.io.InputStream proof = getAssets().open("wine29-v81/orbit-1.exe")) {
+            android.widget.Button persistenceTest = new android.widget.Button(this);
+            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label81(this));
+            persistenceTest.setAllCaps(false);
+            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV81(this,persistenceTest));
+            nextCoreCard.addView(persistenceTest);
+        } catch (java.io.IOException absentPersistence) { }
         try (java.io.InputStream proof = getAssets().open("wine29-v80/x64-orbit-v80.exe")) {
             android.widget.Button persistenceTest = new android.widget.Button(this);
             persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label80(this));

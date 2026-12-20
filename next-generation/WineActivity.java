@@ -208,6 +208,7 @@ public final class WineActivity extends Activity {
                         + Integer.toHexString(hwnd) + " size " + width + "x" + height + ".");
                 recordWindowStage("Interrupted while handing a window surface to Wine.");
                 wine_surface_changed(hwnd, surface, opengl);
+                signalRetry87(hwnd,width,height);
                 recordWindowStage("Interrupted after handing a window surface to Wine.");
                 if (directDrawV76 && view==keysView && cycle.requested>=0 && !keysCancelled && !driftDone) {
                     if (!cycle.bind(android.os.SystemClock.uptimeMillis(),texture!=originalTexture
@@ -224,6 +225,7 @@ public final class WineActivity extends Activity {
             public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
                 if (surface == null || windows.get(hwnd) != view || !view.isShown()) return;
                 wine_surface_changed(hwnd, surface, opengl);
+                signalRetry87(hwnd,width,height);
                 if (hwnd != desktopHwnd) recordWindowStage("Android child texture size "
                         + width + "x" + height + ".");
             }
@@ -3414,8 +3416,44 @@ public final class WineActivity extends Activity {
         }
     }
 
+    private static File retryDrive87(Context c) {
+        return new File(c.getNoBackupFilesDir(),com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.RETRY87+"/prefix/drive_c");
+    }
+    private void signalRetry87(int hwnd,int width,int height) {
+        if (session86!=4 || hwnd==desktopHwnd || width!=640 || height!=410) return;
+        try {
+            File ready=new File(retryDrive87(this),"surface.ready");
+            if (ready.getAbsoluteFile().equals(ready.getCanonicalFile())) ready.createNewFile();
+        } catch (IOException ignored) {
+            // Win32 has a bounded fallback if the callback or this signal is absent.
+        }
+    }
+    static boolean describePrimary87(byte[] raw,StringBuilder text) throws IOException {
+        if (raw.length!=44) throw new IOException("Incomplete display trace");
+        java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(raw).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int ready=data.getInt(),count=data.getInt(),ok=data.getInt(40);
+        if (count<1 || count>4 || (ready&~1)!=0 || (ok&~1)!=0) throw new IOException("Invalid display trace");
+        text.append("Android texture signal seen: ").append(ready==1).append('\n');
+        int last=0;
+        for (int i=1;i<=count;i++) {
+            last=data.getInt();
+            text.append(String.format(java.util.Locale.ROOT,"Primary %d · HRESULT 0x%08X · %d ms\n",i,last,data.getInt()));
+        }
+        text.append("Primary created: ").append(ok==1).append('\n');
+        return ok==1 && last>=0;
+    }
+    private static boolean primary87(Context c,StringBuilder text) throws IOException {
+        File trace=new File(retryDrive87(c),"primary.bin");
+        if (!trace.getAbsoluteFile().equals(trace.getCanonicalFile()) || trace.length()!=44) {
+            text.append("Primary trace unavailable\n");
+            return false;
+        }
+        return describePrimary87(Files.readAllBytes(trace.toPath()),text);
+    }
+
     private int session86;
     private static AtomicFile checkpoint86(Context c,int n) {
+        if (n==4) return new AtomicFile(new File(c.getFilesDir(),"wine29-upgrade-v87r.json"));
         if (n==3) return new AtomicFile(new File(c.getFilesDir(),"wine29-upgrade-v87.json"));
         return new AtomicFile(new File(c.getFilesDir(),"wine29-installed-v86-"+n+".json"));
     }
@@ -3436,7 +3474,7 @@ public final class WineActivity extends Activity {
             writeStreamRow(f,row);
             portal.startActivity(new Intent(portal,WineActivity.class).putExtra("installed86",n));
         } catch (Exception error) {
-            new AlertDialog.Builder(portal).setMessage((n==3 ? "Could not open V87. " : "Could not open V86. ")+error.getClass().getSimpleName())
+            new AlertDialog.Builder(portal).setMessage((n>=3 ? "Could not open V87. " : "Could not open V86. ")+error.getClass().getSimpleName())
                     .setPositiveButton("Close",null).show();
         }
     }
@@ -3450,58 +3488,76 @@ public final class WineActivity extends Activity {
             text.append(detail.substring(Math.max(0,detail.length()-1400))).append('\n');
             throw new IOException("Game launch incomplete");
         }
-        text.append(n==3 ? "Upgrade exit 87 · selected EXE and resource matched\n" : (n==1 ? "Setup exit 86 · " : "Reopened · ")+"installed EXE and stars matched\n")
+        text.append(n==4 ? "Patch exit 88 · original and patched files verified\n" : n==3 ? "Upgrade exit 87 · selected EXE and resource matched\n" : (n==1 ? "Setup exit 86 · " : "Reopened · ")+"installed EXE and stars matched\n")
             .append("Seconds / frames / shots / hits: ").append(r.optInt("seconds")).append(" / ")
             .append(r.optInt("frames")).append(" / ").append(r.optInt("shots")).append(" / ").append(hits)
             .append("\nPause / neutral / new fire / movement: ").append(r.optBoolean("pause")).append(" / ")
             .append(r.optBoolean("neutral")).append(" / ").append(r.optBoolean("freshFire")).append(" / ")
             .append(r.optBoolean("freshMove")).append('\n');
         boolean normal=false;
+        int observed=-1;
         if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.R) {
             ActivityManager manager=portal.getSystemService(ActivityManager.class);
             for (ApplicationExitInfo e:manager.getHistoricalProcessExitReasons(portal.getPackageName(),r.getInt("pid"),20)) {
                 if (!(portal.getPackageName()+":wine29_display").equals(e.getProcessName())
                         || e.getPid()!=r.getInt("pid") || e.getTimestamp()<r.getLong("timestamp")) continue;
                 text.append("Android reason / exit: ").append(e.getReason()).append(" / ").append(e.getStatus()).append('\n');
-                normal=e.getReason()==ApplicationExitInfo.REASON_EXIT_SELF && e.getStatus()==253;
+                if (e.getReason()==ApplicationExitInfo.REASON_EXIT_SELF) observed=e.getStatus();
+                normal=observed==253;
                 break;
             }
         }
-        String log=streamLog(portal,n==3 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.ROOT87 : com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.ROOT86+n);
+        String log=streamLog(portal,n==4 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.RETRY87 : n==3 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.ROOT87 : com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.ROOT86+n);
         boolean marker=java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
         text.append("JNI exit marker: ").append(marker).append('\n');
-        if (!normal || !marker) throw new IOException("Waiting for normal exit 253 and JNI marker");
+        boolean primary=n!=4 || primary87(portal,text);
+        if (observed==152) throw new IOException("DirectDraw primary surface creation failed before audio and gameplay");
+        if (!normal) throw new IOException(observed<0 ? "Normal display exit unavailable" : "Windows exit "+observed+" (expected 253)");
+        if (!marker) throw new IOException("Missing JNI exit marker");
+        if (!primary) throw new IOException("Missing primary surface evidence");
         if (r.optBoolean("cancelled") || r.optInt("seconds")!=40 || r.optInt("frames")<3
                 || r.optInt("shots")<3 || hits<=r.optInt("pauseHits") || r.optInt("pauseHits")<=0
                 || (r.optInt("pauseRelease")&16)==0 || r.optLong("response",-1)<0)
             throw new IOException("Missing gameplay evidence");
         for (String key:new String[]{"pause","neutral","freshFire","freshMove","overlap","moved","released","complete"})
             if (!r.optBoolean(key)) throw new IOException("Missing "+key);
-        int total=n==3 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.score87(portal,prior,hits)
+        int total=n==4 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.retryScore87(portal,prior,hits)
+                : n==3 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.score87(portal,prior,hits)
                 : com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.score86(portal,n,prior,hits);
         text.append("Saved hits: ").append(prior).append(" + ").append(hits).append(" = ").append(total).append('\n');
         return total;
     }
-    public static void openUpgrade87(Activity portal) {
+    public static void openUpgrade87(Activity portal) { showUpgrade87(portal,false); }
+    public static void openRetry87(Activity portal) { showUpgrade87(portal,true); }
+    private static void showUpgrade87(Activity portal,boolean retry) {
+        int slot=retry ? 4 : 3;
+        String title=retry ? "V87 retry · Crystal Drift" : "V87 · Crystal Drift";
         if (!"com.charoitx".equals(portal.getPackageName())) return;
-        StringBuilder text=new StringBuilder("V87 · Crystal Drift upgrade · x64 / FEX · CPU\n");
+        StringBuilder text=new StringBuilder(title+" · x64 / FEX · CPU\n");
         boolean play=false;
         try {
-            boolean recorded=checkpoint86(portal,3).getBaseFile().exists();
-            long build=recorded ? row86(portal,3).getLong("build") : build86(portal);
+            boolean recorded=checkpoint86(portal,slot).getBaseFile().exists();
+            long build=recorded ? row86(portal,slot).getLong("build") : build86(portal);
             text.append("Build ").append(build).append(" · API ").append(Build.VERSION.SDK_INT).append('\n');
             int prior=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.prior87(portal);
             text.append("V86 game, stars and both saves matched · ").append(prior).append(" hits\n");
             if (recorded) {
-                verify86(portal,3,prior,text);
+                verify86(portal,slot,prior,text);
                 text.append("RESULT: PASS — upgraded game carried forward both saves, added new hits and completed waveOut. Confirm sound by ear.");
             } else {
+                if (retry) {
+                    com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.requireRetry87(portal);
+                    org.json.JSONObject original=row86(portal,3);
+                    if (!"fixture".equals(original.optString("phase")) || original.optInt("frames",-1)!=0)
+                        throw new IOException("Expected a V87 launch without gameplay");
+                    text.append("V87 installation verified. Retry will add a display patch and preserve both saves.\n");
+                }
                 android.media.AudioManager audio=portal.getSystemService(android.media.AudioManager.class);
                 boolean muted=audio!=null && (audio.isStreamMute(android.media.AudioManager.STREAM_MUSIC)
                         || audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)==0);
                 text.append(muted ? "\nMedia is muted. Raise media volume slightly before play.\n"
                         : "\nCheck media volume before play. Listen for firing and music before and after the pause.\n");
-                text.append("\nUpgrade once in the existing game folder. Original files stay intact. Green = saved hits, cyan = running total.\n")
+                text.append("\nGreen = saved hits, cyan = running total.\n")
                     .append("Portrait · 40 seconds. Hold FIRE and steer. Lift both thumbs on orange, then fire and move at Resume. Lift on green. Return here for the report.");
                 play=true;
             }
@@ -3509,10 +3565,10 @@ public final class WineActivity extends Activity {
             text.append("RESULT: NOT VERIFIED — ").append(error instanceof IOException ? error.getMessage() : error.getClass().getSimpleName());
         }
         String body=text.toString();
-        AlertDialog.Builder dialog=new AlertDialog.Builder(portal).setTitle("V87 · Crystal Drift")
+        AlertDialog.Builder dialog=new AlertDialog.Builder(portal).setTitle(title)
                 .setMessage(body).setNegativeButton("Close",null)
                 .setNeutralButton("Copy report",(d,w)->copyReportText(portal,"V87",body));
-        if (play) dialog.setPositiveButton("Upgrade & play",(d,w)->reserve86(portal,3));
+        if (play) dialog.setPositiveButton(retry ? "Patch & play" : "Upgrade & play",(d,w)->reserve86(portal,slot));
         dialog.show();
     }
 
@@ -5274,7 +5330,7 @@ public final class WineActivity extends Activity {
         directDrawV66 = getIntent().getBooleanExtra("directDrawV66", false);
         directDrawV76 = getIntent().getBooleanExtra("directDrawV76", false);
         session86=getIntent().getIntExtra("installed86",0);
-        if (session86<0 || session86>3) { finish(); return; }
+        if (session86<0 || session86>4) { finish(); return; }
         directDrawV69 = session86!=0 || getIntent().getBooleanExtra("directDrawV69", false);
         directDrawV67 = getIntent().getBooleanExtra("directDrawV67", false);
         waveOutV68 = getIntent().getBooleanExtra("waveOutV68",false);
@@ -5338,11 +5394,13 @@ public final class WineActivity extends Activity {
                 if (!"reserved".equals(readV69(this).getString("phase"))) { finish(); return; }
                 recordV69(this, "preparing", "Preparing only the new v69 private prefix.");
             } catch (Exception failure) { finish(); return; }
-            result.setText(session86==3 ? "Upgrading Crystal Drift · checking saves…" : session86!=0 ? "Preparing installed Crystal Drift · session "+session86+"…" : "Preparing private DirectDraw v69 test… wait for the arrows and FIRE.");
+            result.setText(session86==4 ? "Preparing display retry…" : session86==3 ? "Upgrading Crystal Drift · checking saves…" : session86!=0 ? "Preparing installed Crystal Drift · session "+session86+"…" : "Preparing private DirectDraw v69 test… wait for the arrows and FIRE.");
             layout.addView(result);
             setContentView(layout);
             new Thread(() -> {
-                String checked = session86==3
+                String checked = session86==4
+                        ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runRetry87(this,this::launchDirectDrawV69Fixture)
+                        : session86==3
                         ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runUpgrade87(this,this::launchDirectDrawV69Fixture)
                         : session86!=0
                         ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runInstalled86(this,this::launchDirectDrawV69Fixture,session86==2)

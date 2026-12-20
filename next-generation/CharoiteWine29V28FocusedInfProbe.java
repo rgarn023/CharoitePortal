@@ -2696,7 +2696,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
     public static final String ROOT86="charoite-next-wine29-drift-v86-";
     private static final String GAME86="656de838b6d4ed33864523a042d0d9b47d9de8f3945329e804f3e4cca203b48a", SETUP86="831815ce46481004407881df0866f62f4e6cb323e453d418460d65d4d000388f", STARS86="7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451";
     private static boolean session86(File scratch) {
-        return ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
+        return RETRY87.equals(scratch.getName()) || ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
     }
     public static String runInstalled86(Context c,WindowLauncher launcher,boolean reopen) {
         return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,
@@ -2810,6 +2810,44 @@ public final class CharoiteWine29V28FocusedInfProbe {
             throw new java.io.IOException("Upgrade save or original state invalid");
         return parse87(java.nio.file.Files.readAllBytes(f.toPath()),prior,hits);
     }
+    public static final String RETRY87="charoite-next-wine29-drift-v87r";
+    private static final String GAME87R="62f509d8d546ba283e70182d6945b7fb2e67db6ea59729462cdd08caa2dc3fbd", SETUP87R="4f5de7c75bab6f924c4165bf9e9c9d261926dc69f8eb4bb11b8ac12d8484ab1c", CONFIG87R="a673b7ec35e3939f63ff44055c6fa4cef91a0f63708270d06d65e0e2ef84cbe7";
+    public static String runRetry87(Context c,WindowLauncher launcher) {
+        return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,Provider.RETRY87);
+    }
+    public static void requireRetry87(Context c) throws Exception {
+        selected87(c);
+        for (String name:new String[]{"Retry87.exe","retry.dat","upgrade.sav"})
+            if (child(disk86(c),"CrystalDrift/"+name).exists())
+                throw new java.io.IOException("Retry or completed save already present");
+    }
+    public static int retryScore87(Context c,int prior,int hits) throws Exception {
+        selectedRetry87(c);
+        return score87(c,prior,hits);
+    }
+    private static File selectedRetry87(Context c) throws Exception {
+        File config=installed86(c,"retry.dat",CONFIG87R);
+        String selector=new String(java.nio.file.Files.readAllBytes(config.toPath()),java.nio.charset.StandardCharsets.US_ASCII);
+        if (!"Retry87.exe:4".equals(selector)) throw new SecurityException("Invalid upgrade selector");
+        return installed86(c,selector.substring(0,selector.indexOf(':')),GAME87R);
+    }
+    private static File patch87(Context c,File scratch,File prefix,File nativeDir,File loader,File server,File lib)
+            throws Exception {
+        if (!scratch.equals(child(c.getNoBackupFilesDir(),RETRY87))
+                || !new File(prefix,"dosdevices/d:").getCanonicalFile().equals(disk86(c)))
+            throw new SecurityException("V87R drive mismatch");
+        int prior=prior87(c);
+        requireRetry87(c);
+        File drive=child(prefix,"drive_c"), setup=child(drive,"setup.exe");
+        stageV28SetupModule(readStandaloneAsset(c,"wine29-v87r/setup-v87r.exe",65536),setup,SETUP87R);
+        stageV28SetupModule(readStandaloneAsset(c,"wine29-v87r/x64-ddraw-drift-v87r.exe",524288),child(drive,"payload.exe"),GAME87R);
+        resourceInput84(c,drive,"wine29-v87r/","retry.dat","retry.dat",
+                "Retry87.exe:4".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        int status=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,setup,child(scratch,"patch87.log"));
+        if (status!=88) throw new java.io.IOException("Drift setup exit "+status);
+        if (prior!=prior87(c)) throw new SecurityException("V86 score changed");
+        return selectedRetry87(c);
+    }
     static int parse87(byte[] bytes,int prior,int hits) throws java.io.IOException {
         java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         if (bytes.length!=16 || data.getInt()!=87 || prior<2 || prior>510 || hits<1 || hits>255
@@ -2818,7 +2856,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return prior+hits;
     }
 
-    private enum Provider { DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { RETRY87, DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -2878,7 +2916,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
     private static String run(Context context, boolean verifyRunning, boolean testX64,
                               WindowLauncher launcher, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, Provider provider) {
         final boolean recovery = provider == Provider.RECOVERY;
-        final boolean driftUpgrade=provider==Provider.DRIFT87;
+        final boolean retryGame=provider==Provider.RETRY87;
+        final boolean driftUpgrade=retryGame || provider==Provider.DRIFT87;
         final boolean installedGame=driftUpgrade || provider==Provider.INSTALL86 || provider==Provider.REOPEN86;
         final boolean reopenGame=driftUpgrade || provider==Provider.REOPEN86;
         final boolean stream = installedGame || recovery || provider == Provider.STREAM;
@@ -2934,7 +2973,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     readDirectDrawV54(context);
                     for (int i = 1; i < 4; i++) readDirectDrawV49(context, i);
                     if (recovery) readV76Fixture(context);
-                    else if (driftUpgrade) prior87(context);
+                    else if (driftUpgrade) { prior87(context); if (retryGame) requireRetry87(context); }
                     else if (installedGame) {
                         if (reopenGame) {
                             installed86(context,"Drift.exe",GAME86);
@@ -3066,7 +3105,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             else if (conversion) scratchName = V53_SCRATCH;
             if (wave) scratchName = WAVE_ROOT;
             if (stream) scratchName = V69_SCRATCH;
-            if (installedGame) scratchName=driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
+            if (installedGame) scratchName=retryGame ? RETRY87 : driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
             if (recovery) scratchName = V76_SCRATCH;
             if (persistence) scratchName=V77_ROOT;
             if (restart) scratchName=V78_ROOT;
@@ -3498,6 +3537,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
+                                    retryGame ? patch87(context,scratch,prefix,nativeDir,loader,server,lib).getCanonicalPath() :
                                     driftUpgrade ? upgrade87(context,scratch,prefix,nativeDir,loader,server,lib).getCanonicalPath() :
                                     installedGame ? game86(context,scratch,prefix,nativeDir,loader,server,lib,reopenGame).getCanonicalPath() :
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);

@@ -1928,6 +1928,24 @@ jobs:
           echo "35ea02272bddd906c923ebef6e55722c5641b553629656ab67a813b982dc8304  $dest/active.dat" | sha256sum --check
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==4538 and len(r["delay_unresolved"])==23' "$dest/symbols.json"
 
+      - name: Stage audited v87r installed Drift
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v87r]') && contains(github.event.head_commit.message, '[wine29-display]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s upstream/app/src/main/assets/wine29-v69-stream/symbols.json
+          archive="$RUNNER_TEMP/v87r.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17388441733/zip" > "$archive"
+          echo "84122bf6e5694355a4b03a223431d4f16ed125ffac24c6d50e2d795275e4a2e4  $archive" | sha256sum --check
+          dest=upstream/app/src/main/assets/wine29-v87r
+          mkdir "$dest"
+          unzip -q "$archive" x64-ddraw-drift-v87r.exe setup-v87r.exe retry.dat symbols.json -d "$dest"
+          echo "62f509d8d546ba283e70182d6945b7fb2e67db6ea59729462cdd08caa2dc3fbd  $dest/x64-ddraw-drift-v87r.exe" | sha256sum --check
+          echo "4f5de7c75bab6f924c4165bf9e9c9d261926dc69f8eb4bb11b8ac12d8484ab1c  $dest/setup-v87r.exe" | sha256sum --check
+          echo "a673b7ec35e3939f63ff44055c6fa4cef91a0f63708270d06d65e0e2ef84cbe7  $dest/retry.dat" | sha256sum --check
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==4538 and len(r["delay_unresolved"])==23' "$dest/symbols.json"
+
       - name: Apply the allocated Android version
         env:
           NEXT_VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -2244,6 +2262,17 @@ jobs:
           done
           grep -rFq 'WineActivity.openUpgrade87(this)' upstream/app/src/main/java
           echo WINE29_V87_PINNED_DRIFT_PACKAGED=PASS
+
+      - name: Verify packaged v87r Drift asset bytes
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v87r]') && contains(github.event.head_commit.message, '[wine29-display]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          for file in upstream/app/src/main/assets/wine29-v87r/*; do
+            unzip -p "$apk" "assets/wine29-v87r/${file##*/}" | cmp - "$file"
+          done
+          grep -rFq 'WineActivity.openRetry87(this)' upstream/app/src/main/java
+          echo WINE29_V87R_PINNED_DRIFT_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
         run: |
@@ -3219,6 +3248,7 @@ jobs:
           cp next-generation/charoite-wine/fixtures/x64-orbit-v84.c .github/workflows/wine29-v84-orbit.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/{setup-v86,x64-ddraw-drift-v86}.c .github/workflows/wine29-v86-stream.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/{setup-v87,x64-ddraw-drift-v87}.c .github/workflows/wine29-v87-stream.yml legal-bundle/
+          cp next-generation/charoite-wine/fixtures/{setup-v87r,x64-ddraw-drift-v87r}.c .github/workflows/wine29-v87r-stream.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-orbit-v85.c .github/workflows/wine29-v85-orbit.yml legal-bundle/
           cp next-generation/stage_wine29_v68_audio.py next-generation/charoite-wine/fixtures/x64-waveout-v68.c .github/workflows/wine29-v68-*.yml next-generation/WineActivity.java legal-bundle/
           cp next-generation/charoite-wine/{prepare-source.sh,build-arm64ec-ntdll.sh} legal-bundle/
@@ -3367,6 +3397,8 @@ jobs:
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v87r/symbols.json' >/dev/null; then
+              notes="Meteorite Alpha • System → V87 retry · Crystal Drift → Patch & play after exit 152. Check media volume. Copy the retry report after exit."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v87/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → V87 · Crystal Drift upgrade. Requires both V86 saves. Check media volume before play. Green shows prior hits, cyan shows total. Return to V87 for the report."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v86/symbols.json' >/dev/null; then

@@ -4174,6 +4174,13 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
+        try (java.io.InputStream proof = getAssets().open("wine29-v87r/setup-v87r.exe")) {
+            android.widget.Button play87 = new android.widget.Button(this);
+            play87.setText("V87 retry · Crystal Drift · Play / report");
+            play87.setAllCaps(false);
+            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openRetry87(this));
+            nextCoreCard.addView(play87);
+        } catch (java.io.IOException absentGame) { }
         try (java.io.InputStream proof = getAssets().open("wine29-v87/setup-v87.exe")) {
             android.widget.Button play87 = new android.widget.Button(this);
             play87.setText("V87 · Crystal Drift upgrade · Play / report");

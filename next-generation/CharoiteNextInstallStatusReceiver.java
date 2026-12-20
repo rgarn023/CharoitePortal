@@ -335,6 +335,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     case ApplicationExitInfo.REASON_CRASH_NATIVE: reason="native crash"; break;
                     case ApplicationExitInfo.REASON_ANR: reason="unresponsive"; break;
                     case ApplicationExitInfo.REASON_LOW_MEMORY: reason="low memory"; break;
+                    case ApplicationExitInfo.REASON_PERMISSION_CHANGE: reason="Android runtime permission changed"; break;
                     case ApplicationExitInfo.REASON_OTHER:
                         reason="Android system termination (13)";
                         String detail=exit.getDescription();

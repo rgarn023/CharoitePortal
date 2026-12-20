@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1322](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1322) published, Galaxy v76 double recovery pending
+
+[Source ff59a283](https://github.com/rgarn023/CharoitePortal/commit/ff59a28345dfece9a80c3880ad8947b1de6b3af6) and [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50593096958) passed packaging and signing. APK SHA256 c4c33ba4ddea018ecbf53d7f85bdc5bc0d9082b7ba9ef3921e295fd7a1aa3073. [v76 fixture CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50592936868) audited 4526 ordinary references, zero unresolved ordinary and 23 unresolved delay imports. SHA256 83e83789289749b70205004d00d5b9d8e9859494de6d0614c65bd26f1d6a0b23. Eleven local tests passed. Simulated C gameplay completed two cycles and remained paused with the second ready signal withheld. No Galaxy result yet.
+
+Update com.charoitx in place. Observe automatic startup. System → Run v76 · Double recovery → Run once. Portrait, low volume. Hold FIRE and steer below orange targets to shoot them. App backgrounds itself twice, eligible at 12 and 24 active seconds with sufficient input and projectile hits. Each time lift both thumbs, wait five seconds, return via Recents, wait for Resume, then move and shoot again. Lift on green. Collect Saved test reports → DirectDraw v76 · Double recovery, audible recovery after each return and automatic startup observation. If startup fails collect System → Last update report. Preserve prior reports, stable Portal, games, saves, existing prefixes and rootfs.
+
+Keep the engineering runtime estimate at about 84% from v75 pending new evidence. No separately validated Beta or 1.0 percentages. Previously quoted 72% Beta and 55% overall are withdrawn. Track outstanding release requirements separately. After repeated recovery, prioritize persistent isolated Wine environment and first external 2D game validation. No hardware acceleration or external game claim.
+
 ## 2026-12-20 UTC — Galaxy build 1321 v75 complete
 
 Owner confirmed the boot animation started automatically after updating and music and effects resumed after returning from the background. This completes v75 combined recovery. No repeat or further confirmation needed. The exact update launch route remains unconfirmed. Monitor the intermittent Home issue on later updates.

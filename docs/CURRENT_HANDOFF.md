@@ -1,3 +1,13 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1329](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1329) published, update recovery check pending
+
+[Source ffb64052](https://github.com/rgarn023/CharoitePortal/commit/ffb6405209db21011cf31372e05b5c14090c8f24) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50655924223) and lightweight static checks passed. Signed APK SHA256 45294aea12239f62d1d9ee8a777801ec385511de884963f5bdb0ba9df9d97935. Local suite passed 27 tests including missing and dismissed notification recovery.
+
+Update com.charoitx in place from 1328. Optional before update, System → Last update report → Notifications to enable the backup. Observe whether boot starts on its own, or whether a notification tap or manual Apps launch was needed. If still on Home after 15 seconds, tap the update notification or open from Apps. Collect System → Last update report → Copy report on 1329 before any further update.
+
+1329 samples the active update notification when Portal is still missing after 4 and 15 seconds. A missing shortcut can now trigger one manual-open hint even after a successful notify call. No automatic retry. Automatic return remains intermittent and its cause is unconfirmed. System → Update reopen shortcut offers optional permission, settings and Send test when enabled. Reopen the dialog after allowing. Check the notification panel. Separate 60-second test notification, no launch action or install. The new pre-install dialog applies to the following update.
+
+Orbit v79 passed on 1328, no repeat. Preserve stable Portal, Wine environments, rootfs, games, saves and reports. Never uninstall or clear storage.
+
 ## 2026-12-20 UTC — Galaxy 1328 v79 Orbit retry passed across Portal restart
 
 Owner's API 37 x64 / FEX report confirms the installed Orbit.exe reopened from C:\CharoiteOrbit\Orbit.exe without reinstallation. PID 24191 → 32546. Both sources matched. CopyFileW still returned 2, but the separate package wrote 7168 bytes, installed hash matched, setup exited 79 and writer exited 77. The file and HKCU were present before Wine restarted. Runtime and installed executable matched. Reader exit 78 with original value, accent color and live second server confirmed. This verifies the controlled fallback installation and relaunch, not general installer compatibility. No repeat, no need to stay on 1328 for this test.

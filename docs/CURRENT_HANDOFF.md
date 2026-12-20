@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — v73 surface recovery published, build 1318
+
+[Build 1318](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1318) from 1ed45d67. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50568551692) passed including signing, verified v72 Windows fixture bytes and experimental release. Stable unchanged. APK SHA256 a2320388f56bc23888db7a8e40fd7dc568f95eaf3c36bbcdce05bd9d1ab45b3b. Nine local tests passed. Android reason 8 now labeled runtime permission change.
+
+Device run pending. Update com.charoitx in place. System → Run v73 · Surface recovery → Run once. Stay in portrait in the app. Hold FIRE and steer into hits. After at least 12 seconds the host releases held FIRE and pauses the game. On orange lift both thumbs. Game texture should disappear briefly. Wait for Resume, fire and move into a fresh hit, lift on green. Collect Saved test reports → DirectDraw v73 · Surface recovery and ask whether image and sound returned. Ask whether the update reopened automatically.
+
+Require one actual texture loss, distinct replacement on the same HWND, later Windows frame serial, neutral input, renewed gameplay, waveOut completion and normal 254 with isolated marker. This controlled foreground test uses a new v73 scratch and the v72 marker protocol. No claim of background held-key release, DeX, rotation, process restart, GPU or external games. Preserve all earlier reports, stable com.charoite, games, saves, prefixes and rootfs. Provide linked copyable handoffs.
+
 ## 2026-12-20 UTC — Galaxy v72 retry passed on build 1317
 
 Galaxy S26 Ultra API 37, experimental com.charoitx. Both v72 runs passed live background recovery. Retry completed 40 play seconds, 274 shots, 56 hits (19 before pause, 37 after), all eight directions, 32 ms first FIRE echo. Android away 7472 ms, qualified recovery frame 521 ms after resume. Active FPS 19.5 → 19.6. Overall 16.9 includes time away. Neutral input, fresh movement and firing, waveOut completion, expected exit 254 and isolated JNI marker verified.

@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — Galaxy build 1317 reached Portal, late permission change exit
+
+Current experimental app com.charoitx on Galaxy S26 Ultra, Android API 37. Build 1317 installed. First process +407 ms, package replaced callback +410 ms, session success +417 ms. Launch requested. Launcher intent +1039 ms, Portal visible +8143 ms. Notifications unavailable. No fallback request. Confirm whether Portal opened without a tap and how many splash screens appeared. The missing-callback recovery path remains untested on device.
+
+Android replaced the APK at 0 ms. At +53242 ms (45099 ms after Portal became visible), Android recorded [REASON_PERMISSION_CHANGE, code 8](https://developer.android.com/reference/android/app/ApplicationExitInfo#REASON_PERMISSION_CHANGE). The report cannot identify the permission or initiator. No Java crash, native crash or ANR recorded here. Ask whether a permission was changed around then. Label reason 8 in the next updater revision.
+
+Next device task, if still unused, is System → Retry v72 · Live recovery on 1317. No reinstall. Build 1315 passed live recovery with automatic FIRE release unverified. On blue hold FIRE if possible while going Home for 5 seconds. Return via Recents, wait for Resume, fire and move into a hit then release on green. Collect DirectDraw v72 · Retry and audible stop/return feedback. v73 display surface recreation remains proposed. Preserve stable com.charoite, all games, saves, prefixes, rootfs and previous reports. Include a linked, copyable handoff in development replies.
+
 ## 2026-12-20 UTC — Update recovery build 1317 available
 
 Galaxy API 37 build 1316 installed. No automatic return observed. System reason 13 at +263 ms, no recorded package or installer success callback, launcher at +134933 ms and Portal at +142039 ms. Cause unknown. Notifications disabled.

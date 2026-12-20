@@ -1,0 +1,105 @@
+import struct, subprocess, tempfile, unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+PROBE=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
+GAME=(ROOT/'charoite-wine/fixtures/x64-ddraw-drift-v88.c').read_text()
+
+class Resume88(unittest.TestCase):
+    def test_resume_chain(self):
+        # Run the production entry point against local files and simulated play.
+        src=r'''#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <wchar.h>
+#include <unistd.h>
+typedef uint32_t DWORD;
+typedef unsigned char BYTE;
+typedef int BOOL;
+typedef FILE* HANDLE;
+static DWORD previous, hits;
+static BYTE star;
+#define INVALID_FILE_ATTRIBUTES -1
+#define ERROR_FILE_NOT_FOUND 2
+#define INVALID_HANDLE_VALUE NULL
+#define GetLastError() 2
+#define ExitProcess(n) exit(n)
+#define SetCurrentDirectoryW(p) 1
+#define WinMain(a,b,c,d) play()
+#define CreateFileW(p,a,b,c,d,e,f) fopen(name(p),"wbx")
+#define FlushFileBuffers(h) (fflush(h)==0)
+#define CloseHandle(h) (fclose(h)==0)
+#define WriteFile(h,p,l,n,o) ((*(n)=fwrite(p,1,l,h))==l)
+static char *name(const wchar_t *path) {
+    static char buf[100]; wcstombs(buf,path,sizeof(buf)); return buf;
+}
+static int GetFileAttributesW(const wchar_t *p) {return access(name(p),F_OK);}
+static BOOL read_exact(const wchar_t *path,void *buf,DWORD n) {
+    FILE *f=fopen(name(path),"rb");
+    if(!f)return 0;
+    int ok=fread(buf,1,n,f)==n && fgetc(f)==EOF; fclose(f); return ok;
+}
+static int play(void) {
+    if(previous!=atoi(getenv("PRIOR"))) return 10;
+    hits=atoi(getenv("HITS")); return hits?253:231;
+}
+''' + GAME[GAME.index('void entry(void)'):]+'''
+int main(void) { entry(); }
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            tmp=Path(folder)
+            (tmp/'test.c').write_text(src)
+            subprocess.run(['cc','-std=c11','test.c','-o','game'],cwd=tmp,check=True)
+            def save(name,*fields): (tmp/name).write_bytes(struct.pack('<4I',*fields))
+            def run(prior,hits):
+                return subprocess.run(['./game'],cwd=tmp,env={'PRIOR':str(prior),'HITS':str(hits)}).returncode
+            (tmp/'align.dat').write_bytes(b'Align87.exe:4')
+            save('first.sav',86,0,57,57)
+            save('second.sav',86,57,57,114)
+            save('upgrade.sav',87,114,53,166)
+            self.assertEqual(run(167,20),123)
+            save('upgrade.sav',87,114,53,167)
+            original={p:p.read_bytes() for p in tmp.glob('*.sav')}
+            self.assertEqual(run(167,0),231)
+            self.assertFalse((tmp/'resume.sav').exists())
+            self.assertEqual(run(167,20),253)
+            first=(tmp/'resume.sav').read_bytes()
+            self.assertEqual(first,struct.pack('<4I',88,167,20,187))
+            (tmp/'resume.sav').write_bytes(first[:-1])
+            self.assertEqual(run(187,33),124)
+            (tmp/'resume.sav').write_bytes(first)
+            self.assertEqual(run(187,33),253)
+            self.assertEqual(run(220,5),126)
+            self.assertEqual((tmp/'return.sav').read_bytes(),struct.pack('<4I',88,187,33,220))
+            self.assertEqual((tmp/'resume.sav').read_bytes(),first)
+            for p,data in original.items(): self.assertEqual(p.read_bytes(),data)
+
+    def test_android_score_reader(self):
+        fn=PROBE[PROBE.index('    static int parse88'):PROBE.index('    public static int score88')]
+        src='''import java.nio.*;
+class Score {
+''' +fn+'''
+    public static void main(String[] args)throws Exception {
+        byte[] row=ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(88).putInt(167).putInt(20).putInt(187).array();
+        if(parse88(row,167,20)!=187)throw new AssertionError();
+        for(int i=0;i<16;i++){
+            row[i]^=1;
+            try {parse88(row,167,20);throw new AssertionError();}
+            catch(java.io.IOException expected){}
+            row[i]^=1;
+        }
+    }
+}'''
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'Score.java'
+            path.write_text(src)
+            subprocess.run(['java',str(path)],check=True)
+
+    def test_no_reinstall(self):
+        code=PROBE[PROBE.index('    private static File resumeGame88'):PROBE.index('    public static final String CONTROLS87')]
+        self.assertIn('if (!again) stageV28SetupModule',code)
+        self.assertIn('return installed86(c,"Resume88.exe",GAME88)',code)
+        self.assertNotIn('runBoundedPe',code)
+        self.assertIn('CREATE_NEW',GAME)
+        self.assertIn('WineActivity.openResume88(this)',(ROOT/'prepare_next.py').read_text())

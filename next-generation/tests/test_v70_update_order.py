@@ -115,6 +115,10 @@ CHECKS = r"""
         // Galaxy 1319: launcher entry before fallback, no installer callbacks.
         Activity launcher=approved();
         check(armRecovery(launcher));
+        check("retained".equals(launcher.prefs.getString("process_task","")));
+        check(launcher.prefs.getInt("process_task_id",-1)==8);
+        launcher.prefs.edit().putString("process_task","first sample").apply();
+        check(armRecovery(launcher) && launcher.prefs.getString("process_task","").equals("first sample"));
         Intent main=new Intent();
         bootStarted(launcher,main,false); noteLauncher(launcher,main); bootFocused(launcher);
         recoverPending(launcher);
@@ -126,6 +130,8 @@ CHECKS = r"""
         for(String key:new String[]{"request_ms","delivery_ms","recovery_ms","callback","package_ms","success_ms","session"})
             check(!launcher.prefs.contains(key));
         check(returnReport(launcher,2).contains("without a recorded return request"));
+        expect(launcher,43,3);
+        check(!launcher.prefs.contains("process_task") && !launcher.prefs.contains("process_task_id"));
         // A history launch may replay a stale return intent. Never count it as delivery.
         Activity recent=approved(); reopen(recent,42,false);
         long stamp=recent.prefs.getLong("request_ms",-1);

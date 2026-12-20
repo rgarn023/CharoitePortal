@@ -1551,54 +1551,140 @@ public final class CharoiteWine29V28FocusedInfProbe {
         });
         b.show();
     }
-    private static final String V83_ROOT="charoite-next-wine29-direct-v83";
-    private static android.content.SharedPreferences state83(Context c) {
-        return c.getSharedPreferences("wine29-v83-direct",Context.MODE_PRIVATE);
+    private static final String V84_ROOT="charoite-next-wine29-orbit-v84";
+    private static final String SHA84="c3a1d1198373c6a0df2d3828ddd543ed4d7c8d4041420426fff1bd123f2cecda";
+    private static final byte[] LEVEL84={'L','V','L','1',7,0,42,0};
+    private static final byte[] DEFAULTS84="Volume=65\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    private static final byte[] USER84="Volume=35\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+    private static boolean exact84(File file,byte[] expected) throws Exception {
+        return file.isFile() && file.getCanonicalFile().equals(file.getAbsoluteFile())
+                && file.length()==expected.length
+                && java.util.Arrays.equals(expected,java.nio.file.Files.readAllBytes(file.toPath()));
     }
-    private static boolean used83(Context c) {
-        return state83(c).contains("report") || new File(c.getNoBackupFilesDir(),V83_ROOT).exists();
+    private static boolean resource84(File source,File installed,byte[] expected) throws Exception {
+        return exact84(source,expected) && exact84(installed,expected)
+                && !java.nio.file.Files.isSameFile(source.toPath(),installed.toPath());
+    }
+    private static boolean tree84(File drive,boolean configured) throws Exception {
+        File media=new File(drive,"Orbit Media");
+        File root=new File(drive,"CharoiteOrbit");
+        File setup=new File(drive,"setup.exe"), app=new File(root,"Orbit.exe");
+        File config=new File(root,"User/Audio.ini");
+        return setup.isFile() && app.isFile() && !java.nio.file.Files.isSameFile(setup.toPath(),app.toPath())
+                && SHA84.equals(digest78(setup)) && SHA84.equals(digest78(app))
+                && resource84(new File(media,"first.dat"),new File(root,"Data/Levels/first.dat"),LEVEL84)
+                && resource84(new File(media,"Audio Defaults.ini"),new File(root,"Data/Audio Defaults.ini"),DEFAULTS84)
+                && (configured ? exact84(config,USER84) : !config.exists());
+    }
+    private static void resourceInput84(Context c,File media,String asset,String name,byte[] expected) throws Exception {
+        byte[] bytes=readStandaloneAsset(c,"wine29-v84/"+asset,expected.length);
+        if (!java.util.Arrays.equals(bytes,expected)) throw new SecurityException();
+        File dst=child(media,name);
+        java.nio.file.Files.write(dst.toPath(),bytes,java.nio.file.StandardOpenOption.CREATE_NEW,
+                java.nio.file.StandardOpenOption.WRITE);
+        if (!exact84(dst,expected)) throw new SecurityException();
+    }
+    private static String check84(Context c,File nativeDir,File loader,File server,Process live,
+                                  File scratch,File prefix,File lib) {
+        StringBuilder trace=new StringBuilder("V84 Orbit · multi-file install · x64 / FEX\n");
+        try {
+            if (!scratch.equals(child(c.getNoBackupFilesDir(),V84_ROOT)) || !scratch.equals(scratch.getCanonicalFile())
+                    || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
+                    || !live.isAlive()) throw new SecurityException();
+            File drive=child(prefix,"drive_c"), mapping=child(prefix,"dosdevices/c:");
+            File media=child(drive,"Orbit Media");
+            if (!drive.isDirectory() || !drive.equals(drive.getCanonicalFile()) || !mapping.getCanonicalFile().equals(drive)
+                    || !"../drive_c".equals(Os.readlink(mapping.getAbsolutePath()))
+                    || child(drive,"CharoiteOrbit").exists() || child(drive,"orbit-package.bin").exists()
+                    || !media.mkdir()) return trace+"RESULT: BLOCKED — require clean private drive";
+            stageX64Emulator(c,prefix);
+            File installer=child(drive,"setup.exe"), exe=child(prefix,ORBIT_PATH);
+            stageV28SetupModule(readStandaloneAsset(c,"wine29-v84/x64-orbit-v84.exe",65536),installer,SHA84);
+            resourceInput84(c,media,"first.dat","first.dat",LEVEL84);
+            resourceInput84(c,media,"defaults.ini","Audio Defaults.ini",DEFAULTS84);
+            trace.append("Verified setup, level and audio defaults on private C: drive\n");
+            int setup=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,installer,child(scratch,"install.log"),"I");
+            trace.append("Setup exit (84 expected): ").append(setup).append('\n');
+            if (setup!=84 || !live.isAlive() || !tree84(drive,false)) return trace+"RESULT: install incomplete";
+            trace.append("Three independent installed copies verified\n");
+            String token=java.util.UUID.randomUUID().toString().replace("-","");
+            int writer=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,child(scratch,"writer.log"),"W"+token);
+            trace.append("Installed writer exit (77 expected): ").append(writer).append('\n');
+            if (writer!=77 || !live.isAlive()) return trace+"RESULT: installed writer incomplete";
+            for (int i=0;i<35 && !orbitSettings(prefix,token);i++) Thread.sleep(1000);
+            live.destroy();
+            boolean stopped=live.waitFor(6,TimeUnit.SECONDS);
+            boolean disk=orbitProfile(prefix,token), reg=orbitSettings(prefix,token), save=progress81(prefix,token);
+            boolean configured=tree84(drive,true);
+            trace.append("Server stopped / profile / HKCU / progress / resources and config: ").append(stopped)
+                    .append(" / ").append(disk).append(" / ").append(reg).append(" / ").append(save)
+                    .append(" / ").append(configured).append('\n');
+            if (!stopped || !disk || !reg || !save || !configured) return trace+"RESULT: persistence incomplete";
+            return readPersistence(trace,serverBuilder(server,false),nativeDir,loader,server,scratch,prefix,lib,exe,
+                    token,writer,stopped,disk,reg,false,true,null,null,false);
+        } catch(Exception e) { return trace+"RESULT: BLOCKED — "+e.getClass().getSimpleName(); }
+    }
+
+    private static final String V83_ROOT="charoite-next-wine29-direct-v83";
+    private static android.content.SharedPreferences installState(Context c,boolean multi) {
+        return c.getSharedPreferences(multi ? "wine29-v84-multi" : "wine29-v83-direct",Context.MODE_PRIVATE);
+    }
+    private static boolean installUsed(Context c,boolean multi) {
+        return installState(c,multi).contains("report") || new File(c.getNoBackupFilesDir(),multi ? V84_ROOT : V83_ROOT).exists();
     }
     public static String label83(Context c) {
-        return used83(c) ? "View v83 report" : "Run v83 · Direct Orbit install";
+        return installUsed(c,false) ? "View v83 report" : "Run v83 · Direct Orbit install";
     }
-    private static void show83(android.app.Activity a) {
+    public static String label84(Context c) {
+        return installUsed(c,true) ? "View v84 report" : "Run v84 · Multi-file Orbit";
+    }
+    private static void showInstall(android.app.Activity a,boolean multi) {
         if (a.isFinishing() || a.isDestroyed()) return;
-        String report=state83(a).getString("report","Incomplete. Private v83 drive already exists.");
-        new android.app.AlertDialog.Builder(a).setTitle("v83 · Direct Orbit install").setMessage(report)
+        String report=installState(a,multi).getString("report","Incomplete. Private test drive already exists.");
+        new android.app.AlertDialog.Builder(a).setTitle(multi ? "v84 · Multi-file Orbit" : "v83 · Direct Orbit install").setMessage(report)
                 .setNegativeButton("Close",null).setPositiveButton("Copy report",(d,i)->{
                     android.content.ClipboardManager clip=a.getSystemService(android.content.ClipboardManager.class);
-                    if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("v83",report));
+                    if (clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText(multi ? "v84" : "v83",report));
                 }).show();
     }
     public static void offerV83(android.app.Activity a,android.widget.Button button) {
+        offerInstall(a,button,false);
+    }
+    public static void offerV84(android.app.Activity a,android.widget.Button button) {
+        offerInstall(a,button,true);
+    }
+    private static void offerInstall(android.app.Activity a,android.widget.Button button,boolean multi) {
         if (!PACKAGE.equals(a.getPackageName())) return;
-        if (used83(a)) { show83(a); return; }
-        new android.app.AlertDialog.Builder(a).setTitle("Direct Orbit install")
-            .setMessage("Run Orbit 1 from a new private C: drive without a fallback package. The installed program will save progress and reopen after a private Wine server restart. Stay here until the report opens. One attempt.")
+        String version=multi ? "V84" : "V83";
+        if (installUsed(a,multi)) { showInstall(a,multi); return; }
+        new android.app.AlertDialog.Builder(a).setTitle(multi ? "Multi-file Orbit" : "Direct Orbit install")
+            .setMessage(multi ? "Install Orbit, a level file and audio defaults in a fresh private drive. Orbit will save a separate volume setting and reopen after a private Wine server restart. Stay here until the report opens. One attempt."
+                    : "Run Orbit 1 from a new private C: drive without a fallback package. The installed program will save progress and reopen after a private Wine server restart. Stay here until the report opens. One attempt.")
             .setNegativeButton("Cancel",null).setPositiveButton("Run once",(d,i)->{
                 Context c=a.getApplicationContext();
-                if (used83(c)) { show83(a); return; }
-                if (!state83(c).edit().putString("report","V83 started. An interrupted run is incomplete.").commit()) {
-                    android.widget.Toast.makeText(a,"Cannot reserve v83",1).show();
+                if (installUsed(c,multi)) { showInstall(a,multi); return; }
+                if (!installState(c,multi).edit().putString("report",version+" started. An interrupted run is incomplete.").commit()) {
+                    android.widget.Toast.makeText(a,"Cannot reserve "+version,1).show();
                     return;
                 }
                 button.setEnabled(false);
-                button.setText("Testing direct install…");
+                button.setText(multi ? "Testing multi-file install…" : "Testing direct install…");
                 new Thread(()->{
                     String result;
                     try {
-                        result=run(c,true,true,null,false,false,false,false,false,Provider.DIRECT83);
-                        if (!result.startsWith("V83 Orbit")) result="RESULT: INCOMPLETE — private runtime setup failed";
+                        result=run(c,true,true,null,false,false,false,false,false,multi ? Provider.MULTI84 : Provider.DIRECT83);
+                        if (!result.startsWith(version+" Orbit")) result="RESULT: INCOMPLETE — private runtime setup failed";
                         result="Build "+c.getPackageManager().getPackageInfo(PACKAGE,0).versionCode+
                                 " · API "+Build.VERSION.SDK_INT+"\n"+result;
-                    } catch(Exception e) { result="V83 incomplete — "+e.getClass().getSimpleName(); }
-                    if (!state83(c).edit().putString("report",result).commit())
-                        state83(c).edit().putString("report","V83 report storage failed").apply();
+                    } catch(Exception e) { result=version+" incomplete — "+e.getClass().getSimpleName(); }
+                    if (!installState(c,multi).edit().putString("report",result).commit())
+                        installState(c,multi).edit().putString("report",version+" report storage failed").apply();
                     a.runOnUiThread(()->{
                         if (a.isFinishing() || a.isDestroyed()) return;
-                        button.setText(label83(a)); button.setEnabled(true); show83(a);
+                        button.setText(multi ? label84(a) : label83(a)); button.setEnabled(true); showInstall(a,multi);
                     });
-                },"Wine29Direct83").start();
+                },"Wine29Install"+version).start();
             }).show();
     }
 
@@ -2385,6 +2471,13 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     : "Reader exit (78 expected) / original value recovered / second server live: ")
                 .append(reader).append(" / ").append(echo).append(" / ").append(alive).append('\n');
             boolean pass=v77Matches(writer,stopped,disk,reg,reader,echo,alive);
+            if (V84_ROOT.equals(scratch.getName())) {
+                boolean intact=tree84(child(prefix,"drive_c"),true) && orbitProfile(prefix,token)
+                        && orbitSettings(prefix,token) && progress81(prefix,token);
+                return trace+(pass && intact
+                        ? "RESULT: PASS — installed resources, profile, level 7, score 42, default volume 65 and user volume 35 verified after Wine server restart."
+                        : "RESULT: NOT VERIFIED — multi-file readback or final integrity check failed.");
+            }
             if (V83_ROOT.equals(scratch.getName())) {
                 boolean intact=validInstall83(prefix,child(prefix,"drive_c/setup.exe"),exe)
                         && orbitProfile(prefix,token) && orbitSettings(prefix,token) && progress81(prefix,token);
@@ -2446,7 +2539,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return trace+UPDATED81;
     }
 
-    private enum Provider { DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -2521,7 +2614,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         final boolean restart=provider==Provider.RESTART || orbit;
         final boolean copy82=provider==Provider.COPY82;
         final boolean direct83=provider==Provider.DIRECT83;
-        final boolean persistence=provider==Provider.PERSISTENCE || restart || copy82 || direct83;
+        final boolean multi84=provider==Provider.MULTI84;
+        final boolean persistence=provider==Provider.PERSISTENCE || restart || copy82 || direct83 || multi84;
         if (persistence && (!verifyRunning || !testX64 || directDraw || launcher!=null))
             throw new IllegalArgumentException("Persistence requires independent x64 clients");
         final boolean patched = provider != Provider.ORIGINAL && !wave && !persistence;
@@ -2683,6 +2777,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (upgrade) scratchName=V81_ROOT;
             if (copy82) scratchName=V82_ROOT;
             if (direct83) scratchName=V83_ROOT;
+            if (multi84) scratchName=V84_ROOT;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -3105,6 +3200,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && persistence) {
+                            if (multi84) return check84(context,nativeDir,loader,server,serverProc,scratch,prefix,lib);
                             if (direct83) return check83(context,nativeDir,loader,server,serverProc,scratch,prefix,lib);
                             if (copy82) return check82(context,nativeDir,loader,server,serverProc,scratch,prefix,lib);
                             return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib,restart,orbit,settings,upgrade);

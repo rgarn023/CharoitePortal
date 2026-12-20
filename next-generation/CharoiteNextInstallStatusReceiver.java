@@ -38,7 +38,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
-                .remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
+                .remove("process_task").remove("process_task_id").remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
                 .remove("package_ms").remove("success_ms").remove("skip").commit())
             throw new IllegalStateException("Could not save update session");
     }
@@ -297,7 +297,11 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             if (prefs.getLong("expected",-1)!=build || prefs.getLong("target",-1)!=build) return false;
             long delay=System.currentTimeMillis()-info.lastUpdateTime;
-            if (!prefs.contains("process_ms")) prefs.edit().putLong("process_ms",delay).commit();
+            if (!prefs.contains("process_ms")) {
+                SharedPreferences.Editor first=prefs.edit().putLong("process_ms",delay);
+                sampleTasks(context,first,"process_task");
+                first.commit();
+            }
             return delay>=0 && delay<=15000 && !prefs.contains("boot_ms")
                     && prefs.getLong("attempted",-1)!=build;
         } catch(Exception unavailable) { return false; }
@@ -569,6 +573,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nReopen shortcut at 4s / 15s: "+prefs.getString("shortcut4","not sampled")+" / "+prefs.getString("shortcut15","not sampled")
                     +"\nAndroid launch monitor (4s): "+prefs.getString("bal","not sampled")
                     +(prefs.contains("bal_ms") ? " at +"+timing(prefs,"bal_ms") : "")
+                    +"\nFirst process task / boot match: "+prefs.getString("process_task","not sampled")+" / "
+                    +(prefs.getInt("process_task_id",-1)<0 || prefs.getInt("boot_task",-1)<0 ? "unknown"
+                        : prefs.getInt("process_task_id",-1)==prefs.getInt("boot_task",-1) ? "same" : "different")
                     +"\nApp tasks before / 4s / 15s: "+prefs.getString("task0","not sampled")+" / "
                     +prefs.getString("task4","not sampled")+" / "+prefs.getString("task15","not sampled")
                     +"\nBoot task match before / 4s / 15s: "+taskMatch(prefs)

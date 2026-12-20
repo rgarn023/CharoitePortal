@@ -1589,7 +1589,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return value.contains("\"Launch\"=\""+token+"\"");
     }
 
-    private static String checkV77(Context context,File nativeDir,File loader,File server,Process original,
+    private static String checkV77(Context context,File nativeDir,File loader,File server,Process original,ProcessBuilder pb,
                                    File scratch,File prefix,File lib) {
         StringBuilder trace=new StringBuilder("V77 persistence · x64 / FEX\n");
         Process fresh=null;
@@ -1614,7 +1614,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     .append(stopped).append(" / ").append(disk).append(" / ").append(reg).append('\n');
             if (!stopped || !disk) return trace+"RESULT: first session incomplete";
             saveV77(context,trace+"Starting independent reader");
-            ProcessBuilder pb=new ProcessBuilder(server.getAbsolutePath(),"-f","-p20");
+            // Reuse only the launcher that created this prefix’s private foreground server.
+            pb.command(server.getAbsolutePath(),"-f","-p20");
             pb.directory(scratch).redirectErrorStream(true).redirectOutput(child(scratch,"reader-server.log"));
             cleanEnv(pb,nativeDir,server,scratch,prefix,lib).put("WINEDEBUG","-all,err+all");
             fresh=pb.start();
@@ -2293,7 +2294,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
                                     child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && persistence) {
-                            return checkV77(context,nativeDir,loader,server,serverProc,scratch,prefix,lib);
+                            return checkV77(context,nativeDir,loader,server,serverProc,s,scratch,prefix,lib);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

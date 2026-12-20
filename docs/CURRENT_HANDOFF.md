@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Build 1318 returned to Home, launch requested without confirmed delivery
+
+Owner saw Home without a boot animation. Galaxy API 37 reported only the old process exiting for APK replacement at −1 ms. New process +379 ms, package replacement callback +386 ms, session success +403 ms. Launch requested, fallback unused, notifications unavailable. First boot via launcher intent +14235 ms, Portal visible +21329 ms. Boot-to-visible was 7094 ms versus 7104 ms on 1317. No crash or ANR recorded in this report. Confirm whether the owner tapped the icon around 14 seconds after installation. No need to request the same report again.
+
+The current fallback handles missing callbacks. A recorded launch attempt suppresses another request even without confirmed delivery. Investigate this separately before v74. Distinguish requested from received and visible. Android background launch restrictions are plausible, unproven. Keep duplicate boot protection, offer an optional notification return path, and preserve stable Portal, games, saves, prefixes, rootfs and reports. v73 passed and needs no rerun.
+
 ## 2026-12-20 UTC — Galaxy v73 passed, owner reported post-update crash on build 1318
 
 Priority is the separate Portal update incident. Obtain System → Last update report for 1318 before another update and ask whether the boot animation appeared before closing. The gameplay summary “Portal opened, route unconfirmed” means an attempt was recorded and Portal eventually opened. It cannot establish automatic return or identify a crash. Do not infer the cause from earlier builds. No repeat of v73 needed.

@@ -2111,6 +2111,14 @@ jobs:
           done
           echo WINE29_V81_PINNED_ORBIT_PACKAGED=PASS
 
+      - name: Verify v83 reuses the exact audited Orbit 1 installer
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v83]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$apk" assets/wine29-v81/orbit-1.exe | sha256sum | grep -q '^fa11e1162b1730ec0420649c0f57e8397a33d92f108e9d1cc256d073de4925c3 '
+          grep -rFq 'offerV83(this,' upstream/app/src/main/java
+
       - name: Verify packaged v82 copy asset bytes
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v82]') && contains(github.event.head_commit.message, '[wine29-display]')
         run: |
@@ -3239,6 +3247,8 @@ jobs:
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[wine29-v83]")' "$GITHUB_EVENT_PATH" >/dev/null; then
+              notes="Meteorite Alpha • System → Run v83 · Direct Orbit install → Run once. Wait for installed Orbit readback. No manual restart."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v82/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run v82 · CopyFileW → Run once. Wait for both x64 launches and copy the report. No manual restart."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v81/symbols.json' >/dev/null; then

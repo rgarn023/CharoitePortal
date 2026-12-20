@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1342 V87 upgraded gameplay and score carryover passed
+
+Owner report confirms installed alignment game reopened and files verified, PID 31872. Controls shown, 907 frame and timer readings from 908 samples. 40 seconds, 259 shots and 53 projectile hits. Pause, neutral, fresh fire and movement verified. Android texture signal, first primary attempt HRESULT 0 in 0 ms, Android reason 1 / exit 253 and JNI marker true. Both original V86 saves matched, 114 + 53 = 167 saved hits verified. waveOut completed. Audible music and effects pending owner confirmation. No repeat needed for gameplay. CPU DirectDraw x64 / FEX only.
+
+Suggested next check is reopening the upgraded game with the 167-hit save and verifying it advances again without rerunning setup. Preserve both original saves and upgrade.sav. Continue progress bars with runtime estimate separate from Beta and 1.0.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1342](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1342) published, V87 controls awaiting Galaxy
 
 Build 1341 API 37 alignment verified 114 prior hits, setup 89, PID 31269, texture signal and primary created on first attempt in 10 ms. User saw no controls. Zero decoded frames, exit 231 before first gameplay pause, JNI marker true. V87 changed palette index 2 from #7353C7 to #4940AD while the Android frame and elapsed-time decoders still required the V86 color. Rejection prevented the first accepted frame from installing the control pad.

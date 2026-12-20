@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy 1319 automatic return observed, origin unresolved
+
+Owner confirmed the splash started automatically. API 37 recorded process +1181 ms, launcher intent +1190 ms, focus +1346 ms and Portal visible +8281 ms (7091 ms after boot). No recorded installer callbacks, app launch request, return delivery or fallback. Request-based samples did not run. Notifications disabled. Only reported exit was APK replacement at 0 ms. Launcher intent alone cannot establish who initiated it. This is one successful return. The intermittent 1318 Home incident remains unresolved.
+
+[Regression coverage](https://github.com/rgarn023/CharoitePortal/commit/ff8f5cec5234801ea6e80b095c17c4b90dd58656) checks launcher startup suppresses duplicate fallback and retains timing without falsely attributing delivery. Six local tests passed. No APK change. No repeat of 1319 or v73 needed. Compare the next in-app update with 1318 and 1319, including whether the owner touched the launcher. Continue with v74 planning, preserving existing reports and stable Portal.
+
 ## 2026-12-20 UTC — Meteorite Alpha build 1319 published, Galaxy update observation pending
 
 [Release 1319](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1319) from [52dc587f](https://github.com/rgarn023/CharoitePortal/commit/52dc587fdccbf338c4c5bf6c9248a622f174fc28). [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50585303076) passed signing, packaging and publication. Static verification and all six local updater tests passed. APK SHA256 baadf1e1a01f5b9d357850001f83d238332e5be8f9cb3b2a5f0c4d7d4bae3b6f.

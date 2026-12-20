@@ -21,6 +21,37 @@ static BOOL inPlace(DWORD length) {
     return TRUE;
 }
 
+/* Only fixed event letters and numeric Win32 codes leave the installer. */
+static void event(char step,DWORD code) {
+    char line[]="ORBIT79 X 0000000000\n";
+    line[8]=step;
+    for (int i=19;i>=10;i--) { line[i]=(char)('0'+code%10); code/=10; }
+    DWORD sent=0;
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),line,sizeof(line)-1,&sent,NULL);
+}
+
+static BYTE payload[65537];
+static DWORD installPayload(void) {
+    HANDLE src=CreateFileW(L"C:\\orbit-package.bin",GENERIC_READ,FILE_SHARE_READ,NULL,
+                           OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if (src==INVALID_HANDLE_VALUE) { event('S',GetLastError()); return 86; }
+    DWORD n=0;
+    if (!ReadFile(src,payload,sizeof(payload),&n,NULL)) {
+        event('R',GetLastError()); CloseHandle(src); return 87;
+    }
+    CloseHandle(src);
+    if (n<2 || n>65536 || payload[0]!='M' || payload[1]!='Z') { event('N',n); return 88; }
+    HANDLE dst=CreateFileW(installed,GENERIC_WRITE,0,NULL,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,NULL);
+    if (dst==INVALID_HANDLE_VALUE) { event('D',GetLastError()); return 89; }
+    DWORD sent=0;
+    if (!WriteFile(dst,payload,n,&sent,NULL) || sent!=n || !FlushFileBuffers(dst)) {
+        event('W',GetLastError()); CloseHandle(dst); return 90;
+    }
+    CloseHandle(dst);
+    event('P',sent);
+    return 79;
+}
+
 static DWORD run(void) {
     const WCHAR *arg=GetCommandLineW();
     while (*arg) ++arg;
@@ -29,7 +60,14 @@ static DWORD run(void) {
     if (!length || length>=1024) return 81;
     if (*arg==L'I' && !arg[1]) {
         if (inPlace(length) || !CreateDirectoryW(folder,NULL)) return 82;
-        if (!CopyFileW(module,installed,TRUE)) return 83;
+        if (!CopyFileW(module,installed,TRUE)) {
+            DWORD error=GetLastError();
+            event('C',error);
+            if (error==ERROR_FILE_EXISTS || error==ERROR_ALREADY_EXISTS) return 83;
+            /* A failed original attempt must never overwrite a partial or preexisting file. */
+            return installPayload();
+        }
+        event('M',0);
         return 79;
     }
     if (!inPlace(length)) return 84;

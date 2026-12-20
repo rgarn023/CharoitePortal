@@ -57,7 +57,7 @@ jobs:
           raw[exe]=pathlib.Path('out',exe).read_bytes()
           images={n:sym.parse_pe(data) for n,data in raw.items()}
           imports={s for m,s in images[exe]['ordinary']}
-          assert {'GetModuleFileNameW','CreateDirectoryW','CopyFileW','CreateFileW','ReadFile','WriteFile','RegSetValueExW','RegQueryValueExW','RegFlushKey'} <= imports
+          assert {'GetLastError','GetModuleFileNameW','CreateDirectoryW','CopyFileW','CreateFileW','ReadFile','WriteFile','RegSetValueExW','RegQueryValueExW','RegFlushKey'} <= imports
           report=sym.audit_graph(images,[exe],sym.parse_apiset(raw['apisetschema.dll']))
           print('V79_AUDIT',report['ordinary_symbol_references'],len(report['delay_unresolved']),report['ordinary_unresolved'][:5])
           assert not report['ordinary_unresolved'] and not report['delay_unresolved']

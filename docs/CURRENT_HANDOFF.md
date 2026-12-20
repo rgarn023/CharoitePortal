@@ -1,3 +1,15 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1330](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1330) published, v80 Orbit settings pending on device
+
+[Source 84a2b3fb](https://github.com/rgarn023/CharoitePortal/commit/84a2b3fb96c54a8625e13c264a6e1db93bf2f7d0) • [Android build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50658479335) passed including byte comparison and signing. APK SHA256 32481eeb16eea4317654cfd1fd1b6209d83a118806ee79a37e199926f5f02581. [x64 fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50658101906) audited against 1329, 2045 ordinary references and zero unresolved imports. ARM64EC source checks, static checks and 29 local tests passed. Device result pending.
+
+Install over com.charoitx, keep notifications enabled. Observe whether boot starts by itself or requires tapping a notification or launcher. Collect System → Last update report before any force stop. Stay on 1330 for all three sessions.
+
+1. System → Run v80 · Orbit settings → Install once. Separate private C: drive and state. Wait for Original settings saved.
+2. Only after that message use App info → Force stop for Meteorite Alpha, reopen from Apps, System → Run v80 · Change settings → Change. Installed Orbit must validate original profile and teal accent before editing. Exit 80, original echo, server exit and changed disk evidence required. Wait for Changed settings saved.
+3. Repeat the same Meteorite Alpha force stop and reopen once. System → Run v80 · Verify changes → Verify. Reader exit 78, changed profile and violet HKCU readback required. Copy cumulative report. On any failure copy the current report and stop. No reinstall, clear storage, or changes to stable Portal, existing environments, rootfs, games, saves or earlier reports.
+
+1329 API 37 update reported package replaced +413 ms, request +413 ms, no confirmed delivery, launcher boot +992 ms, focus +1107 ms, visible +8080 ms. Notification unavailable before and after, absent at 4 seconds, now available. Owner saw the separate test notification but was unsure whether boot started unaided. Automatic return and a real post-update notification tap remain unconfirmed. No need to repeat v79 or the notification test.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1329](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1329) published, update recovery check pending
 
 [Source ffb64052](https://github.com/rgarn023/CharoitePortal/commit/ffb6405209db21011cf31372e05b5c14090c8f24) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50655924223) and lightweight static checks passed. Signed APK SHA256 45294aea12239f62d1d9ee8a777801ec385511de884963f5bdb0ba9df9d97935. Local suite passed 27 tests including missing and dismissed notification recovery.

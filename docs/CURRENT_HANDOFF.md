@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy v75 combined recovery passed, projectile hits clarified
+
+Build 1321 API 37. FIRE released via onPause in 13 ms. Stopped 4355 ms, one distinct texture replacement, 7 ms to rebind plus 40 ms to fresh frame (291 → 293), active FPS 19.6 before and after. Neutral and fresh input, all eight directions, 40/40 seconds, 259 shots and 51 projectile hits (14 before pause, 37 after), exit 254 and isolated JNI marker verified. No repeat needed.
+
+Owner could not ram targets. This is expected in x64-ddraw-drift-v72.c. Ship top y ≥ 154 and target bottom y ≤ 143. Only projectile impacts count. Use “line up below the orange targets and shoot” in future instructions and “projectile hits” in reports. No ship contact test. Audible recovery and automatic update startup not yet confirmed for this build. Keep prior reports, stable Portal, games, saves, existing prefixes and rootfs intact.
+
 ## 2026-12-20 UTC — [Build 1321](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1321) published, v75 combined recovery awaiting Galaxy run
 
 [Source 3dc285fe](https://github.com/rgarn023/CharoitePortal/commit/3dc285fedda7c2775686167b3baf91fc38c6d51c) and [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50588910144). Signing, packaged v72 stream bytes, static checks and publication passed. APK SHA256 86ae184f05bf0d68fb930b2122b329cac770124392a62da147419b769e42b5ed. Ten targeted local tests passed. Simulated Android callback ordering passed for touch cancel and onPause. Reusing the old texture blocked the return signal.

@@ -1,3 +1,9 @@
+## 2026-12-20 UTC — Galaxy API 37 build 1338 V86 installed Crystal Drift passed
+
+Owner report confirms Windows setup exit 86, installed executable and stars matched in both sessions. Portal PID 8132 → 9681. Two 40-second sessions recorded 899 / 881 frames and 268 / 265 shots. Each earned 57 projectile hits. Saved total 0 → 57 → 114 across the Portal restart. Both sessions verified pause, neutral input, fresh firing and movement, Android reason 1 / exit 253 and JNI exit marker. waveOut completed twice. Device muted, so audible sound remains unconfirmed. No V86 rerun needed for the gameplay or persistence result. Include a volume reminder before the next audio test.
+
+CPU DirectDraw x64/FEX fixture only. No GPU, external game or updater finding. Continue showing progress bars.
+
 ## 2026-12-20 UTC — [Meteorite Alpha 1338](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1338) published, V86 installed Crystal Drift pending on Galaxy
 
 [Android build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50676546299) passed, including packaged file comparisons, button binding and signing. APK SHA256 684c5402f3d51f667ad500df631a3903b69b45aa092206aed48f40458e32d514. Build 1337 was withheld when the workflow checked an incorrect handler name. [Correction](https://github.com/rgarn023/CharoitePortal/commit/1ee9efcdab904d23649c8946ed6960fd0eb36742). 44 local tests passed. [Installer and game audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50674707099) resolved 4537 ordinary references with 23 delay-loaded references unresolved. All six ARM64EC validation jobs passed.

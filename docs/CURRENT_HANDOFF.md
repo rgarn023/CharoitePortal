@@ -1,3 +1,13 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1331](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1331) published, v81 Orbit upgrade pending on device
+
+[Source 8c903111](https://github.com/rgarn023/CharoitePortal/commit/8c903111c2c2b83eec784c7e48a767dc69ede736) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50660675445) passed packaging, byte comparison of both x64 clients, signing and release. APK SHA256 bfa94656da34d2f0f3408f205b84cec4c88cedb799956bd2bf7256a6707a9433. [Orbit fixture](https://github.com/rgarn023/CharoitePortal/actions/runs/50660378740) audited against 1330 with 2059 ordinary references and no unresolved imports. ARM64EC source and static checks passed. 32 local tests passed. Windows upgrade on the phone remains unverified.
+
+Install in place over com.charoitx. Automatic return for 1330 remains unknown. If possible observe automatic launch vs tapping the notification or Apps on 1331 and copy System → Last update report before force stops. Treat separately from Orbit. Keep 1331 for all three sessions.
+
+1. System → Run v81 · Orbit upgrade → Install once. Fresh private drive with Orbit 1, profile, HKCU accent and separate progress.sav (level 7, score 42). Wait for Orbit 1 progress saved.
+2. Only after that checkpoint, App info → Force stop Meteorite Alpha only. Open from Apps → System → Run v81 · Upgrade Orbit → Upgrade. Require Orbit 1 readback 78, Windows MoveFileExW upgrade exit 81, Orbit 2 hash and intact data after server shutdown. Wait for Orbit 2 installed.
+3. Repeat the same force stop and reopen. System → Run v81 · Verify Orbit 2 → Verify. Require distinct installed Orbit 2 hash and exit 82 after original profile, HKCU and save readback. Copy the cumulative report. Stop and copy the report if a checkpoint fails. No repeat of v80. Preserve stable Portal, installed games, saves, prefixes, rootfs and reports. Never uninstall or clear storage.
+
 ## 2026-12-20 UTC — Galaxy API 37 build 1330 v80 Orbit settings passed
 
 Owner confirmed all three x64 / FEX sessions, PIDs 29698 → 30874 → 31559. Both sources matched. CopyFileW returned 2 again. Fallback wrote 7680 bytes, installed hash matched, setup 79 and writer 77. First server exited with file and HKCU saved. Session 2 verified original teal profile, edit 80, original echo and live server. Server exited with changed profile and violet HKCU on disk. Session 3 verified changed profile and violet accent, reader 78 and live third server. Both reopens verified file and HKCU before Wine launch and matched runtime and installed Orbit.exe. Controlled persistence passed across two Portal restarts. No repeat needed. General installer compatibility and direct self-copy remain unverified.

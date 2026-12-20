@@ -1259,9 +1259,9 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private static void stageDirectDrawV54(Context context, File scratch, File prefix, File host, boolean presentation, boolean motion, boolean touch, boolean drag, boolean keys, boolean switching, boolean drift, boolean endurance, boolean audio)
             throws Exception {
-        boolean recovery = audio && V75_SCRATCH.equals(scratch.getName());
+        boolean recovery = audio && V76_SCRATCH.equals(scratch.getName());
         boolean stream = audio && V69_SCRATCH.equals(scratch.getName());
-        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), recovery ? V75_SCRATCH : stream ? V69_SCRATCH : audio ? V67_SCRATCH : endurance ? V66_SCRATCH : drift ? V65_SCRATCH : switching ? V64_SCRATCH : keys ? V63_SCRATCH : drag ? V62_SCRATCH : touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), recovery ? V76_SCRATCH : stream ? V69_SCRATCH : audio ? V67_SCRATCH : endurance ? V66_SCRATCH : drift ? V65_SCRATCH : switching ? V64_SCRATCH : keys ? V63_SCRATCH : drag ? V62_SCRATCH : touch ? V58_SCRATCH : motion ? V56_SCRATCH : presentation ? V55_SCRATCH : V54_SCRATCH);
         if (!scratch.equals(expected) || !prefix.equals(child(scratch, "prefix"))
                 || !host.equals(child(scratch, "display-host/lib/wine")))
             throw new SecurityException("V54 stage must be inside its new private scratch");
@@ -1277,7 +1277,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (i < 3) stageV28SetupModule(raw, child(system32, name), digest);
         }
         if (recovery)
-            stageV28SetupModule(readV72Fixture(context), child(host,V72_FIXTURE), V72_SHA);
+            stageV28SetupModule(readV76Fixture(context), child(host,V76_FIXTURE), V76_SHA);
         else if (stream)
             stageV28SetupModule(readV69Fixture(context), child(host,V69_FIXTURE), V69_SHA);
         else if (audio)
@@ -1437,13 +1437,13 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, false, false, false, true, Provider.ORIGINAL);
     }
 
-    private static final String V75_SCRATCH = "charoite-next-wine29-directdraw-v75";
-    private static final String V72_FIXTURE = "x64-ddraw-drift-v72.exe";
-    private static final String V72_SHA = "c7c7802d8277cfdb429fcff8a4d045e7ef1c60617a35536a79f0d6fafd65b00e";
-    private static byte[] readV72Fixture(Context context) throws Exception {
-        byte[] raw = readStandaloneAsset(context,"wine29-v72-stream/" + V72_FIXTURE,512*1024);
-        if (!V72_SHA.equals(hex(MessageDigest.getInstance("SHA-256").digest(raw))))
-            throw new SecurityException("v72 stream digest mismatch");
+    private static final String V76_SCRATCH = "charoite-next-wine29-directdraw-v76";
+    private static final String V76_FIXTURE = "x64-ddraw-drift-v76.exe";
+    private static final String V76_SHA = "83e83789289749b70205004d00d5b9d8e9859494de6d0614c65bd26f1d6a0b23";
+    private static byte[] readV76Fixture(Context context) throws Exception {
+        byte[] raw = readStandaloneAsset(context,"wine29-v76-stream/" + V76_FIXTURE,512*1024);
+        if (!V76_SHA.equals(hex(MessageDigest.getInstance("SHA-256").digest(raw))))
+            throw new SecurityException("v76 stream digest mismatch");
         return raw;
     }
 
@@ -1475,7 +1475,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private static void stageWaveOut(Context context, File scratch, File prefix, File host,
             File nativeDir, File loader, File server, File lib, boolean stream, boolean recovery) throws Exception {
-        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), recovery ? V75_SCRATCH : stream ? V69_SCRATCH : WAVE_ROOT);
+        File expected = child(context.getNoBackupFilesDir().getCanonicalFile(), recovery ? V76_SCRATCH : stream ? V69_SCRATCH : WAVE_ROOT);
         if (!scratch.getCanonicalFile().equals(expected) || !prefix.equals(child(expected,"prefix"))
                 || !host.equals(child(expected,"display-host/lib/wine")))
             throw new SecurityException("Unexpected v68 private prefix");
@@ -1510,7 +1510,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     private enum Provider { ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
-    public static String runDirectDrawV75(Context context, WindowLauncher launcher) {
+    public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
     }
 
@@ -1609,7 +1609,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 if (patched) {
                     readDirectDrawV54(context);
                     for (int i = 1; i < 4; i++) readDirectDrawV49(context, i);
-                    if (recovery) readV72Fixture(context);
+                    if (recovery) readV76Fixture(context);
                     else if (stream) readV69Fixture(context);
                     else if (audio) readDirectDrawV67(context);
                     else if (endurance) readDirectDrawV66(context);
@@ -1621,7 +1621,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     else if (motion) readDirectDrawV56(context);
                     else if (presentation) readDirectDrawV55(context);
                     else readDirectDrawV53(context);
-                    out.append(recovery ? "V75 combined recovery preflight: PASS\n" : stream ? "V69 stream preflight: PASS\n" : audio ? "V67 Drift preflight: PASS\n" : endurance ? "V66 Drift preflight: PASS\n" : drift ? "V65 Drift preflight: PASS\n" : switching ? "V64 keys preflight: PASS\n" : keys ? "V63 keys preflight: PASS\n" : drag ? "V62 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
+                    out.append(recovery ? "V76 double recovery preflight: PASS\n" : stream ? "V69 stream preflight: PASS\n" : audio ? "V67 Drift preflight: PASS\n" : endurance ? "V66 Drift preflight: PASS\n" : drift ? "V65 Drift preflight: PASS\n" : switching ? "V64 keys preflight: PASS\n" : keys ? "V63 keys preflight: PASS\n" : drag ? "V62 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
                             "V54 patched DirectDraw, three original companions and v53 oracle: PASS\n");
                 } else if (conversion) {
                     for (int i = 0; i < 4; i++) readDirectDrawV49(context, i);
@@ -1728,7 +1728,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             else if (conversion) scratchName = V53_SCRATCH;
             if (wave) scratchName = WAVE_ROOT;
             if (stream) scratchName = V69_SCRATCH;
-            if (recovery) scratchName = V75_SCRATCH;
+            if (recovery) scratchName = V76_SCRATCH;
             File newScratch = child(privateBase, scratchName);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
@@ -2140,7 +2140,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             if (wave || stream) {
                                 stageWaveOut(context,scratch,prefix,host,nativeDir,loader,server,lib,stream,recovery);
                                 env.put("WINEDEBUG",stream ? "-all,err+all,warn+mmdevapi,warn+winmm,warn+directaudio" : "-all,err+all,warn+module,+mmdevapi,+winmm,+directaudio");
-                                env.put("WINEDEBUGLOG",child(scratch,recovery ? "directdraw-v75-native.log" : stream ? "directdraw-v69-native.log" : "waveout-v68-native.log").getCanonicalPath());
+                                env.put("WINEDEBUGLOG",child(scratch,recovery ? "directdraw-v76-native.log" : stream ? "directdraw-v69-native.log" : "waveout-v68-native.log").getCanonicalPath());
                             }
                             String[] environment = new String[2 * env.size()];
                             int slot = 0;
@@ -2149,7 +2149,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
-                                    child(host, recovery ? V72_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
+                                    child(host, recovery ? V76_FIXTURE : stream ? V69_FIXTURE : wave ? WAVE_EXE : audio ? V67_FIXTURE : endurance ? V66_FIXTURE : drift ? V65_FIXTURE : switching ? V64_FIXTURE : keys ? V63_FIXTURE : drag ? V59_FIXTURE : touch ? V58_FIXTURE : motion ? V56_FIXTURE : presentation ? V55_FIXTURE : conversion ? V53_FIXTURE : palette ? V52_FIXTURE : sprite ? V51_FIXTURE : primary ? V50_FIXTURE : (directDraw ? "x64-ddraw-offscreen.exe" : "x64-window.exe")).getCanonicalPath()}, environment);
                         } else if (controlPassed && testX64) {
                             out.insert(reportHeaderEnd, runX64Smoke(context, nativeDir, loader, server,
                                 serverProc, scratch, prefix, lib));

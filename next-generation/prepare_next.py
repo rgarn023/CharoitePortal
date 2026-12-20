@@ -4175,11 +4175,11 @@ ui = ui.replace(anchor, anchor + """
         // END RETIRED WINE CONTROLS
 
         boolean recoveryAvailable = false;
-        try (java.io.InputStream streamAudit = getAssets().open("wine29-v72-stream/symbols.json")) {
+        try (java.io.InputStream streamAudit = getAssets().open("wine29-v76-stream/symbols.json")) {
             recoveryAvailable = true;
-            if (!org.winehq.wine.WineActivity.v75Consumed(this)) {
+            if (!org.winehq.wine.WineActivity.v76Consumed(this)) {
                 android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Run v75 · Combined recovery");
+                streamTest.setText("Run v76 · Double recovery");
                 streamTest.setAllCaps(false);
                 streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openRecoveryTest(this));
                 nextCoreCard.addView(streamTest);

@@ -12,7 +12,7 @@ HOST = (ROOT / "WineActivity.java").read_text()
 class BackgroundRecovery(unittest.TestCase):
     @unittest.skipUnless(shutil.which("java"),"Requires Java source launcher")
     def test_gate(self):
-        gate = HOST[HOST.index("    private static final class ReturnCycle"):HOST.index("    private final ReturnCycle cycle")]
+        gate = HOST[HOST.index("    private static final class ReturnCycle"):HOST.index("    private ReturnCycle cycle")]
         source = "class Check {\n" + gate + """
     static void check(boolean ok) { if(!ok) throw new AssertionError(); }
     public static void main(String[] args) {
@@ -45,6 +45,14 @@ class BackgroundRecovery(unittest.TestCase):
         check(!c.ready(5703,5,true,true));
         check(c.ready(5703,7,true,true));
         check(c.freshSerial==5);
+        check(!c.canRepeat(24,1,3,48,true,true,true));
+        c.running=c.signalSent=true;
+        check(!c.canRepeat(23,1,3,48,true,true,true));
+        check(!c.canRepeat(24,0,3,48,true,true,true));
+        check(!c.canRepeat(24,1,3,48,true,false,true));
+        check(c.canRepeat(24,1,3,48,true,true,true));
+        ReturnCycle second=new ReturnCycle();
+        check(!second.ready(5800,9,true,true) && second.fresh<0 && !second.signalSent);
         check(ReturnCycle.replacementVerified(true,1,1,c.stopped,c.lostAt,c.resumed,c.boundAt,c.fresh));
         check(!ReturnCycle.replacementVerified(false,1,1,120,122,5120,5122,5203));
         check(!ReturnCycle.replacementVerified(true,2,1,120,122,5120,5122,5203));
@@ -70,13 +78,14 @@ class BackgroundRecovery(unittest.TestCase):
             subprocess.run(["java",str(path)],check=True,timeout=30)
 
     def test_signal_contract(self):
-        fixture=(ROOT/"charoite-wine/fixtures/x64-ddraw-drift-v72.c").read_text()
-        for name in ("v72-pause","v72-hidden","v72-return","v72-ready"):
+        fixture=(ROOT/"charoite-wine/fixtures/x64-ddraw-drift-v76.c").read_text()
+        for name in ("v76-pause","v76-hidden","v76-return","v76-ready"):
             self.assertIn(name,fixture)
+            self.assertIn(name+'-2',fixture)
             self.assertIn('markCycle("'+name+'")',HOST)
         self.assertIn("returned_seen && neutral_steps>=40",fixture)
-        self.assertIn("data=52ull",fixture)
-        self.assertIn("directDrawV75 ? 52",HOST)
+        self.assertIn("data=53ull",fixture)
+        self.assertIn("directDrawV76 ? 53",HOST)
         self.assertIn("result==250 ? 254",fixture)
         self.assertIn("expected=254;",HOST)
         self.assertIn("&& lifecycleOK",HOST)
@@ -84,7 +93,7 @@ class BackgroundRecovery(unittest.TestCase):
     def test_live_is_separate(self):
         probe=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
         for source in (HOST,probe):
-            self.assertIn('"charoite-next-wine29-directdraw-v75"',source)
+            self.assertIn('"charoite-next-wine29-directdraw-v76"',source)
         self.assertIn('V71_FIRST="charoite-next-wine29-directdraw-v71"',HOST)
         self.assertIn('wine29-directdraw-v71-retry-report.json',HOST)
         self.assertIn('wine29-directdraw-v71-report.json',HOST)
@@ -92,7 +101,7 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn('original ? v71FirstCheckpoint(portal) : v71Checkpoint(portal)',HOST)
         self.assertIn('wine29-directdraw-v75-report.json',HOST)
         self.assertIn('wine29-directdraw-v72-report.json',HOST)
-        self.assertIn('!releaseDriftKeys() || !markCycle("v72-pause")',HOST)
+        self.assertIn('!releaseDriftKeys() || !markCycle("v76-pause")',HOST)
         self.assertIn('wine29-directdraw-v72-retry-report.json',HOST)
         self.assertIn('original ? v72Original(portal) : v72Checkpoint(portal)',HOST)
         self.assertIn('first ? V72_FIRST : V72_SCRATCH',HOST)
@@ -102,7 +111,7 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn('releaseForBackground("onPause")',HOST)
         self.assertIn('(echo & driftMask & 16)!=0',HOST)
         self.assertIn('lifecycleOK &= ReturnCycle.verified',HOST)
-        self.assertIn('directdraw-v75-native.log',probe)
+        self.assertIn('directdraw-v76-native.log',probe)
         self.assertIn('readV73(portal)',HOST)
         self.assertIn('lifecycleOK &= replaced',HOST)
 
@@ -113,3 +122,14 @@ class BackgroundRecovery(unittest.TestCase):
         self.assertIn('texture!=replacementTexture',HOST)
         self.assertIn('desktop.removeView(keysView)',HOST)
         self.assertIn('desktop.addView(keysView,',HOST)
+
+    def test_second_cycle(self):
+        self.assertIn('wine29-directdraw-v76-report.json',HOST)
+        self.assertIn('readV75(portal)',HOST)
+        self.assertIn('pending==cycle && !pending.running',HOST)
+        self.assertIn('if (firstRecovery!=null) name+="-2"',HOST)
+        self.assertIn('lifecycleOK &= verified',HOST)
+        fixture=(ROOT/'charoite-wine/fixtures/x64-ddraw-drift-v76.c').read_text()
+        self.assertIn('pauses!=2 || restarts!=2',fixture)
+        self.assertIn('ready=restarts==2',fixture)
+        self.assertIn('hidden_seen=returned_seen=FALSE',fixture)

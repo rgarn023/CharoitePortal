@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — v72 live recovery retry available, build 1316
+
+Build 1315 Galaxy API 37 passed live recovery, 5627 ms away, 538 ms to qualified fresh frame, 19.6 FPS before and after, 50 hits (25 before pause), exit 254. FIRE automatic release was unverified (mask 0). Audible stop and return unconfirmed. Owner requested another test.
+
+[Build 1316](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1316) from 695773ae. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50563009073) verified identical v72 Windows executable, signed and published the experimental APK. Stable release unchanged. SHA256 c32dfb2ceb61aac084c1463cf462021a9c2ef3c085bce6f691c287e342c5e64b.
+
+Update in place. System → Retry v72 · Live recovery → Run once. Hold FIRE and steer to hit targets. On blue keep FIRE held if possible and use the other thumb for Home. After 5 seconds return via Recents, wait for Resume, fire, move and hit again. Lift on green. Ask for System → Saved test reports → DirectDraw v72 · Retry and audible stop/return. Check FIRE at Home and release mask independently. Original preserved. No uninstall or data clearing.
+
 ## 2026-12-20 UTC — Live recovery v72 available, build 1315
 
 Galaxy API 37 build 1314 v71 retry passed. Android stopped for 6025 ms, fresh frame at 55 ms, 19.6 to 19.5 active FPS, 49 hits, exit 254 and JNI marker. Owner heard silence at scripted pause. Audible return uncertain. No texture loss.

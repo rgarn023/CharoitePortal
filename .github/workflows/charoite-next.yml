@@ -1775,6 +1775,22 @@ jobs:
           echo "83e83789289749b70205004d00d5b9d8e9859494de6d0614c65bd26f1d6a0b23  $dest/x64-ddraw-drift-v76.exe" | sha256sum --check
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==4526' "$dest/symbols.json"
 
+      - name: Stage audited v77 persistence clients
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v77]') && contains(github.event.head_commit.message, '[wine29-display]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s upstream/app/src/main/assets/wine29-v69-stream/symbols.json
+          archive="$RUNNER_TEMP/v77.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17374035088/zip" > "$archive"
+          echo "8adc91647647384061304412e57a3cc3431b5d0c1bd7aeb79a0538b828ccf8cd  $archive" | sha256sum --check
+          dest=upstream/app/src/main/assets/wine29-v77
+          mkdir "$dest"
+          unzip -q "$archive" x64-persistence-v77.exe symbols.json -d "$dest"
+          echo "351ed9ccb3b3c4a7618751ba06e36b4bea1b2299351be8bcdc41e369b7838607  $dest/x64-persistence-v77.exe" | sha256sum --check
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==2041 and not r["delay_unresolved"]' "$dest/symbols.json"
+
       - name: Apply the allocated Android version
         env:
           NEXT_VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -1989,6 +2005,16 @@ jobs:
             unzip -p "$apk" "assets/wine29-v76-stream/${file##*/}" | cmp - "$file"
           done
           echo WINE29_V76_PINNED_STREAM_PACKAGED=PASS
+
+      - name: Verify packaged v77 persistence asset bytes
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v77]') && contains(github.event.head_commit.message, '[wine29-display]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          for file in upstream/app/src/main/assets/wine29-v77/*; do
+            unzip -p "$apk" "assets/wine29-v77/${file##*/}" | cmp - "$file"
+          done
+          echo WINE29_V77_PINNED_STREAM_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
         run: |
@@ -2956,6 +2982,7 @@ jobs:
           cp next-generation/stage_wine29_v67_apk.py next-generation/charoite-wine/fixtures/{x64-ddraw-drift-v67.c,audit_v67.py} next-generation/CrystalDriftAudio.java legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-drift-v69.c .github/workflows/wine29-v69-stream.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/x64-ddraw-drift-v76.c .github/workflows/wine29-v76-stream.yml legal-bundle/
+          cp next-generation/charoite-wine/fixtures/x64-persistence-v77.c .github/workflows/wine29-v77-persistence.yml legal-bundle/
           cp next-generation/stage_wine29_v68_audio.py next-generation/charoite-wine/fixtures/x64-waveout-v68.c .github/workflows/wine29-v68-*.yml next-generation/WineActivity.java legal-bundle/
           cp next-generation/charoite-wine/{prepare-source.sh,build-arm64ec-ntdll.sh} legal-bundle/
           echo 'WinMM, MSACM, MMDevAPI and Wine DirectAudio (including the pinned driver submodule) built from https://github.com/The412Banner/proton-wine/tree/c74acb09d51b447f5d5ac56c87608d3ec565a767 via wine29-v68-audio.yml' > legal-bundle/v68-sources.txt
@@ -3103,6 +3130,8 @@ jobs:
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v77/symbols.json' >/dev/null; then
+              notes="Meteorite Alpha • System → Run v77 · Wine persistence. Stay in Portal while two x64 launches verify file and registry persistence across a private Wine server restart. Copy the report."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v76-stream/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → Run v76 · Double recovery. Hold FIRE and steer. The app backgrounds itself twice. Each time lift both thumbs, wait 5 seconds and return via Recents. Resume firing and steering below targets. Lift on green."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v69-stream/symbols.json' >/dev/null; then

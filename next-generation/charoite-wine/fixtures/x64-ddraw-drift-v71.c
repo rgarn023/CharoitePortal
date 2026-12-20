@@ -13,7 +13,7 @@ enum { LEFT_BIT=1, RIGHT_BIT=2, UP_BIT=4, DOWN_BIT=8, FIRE_BIT=16 };
 static BOOL active, ready, finished;
 static int fault;
 enum { RUNNING=2, PAUSED=1, RESUMED=3 };
-static unsigned phase=RUNNING, play_steps, pause_steps, neutral_steps;
+static unsigned phase=RUNNING, play_steps, neutral_steps;
 static unsigned old_hits, old_shots, old_travel;
 static unsigned held, shots, hits, travel, tick;
 static int px=320, py=338;
@@ -45,7 +45,6 @@ static BOOL marker(const WCHAR *path)
 static void advance(void)
 {
     if (phase==PAUSED) {
-        ++pause_steps;
         neutral_steps=held ? 0 : neutral_steps+1;
         if (returned_seen && neutral_steps>=40 && marker(L"C:\\v71-ready")) phase=RESUMED;
         return;

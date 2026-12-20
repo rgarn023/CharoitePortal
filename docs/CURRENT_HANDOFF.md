@@ -1,3 +1,11 @@
+## 2026-12-20 UTC — [Meteorite Alpha 1333](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1333) published, v83 direct install pending on Galaxy
+
+[Source 0c213d94](https://github.com/rgarn023/CharoitePortal/commit/0c213d947ee38ddf586a92e69e32232bc3d70eeb) • [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50664580700) passed including exact Orbit 1 asset verification, UI wiring, signing and release. APK SHA256 e4b069e5bd99d68fe02e65a545bbd3f4113de59f28fb525883a80fd882493a28. 36 local tests and GitHub static checks passed. Continue visible progress bars. Runtime engineering estimate still about 90%, separate from unscored Beta and 1.0.
+
+Update com.charoitx in place. System → Run v83 · Direct Orbit install → Run once. Stay in Portal until the report opens, then Copy report. No manual restart. Use a fresh v83 test drive only. Leave existing prefixes, saves, games, rootfs, prior reports and stable Portal intact. Never uninstall or clear data.
+
+The unchanged V81 Orbit 1 binary runs from C:\setup.exe with no orbit-package.bin staged. Require exit 79 and exactly one direct module-copy success marker with no other installer events, distinct source and installed files matching FIRST81, installed writer exit 77, private Wine server shutdown with profile, HKCU and progress intact, fresh server reader exit 78, matching profile echo, live server and final integrity checks. A pass demonstrates a working private C: launch path for Orbit. It does not fix the unidentified runtime folder path, validate arbitrary installers or prove an Android restart. If blocked, preserve the report for diagnosis.
+
 ## 2026-12-20 UTC — Galaxy API 37 build 1332 v82 isolated the module-path failure
 
 Owner requests visible progress bars in ongoing development updates. Include bars for runtime engineering estimate (about 90% reflecting v79–81 controlled lifecycle successes, no increase for diagnosis alone) and measured test milestones. Beta and overall 1.0 have no independently scored percentages. Keep them separate.

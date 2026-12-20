@@ -1,3 +1,7 @@
+## 2026-12-20 UTC — v76 complete on Galaxy build 1322
+
+Owner confirmed automatic startup after updating and audible music and effects after both returns. Exact launcher route remains unconfirmed. Runtime engineering estimate now 85%, separate from Beta and overall release scope. Next proposed milestone is isolated persistence across launches, preserving existing data.
+
 ## 2026-12-20 UTC — Galaxy API 37 build 1322 v76 double recovery passed
 
 Owner's com.charoitx report verified both held-input releases, distinct replacement textures, fresh frames, new movement and firing, projectile hits and waveOut restarts in one 40/40 second run. Release / time stopped / first fresh frame after resume in ms: 13 / 5548 / 88, then 19 / 5694 / 97. Second rebind 8 ms, fresh frame 89 ms later. HWND 3003c, 265 shots, 52 hits split 16 / 14 / 22, all eight directions. Active FPS 19.6 to 19.5. Overall 15.7 includes both pauses. Normal exit 254 with isolated JNI marker. No retest needed.

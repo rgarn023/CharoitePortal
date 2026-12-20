@@ -2213,8 +2213,8 @@ jobs:
           for file in upstream/app/src/main/assets/wine29-v86/*; do
             unzip -p "$apk" "assets/wine29-v86/${file##*/}" | cmp - "$file"
           done
-          grep -rFq 'offerV86(this,' upstream/app/src/main/java
-          echo WINE29_V86_PINNED_ORBIT_PACKAGED=PASS
+          grep -rFq 'WineActivity.openInstalled86(this)' upstream/app/src/main/java
+          echo WINE29_V86_PINNED_DRIFT_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
         run: |

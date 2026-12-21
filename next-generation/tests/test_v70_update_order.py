@@ -24,7 +24,7 @@ class Shortcut {
     static class PendingIntent {
         static final int FLAG_NO_CREATE=1,FLAG_IMMUTABLE=2;
         static PendingIntent getActivity(Context c,int id,Intent i,int flags){
-            if(id!=27414 || flags!=3)throw new AssertionError();
+            if(id!=27415 || flags!=3)throw new AssertionError();
             return c.existing;
         }
     }
@@ -66,7 +66,7 @@ class Shortcut {
             if(i==6)item.n.contentIntent=new PendingIntent();
             if(i==7)c.manager=null;
             if(i==8)item.n.contentIntent=null;
-            if(!expected[i].equals(shortcutStatus(c,1371)))throw new AssertionError(i);
+            if(!expected[i].equals(shortcutStatus(c,1372)))throw new AssertionError(i);
         }
     }
 }
@@ -84,6 +84,7 @@ class Shortcut {
                  + part("    private static final String RETURN_BUILD", "    private static void cancelNotice")
                  + part("    public static void portalVisible", "    private static Intent returnIntent")
                  + part("    static boolean armRecovery(", "    private static void watchReturn(")
+                 + part("    private static String exitDetail(", "    private static String exitSummary(")
                  + part("    static String handoffSummary(", "    public static void showReport(")
                  + part("    private static void recordLaunchWarning(", "    private static void watchLaunchPolicy("))
         with tempfile.TemporaryDirectory() as tmp:
@@ -171,7 +172,7 @@ class Harness {
     static boolean queueOK=true;
     static boolean scheduleVerification(Context c,Runnable r){if(queueOK) queued=r;return queueOK;}
     static String publishShortcut(Context c,Intent launch,boolean pending,boolean fresh){
-        check(fresh && !pending && launch.version==1371);
+        check(fresh && !pending && launch.version==1372);
         published++;
         return notifyAvailable?"posted":"disabled";
     }
@@ -200,8 +201,8 @@ CHECKS = r"""
     }
     static Activity controlPhone(){
         Activity a=approved();
-        a.pm.info.version=1371;
-        a.prefs.edit().putLong("expected",1371).putLong("target",1371).putString("backup","posted").apply();
+        a.pm.info.version=1372;
+        a.prefs.edit().putLong("expected",1372).putLong("target",1372).putString("backup","posted").apply();
         return a;
     }
     static void isolationTests(){
@@ -219,21 +220,21 @@ CHECKS = r"""
             check(published==1 && a.launches==0);
             verifyNow();
             check("verified".equals(a.prefs.getString("fresh_check","")));
-            check(a.prefs.getLong("control_build",-1)==1371 && !armRecovery(a));
-            check(!checkReturn(a,1371,false) && a.prefs.contains("check4"));
+            check(a.prefs.getLong("control_build",-1)==1372 && !armRecovery(a));
+            check(!checkReturn(a,1372,false) && a.prefs.contains("check4"));
             shortcut="absent";
             recoverPending(a);reopen(a,-1,true);reopen(a,42,false);
             check(a.launches==0 && !a.prefs.contains("request_ms") && !a.prefs.contains("attempted"));
             check(a.prefs.contains("success_ms") && a.prefs.contains("package_ms"));
-            check(handoffSummary(a.prefs,1371).contains("No launch requested"));
-            Intent entry=route==0?returnIntent(a,1371):new Intent();
+            check(handoffSummary(a.prefs,1372).contains("No launch requested"));
+            Intent entry=route==0?returnIntent(a,1372):new Intent();
             entry.tap=route==0;
             bootStarted(a,entry,false);noteLauncher(a,entry);portalVisible(a);
             check(a.prefs.contains("delivery_ms")==entry.tap);
-            check(returnReport(a,1371).contains(entry.tap?"notification tap":"without an explicit"));
-            check(!checkReturn(a,1371,true) && a.prefs.contains("check15"));
+            check(returnReport(a,1372).contains(entry.tap?"notification tap":"without an explicit"));
+            check(!checkReturn(a,1372,true) && a.prefs.contains("check15"));
             reopen(a,-1,true);check(a.launches==0);
-            expect(a,43,1372);
+            expect(a,43,1373);
             check(!a.prefs.contains("control_build") && !a.prefs.contains("control_ms") && !a.prefs.contains("control_reason"));
         }
         shortcut="active";
@@ -243,8 +244,12 @@ CHECKS = r"""
             Activity change=controlPhone();reopen(change,42,false);
             check(queued!=null);
             if(scenario==0)change.phone=false;
-            if(scenario==1)bootStarted(change,new Intent(),false);
-            if(scenario==2)expect(change,43,1372);
+            if(scenario==1){
+                bootStarted(change,new Intent(),false);
+                check(change.prefs.contains("entry_success"));
+                check(change.prefs.getString("boot_stage","").startsWith("shortcut check started"));
+            }
+            if(scenario==2)expect(change,43,1373);
             if(scenario==3)portalVisible(change);
             verifyNow();
             check(change.launches==0 && !change.prefs.contains("control_build"));
@@ -264,6 +269,21 @@ CHECKS = r"""
         shortcut="absent";notifyAvailable=false;posted=0;
     }
     public static void main(String[] args){
+        Activity early=controlPhone();
+        bootStarted(early,new Intent(),false);
+        portalVisible(early);
+        reopen(early,99,false);
+        check(!early.prefs.contains("entry_success"));
+        reopen(early,42,false);
+        reopen(early,-1,true);
+        check(early.prefs.contains("entry_package") && early.prefs.contains("entry_success"));
+        check(early.prefs.getString("boot_stage","").startsWith("no callback entry"));
+        check(early.launches==0 && !early.prefs.contains("fresh_post"));
+        expect(early,43,1373);
+        check(!early.prefs.contains("entry_package") && !early.prefs.contains("entry_success") && !early.prefs.contains("boot_stage"));
+        check(exitDetail(null).contains("unavailable"));
+        check(exitDetail("private /data/person").contains("no recognized"));
+        check(exitDetail("Package REPLACED /data/person").equals("description mentions replace, package"));
         isolationTests();
         // A backup posted by the previous APK can work without a callback or a launch request.
         Activity external=approved(); external.phone=false;

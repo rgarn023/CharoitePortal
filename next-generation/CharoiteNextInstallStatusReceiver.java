@@ -59,6 +59,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
+                .remove("entry_package").remove("entry_success").remove("boot_stage")
                 .remove("fresh_post").remove("fresh_check").remove("control_build").remove("control_ms").remove("control_reason")
                 .remove("verified_at").remove("approval_pending_at").remove("approval_launch_at")
                 .remove("approval_loss_at").remove("dispatch").remove("backup").remove("v70_session")
@@ -116,6 +117,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     route="update intent";
             }
             prefs.edit().putString("boot_route",route)
+                    .putString("boot_stage",stageAtBoot(prefs,build))
                     .putInt("boot_task",activity.getTaskId()).putBoolean("history_boot",fromHistory(intent))
                     .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime)
                     .putString("notice_at_boot",activeNotice(activity,NOTICE)).commit();
@@ -321,7 +323,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     // Same notification slot, distinct tap token from the pre-install shortcut.
-    private static final int FRESH_OPEN=27414;
+    private static final int FRESH_OPEN=27415;
     private static String shortcutStatus(Context context,long build) {
         String permission=notificationState(context);
         if(!"available".equals(permission)) return permission;
@@ -444,7 +446,32 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         }
     }
 
+    // Snapshot before later callbacks can change the recorded order.
+    private static String stageAtBoot(SharedPreferences p,long build) {
+        if(p.getLong("control_build",-1)==build) return "explicit launch withheld";
+        if(p.contains("request_ms")) return "launch already requested";
+        if(p.contains("fresh_post")) return "shortcut check started, no request recorded";
+        if(p.contains("entry_package") || p.contains("entry_success")) return "callback entered, no request recorded";
+        return "no callback entry or launch request recorded";
+    }
+
+    // Only the two receiver routes use this overload. Record entry before
+    // eligibility checks, including after Portal has retired the session.
+    private static void recordEntry(Context c,int session,boolean replaced) {
+        long at=System.currentTimeMillis();
+        try {
+            SharedPreferences p=state(c);
+            PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),0);
+            long age=at-info.lastUpdateTime;
+            if(age<0 || age>120000 || p.getLong("target",-1)!=info.getLongVersionCode()) return;
+            if(!replaced && (session<0 || session!=p.getInt("session",p.getInt("v70_session",-1)))) return;
+            String key=replaced?"entry_package":"entry_success";
+            if(!p.contains(key)) p.edit().putLong(key,age).apply();
+        } catch(Exception ignored) { }
+    }
+
     private static void reopen(Context context, int session, boolean replaced) {
+        recordEntry(context,session,replaced);
         reopen(context,session,replaced,false);
     }
 
@@ -464,7 +491,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
-            if(verify && (pending<0 || pending!=session || installed!=1371)) return;
+            if(verify && (pending<0 || pending!=session || installed!=1372)) return;
             if (recovery) {
                 if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
@@ -535,7 +562,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             sampleTasks(context,trace,"task0");
             // One-build phone-only experiment. Keep expected/session until Portal
             // opens so a real shortcut tap can be attributed without marking attempted.
-            if(installed==1371 && Build.VERSION.SDK_INT==37 && pending>=0
+            if(installed==1372 && Build.VERSION.SDK_INT==37 && pending>=0
                     && prefs.getLong("target",-1)==installed) {
                 String outcome;
                 if(!verify) {
@@ -726,6 +753,21 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
 
     // Bound diagnostics to the main process near this package replacement.
     // Wine tests deliberately exit in a separate process and must never be counted.
+    // Emit only fixed terms, never the original description or paths.
+    private static String exitDetail(String description) {
+        if(description==null || description.trim().isEmpty()) return "description unavailable";
+        String lower=description.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder matches=new StringBuilder();
+        for(String term:new String[]{"update","replace","install","force stop","force-stop","stop",
+                "remove","package","permission","restart","kill","background","cached","idle",
+                "memory","freeze","dependency","task","display","configuration","user request"}) {
+            if(!lower.contains(term)) continue;
+            if(matches.length()>0) matches.append(", ");
+            matches.append(term);
+        }
+        return matches.length()==0?"description present, no recognized terms":"description mentions "+matches;
+    }
+
     private static String exitSummary(Context context,long update) {
         if(Build.VERSION.SDK_INT<30) return "Unavailable on this Android version";
         String name=context.getPackageName();
@@ -747,14 +789,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     case ApplicationExitInfo.REASON_USER_REQUESTED: reason="Android user-requested termination (10)"; break;
                     case ApplicationExitInfo.REASON_OTHER:
                         reason="Android system termination (13)";
-                        String detail=exit.getDescription();
-                        if (detail!=null) {
-                            String lower=detail.toLowerCase(java.util.Locale.ROOT);
-                            // Never copy arbitrary system descriptions or private paths.
-                            if (lower.contains("update") || lower.contains("replace")) reason+=" — update mentioned";
-                            else if (lower.contains("install")) reason+=" — install mentioned";
-                            else if (lower.contains("stop")) reason+=" — stop mentioned";
-                        }
+                        reason+=" — "+exitDetail(exit.getDescription());
                         break;
                     default: reason="Android reason "+exit.getReason();
                 }
@@ -866,7 +901,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +installTimeline(prefs,build,info.lastUpdateTime)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 boolean control=prefs.getLong("control_build",-1)==build;
-                if(build==1371) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                body+="\nReceiver entry (package / success) · "+timing(prefs,"entry_package")+" / "+timing(prefs,"entry_success")
+                        +"\nAt first boot · "+prefs.getString("boot_stage","not sampled");
+                if(build==1372) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
                         +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

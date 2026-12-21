@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy 1364 external monitor handoff held · connected handset timeline pending
+
+Host 9, multi-window true, focused, IDs [0, 9]. Display 0 1440×3120 60 Hz state 1, display 9 1920×1080 60 Hz state 2, unchanged across 5003 ms with zero callbacks. Approval held by static checks. Need phone host 0 with DeX active for comparison with the 1363 event. Only simulate, no actual updates while connected. Build 1364 signed debug AAB verified as Actions artifact 17457428297 alongside APK, expires Jan 4 2027. Public release carries APK and source attribution.
+
 ## 2026-12-21 — [Meteorite Alpha 1364](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1364) DeX display event timeline · Galaxy check pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50844845344) at 77b78d8cb166012a0588350edbfe581f59b6e5c6. Retain release flags. 22 local tests including simulated callback bursts passed. The five-second handoff simulation records relative callback times, display IDs, added/removed/changed totals, first eight and final event, observed vs blocking and mode snapshots. Last result is process-local. No APK session in simulation, no relaxation of the live guard. A changed callback alone does not establish the cause of the blackout.

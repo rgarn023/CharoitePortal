@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1369 phone-only approval timeline passed · automatic startup observed
+
+All six display checks saw only [0]. Verified APK to Android approval callback 316 ms, callback to launch request 506 ms, request to focus loss 68 ms, focus loss to APK replacement 2741 ms including user wait. Sum 3631 ms matches recorded total. No exact tap timestamp. Replacement exit status 0 at −2 ms. Package replaced +385, request +390, session success +402, background launch warning 7 ms into monitoring, no recorded explicit return delivery. Same-task launcher boot +1320, focus +1472, visible +8423 ms. Owner reported boot started on its own.
+
+Both 1368 and 1369 opened automatically despite a process-level warning and no direct delivery evidence. Boot focus to visible 6956 vs 6951 ms. No cause assigned. No more tests on 1369. Proposed next control is a phone-only build omitting the explicit post-update launch when a verified active reopen shortcut is available, retaining manual fallback and recording actual outcome. Do not relax connected display safeguards or claim the DeX blackout is resolved.
+
 ## 2026-12-21 — [Meteorite Alpha 1369](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1369) approval timeline and observed startup · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50873516818) at ba9f4cf14f82f4cc2332b1b86b113feec82c8ce6. Retain release flags. APK artifact 17469941596 and signed debug AAB 17470302097. 29 local tests passed including 1368 user-visible automatic boot with unconfirmed return delivery. Last update report asks how Portal reopened, with Skip. The answer only appears in that report and cannot change diagnostic state. Report separates missing, partial, inconsistent and complete approval markers and includes focus loss to replacement when recorded. No exact tap timing. No change to return policy or display protections.

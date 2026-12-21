@@ -1,3 +1,9 @@
+## 2026-12-20 — Build 1345 Galaxy API 37 Library play 3 exited 159
+
+Owner saw a white screen then Library. PID 14795, prior hits 385 verified, audio registration complete, texture seen, primary created in 9 ms, zero Android samples, no controls, JNI marker and normal self-exit 159. The revised fixture reached presentation after open_audio and offscreen checks. Exit 159 combines pump(window) failure (quit, invalid or hidden window) and failed primary Blt. Frame number and HRESULT unknown. No new save written. Consecutive launches remain unverified.
+
+Next separate window state from primary Blt, capture frame number and HRESULT before cleanup. Keep 385-hit save chain and V89 audio handling intact.
+
 ## 2026-12-20 — Build 1345 Galaxy API 37 Library play 2 passed, sound confirmed
 
 PID 10206. CrystalDrift89a completed audio registration and recovered 331 hits. Primary created in 8 ms. 40 seconds, 883 frames, 267 shots, 54 hits, controls and pause recovery verified. Normal exit 253 with JNI marker. Saved 385 hits. waveOut passed and owner confirmed audible sound. This resolves the observed 1344 play 2 failure on this run. The report does not isolate which audio change helped.

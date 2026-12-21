@@ -1,6 +1,6 @@
 ## 2026-12-20 — Galaxy API 37 build 1346 consecutive Library launches passed, 489 hits
 
-Library play 4 PID 8053 followed play 3 PID 2224 on the same build and CrystalDrift89b. Restored 430 hits and added 59 from 267 shots in 40 seconds with 880 frames. Controls, pause recovery, waveOut and exit 253 with JNI marker verified. Primary created in 10 ms, first frame presented on attempt 1 with HRESULT 0. Two consecutive passes across Portal processes, 385 → 430 → 489. Neither run exercised display retries. Audible sound before and after pause on 1346 still awaits owner confirmation. CPU fixture only.
+Library play 4 PID 8053 followed play 3 PID 2224 on the same build and CrystalDrift89b. Restored 430 hits and added 59 from 267 shots in 40 seconds with 880 frames. Controls, pause recovery, waveOut and exit 253 with JNI marker verified. Primary created in 10 ms, first frame presented on attempt 1 with HRESULT 0. Two consecutive passes across Portal processes, 385 → 430 → 489. Neither run exercised display retries. Owner confirmed audible sound before and after the pause on build 1346. V89 consecutive Library launch and listening checks passed. CPU fixture only.
 
 ## 2026-12-20 — Galaxy API 37 build 1346 Library play 3 passed, 430 hits
 

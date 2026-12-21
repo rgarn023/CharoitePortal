@@ -197,6 +197,23 @@ public final class CharoiteNextInAppInstaller {
     }
     private static volatile Watch activeWatch;
 
+    // A diagnostic listener only. Never share the install watch or session.
+    static final class TransitionDisplays {
+        private final Watch listener;
+        TransitionDisplays(Activity owner,long start) {
+            if(BUSY.get() || simulating) throw new IllegalStateException("Busy");
+            listener=new Watch(owner);
+            listener.trace=new Timeline(start);
+            simulating=true;
+        }
+        int count(){return listener.trace.count();}
+        String stop(long now) {
+            listener.close();
+            simulating=false;
+            return listener.trace.summary(now);
+        }
+    }
+
     // Only the most recent simulation survives activity recreation in this process.
     private static String lastSimulation;
     private static boolean simulating;
@@ -359,7 +376,7 @@ public final class CharoiteNextInAppInstaller {
             error(activity,"The selected release is not newer than installed Next.");
             return;
         }
-        if(BUSY.get()) return;
+        if(BUSY.get() || simulating) return;
         CharoiteNextInstallStatusReceiver.beginDisplayLog(activity);
         if(!phoneDisplay(activity,"preflight")) {
             CharoiteNextUpdateChecker.showDisplayCheck(activity);

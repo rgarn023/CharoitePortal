@@ -108,6 +108,11 @@ boot = ET.Element("activity", {
 })
 boot.append(filters)
 application.insert(0, boot)
+ET.SubElement(application, "activity", {
+    ns + "name": "com.charoitegames.core.CharoiteNextTransitionActivity",
+    ns + "exported": "false",
+    ns + "theme": "@android:style/Theme.Material.NoActionBar",
+})
 # Only owner's opt-in Next updates can request Android's installed APK session.
 # Android Settings and PackageInstaller still require the user's approval.
 if not any(p.get(ns + "name") == "android.permission.REQUEST_INSTALL_PACKAGES"
@@ -277,6 +282,7 @@ for filename in ("CharoiteWine27Stage.java", "CharoiteWine27NativeGate.java",
                    "CharoiteWine29V27MappedInfProbe.java",
                    "CharoiteWine29V28FocusedInfProbe.java",
                    "CharoiteWine29V28ReportShare.java",
+                   "CharoiteNextTransitionActivity.java",
                    "CharoiteNextUpdateChecker.java",
                    "CharoiteWine29V28PreservedReadOnly.java",
                    "CharoiteWine29V28ScopedTriage.java",
@@ -4406,6 +4412,12 @@ ui = ui.replace(anchor, anchor + """
         nextHandoffCheck.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextInAppInstaller.testHandoff(this));
         nextUpdatesAction.addView(nextHandoffCheck);
+        android.widget.Button nextSwitchCheck = new android.widget.Button(this);
+        nextSwitchCheck.setText("Test activity switch");
+        nextSwitchCheck.setAllCaps(false);
+        nextSwitchCheck.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextTransitionActivity.prompt(this));
+        nextUpdatesAction.addView(nextSwitchCheck);
         android.widget.Button nextCheckUpdates = new android.widget.Button(this);
         nextCheckUpdates.setText("Check for updates");
         nextCheckUpdates.setAllCaps(false);

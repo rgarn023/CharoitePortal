@@ -45,40 +45,80 @@ public final class CharoiteNextInAppInstaller {
         return !desk && host==0 && displays==1 && primary;
     }
 
+    static boolean readyForApproval(boolean sameSession, boolean alive, boolean focused,
+                                    boolean changed, boolean phone) {
+        return sameSession && alive && focused && !changed && phone;
+    }
+
     static boolean phoneDisplay(android.content.Context c,String stage) {
+        return inspect(c,stage,null);
+    }
+
+    static boolean inspect(android.content.Context c,String stage,StringBuilder report) {
         boolean allowed=false;
         String details="display information unavailable";
         try {
             android.content.res.Configuration cfg=c.getResources().getConfiguration();
-            boolean desk=(cfg.uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
+            boolean systemDesk=(cfg.uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
                     ==android.content.res.Configuration.UI_MODE_TYPE_DESK;
+            boolean desk=systemDesk;
+            String samsung="n/a";
             if("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
                 try {
                     Class<?> type=cfg.getClass();
-                    desk |= type.getField("semDesktopModeEnabled").getInt(cfg)
+                    boolean enabled=type.getField("semDesktopModeEnabled").getInt(cfg)
                             ==type.getField("SEM_DESKTOP_MODE_ENABLED").getInt(null);
+                    samsung=String.valueOf(enabled);
+                    desk |= enabled;
                 } catch(ReflectiveOperationException | SecurityException unavailable) {
-                    // Display enumeration and the actual host remain independent checks.
+                    samsung="unavailable";
                 }
             }
             int host=0;
+            boolean multi=false;
             if(c instanceof Activity) {
                 Activity owner=(Activity)c;
+                multi=Build.VERSION.SDK_INT>=24 && owner.isInMultiWindowMode();
                 android.view.Display display=Build.VERSION.SDK_INT>=30 ? owner.getDisplay()
                         : owner.getWindowManager().getDefaultDisplay();
-                host=display==null ? -1 : display.getDisplayId();
+                host=display==null || !display.isValid() ? -1 : display.getDisplayId();
             }
             android.view.Display[] screens=c.getSystemService(android.hardware.display.DisplayManager.class).getDisplays();
             boolean primary=false;
-            for(android.view.Display screen:screens)
+            StringBuilder ids=new StringBuilder();
+            for(android.view.Display screen:screens) {
                 if(screen.getDisplayId()==android.view.Display.DEFAULT_DISPLAY && screen.isValid()) primary=true;
-            allowed=allowPhoneInstall(desk,host,screens.length,primary);
-            details="desk/DeX="+desk+", host="+(c instanceof Activity?String.valueOf(host):"background")
-                    +", visible displays="+screens.length+", primary="+primary;
+                if(ids.length()>0) ids.append(", ");
+                ids.append(screen.getDisplayId()).append(screen.isValid()?"":" invalid");
+            }
+            allowed=!multi && allowPhoneInstall(desk,host,screens.length,primary);
+            details="Desk mode="+systemDesk+", Samsung DeX="+samsung
+                    +", host="+(c instanceof Activity?String.valueOf(host):"background")
+                    +", multi-window="+multi+", display IDs=["+ids+"], primary valid="+primary;
         } catch(RuntimeException unavailable) { allowed=false; }
-        CharoiteNextInstallStatusReceiver.recordDisplay(c,stage,allowed,details);
+        if(stage!=null) CharoiteNextInstallStatusReceiver.recordDisplay(c,stage,allowed,details);
+        if(report!=null) report.append(details);
         return allowed;
     }
+
+    // Keep even a brief connect/disconnect latched through the approval callback.
+    private static final class Watch implements android.hardware.display.DisplayManager.DisplayListener {
+        final android.hardware.display.DisplayManager manager;
+        volatile boolean changed;
+        volatile int session=-1;
+        Watch(Activity owner) {
+            manager=owner.getSystemService(android.hardware.display.DisplayManager.class);
+            manager.registerDisplayListener(this,MAIN);
+        }
+        public void onDisplayAdded(int id) { changed=true; }
+        public void onDisplayRemoved(int id) { changed=true; }
+        public void onDisplayChanged(int id) { if(id!=android.view.Display.DEFAULT_DISPLAY) changed=true; }
+        void close() {
+            changed=true;
+            try {manager.unregisterDisplayListener(this);} catch(RuntimeException ignored) {}
+        }
+    }
+    private static volatile Watch activeWatch;
 
     // Recover only a verified, uncommitted session created by this updater.
     // Re-read all bytes against the current release before Android approval.
@@ -136,6 +176,12 @@ public final class CharoiteNextInAppInstaller {
             error(activity,"The selected release is not newer than installed Next.");
             return;
         }
+        if(BUSY.get()) return;
+        CharoiteNextInstallStatusReceiver.beginDisplayLog(activity);
+        if(!phoneDisplay(activity,"preflight")) {
+            CharoiteNextUpdateChecker.showDisplayCheck(activity);
+            return;
+        }
         if(!activity.getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(activity)
                 .setTitle("Allow Charoite Next to install its own updates")
@@ -146,6 +192,10 @@ public final class CharoiteNextInAppInstaller {
                 .setNegativeButton("Not now",null)
                 .setPositiveButton("Open Android settings",(d,w)-> {
                     try {
+                        if(!phoneDisplay(activity,"preflight")) {
+                            CharoiteNextUpdateChecker.showDisplayCheck(activity);
+                            return;
+                        }
                         Intent settings=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                 Uri.parse("package:"+PACKAGE));
                         activity.startActivity(settings);
@@ -160,8 +210,21 @@ public final class CharoiteNextInAppInstaller {
             return;
         }
         currentOwner=new WeakReference<>(activity);
-        CharoiteNextInstallStatusReceiver.beginDisplayLog(activity);
+        final Watch watch;
+        try { watch=new Watch(activity); }
+        catch(RuntimeException unavailable) {
+            BUSY.set(false);
+            error(activity,"Cannot monitor displays. Update paused.");
+            return;
+        }
+        activeWatch=watch;
         boolean phoneAtStart=phoneDisplay(activity,"download");
+        if(!phoneAtStart) {
+            watch.close();
+            BUSY.set(false);
+            CharoiteNextUpdateChecker.showDisplayCheck(activity);
+            return;
+        }
         final AtomicBoolean cancel=new AtomicBoolean(false);
         final LinearLayout panel=new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -180,8 +243,7 @@ public final class CharoiteNextInAppInstaller {
             .setMessage("Only the official Next release will be staged. "
                 +"GitHub SHA-256 and APK size must match. Android will ask "
                 +"for confirmation to install over the existing app. "
-                +(phoneAtStart?"Stay disconnected from external displays until the update finishes."
-                :"Download only. Exit DeX and disconnect external displays before installing."))
+                +"Keep Portal open on your phone. Stay disconnected from external displays until the update finishes.")
             .setView(panel)
             .setNegativeButton("Cancel download",(d,w)->cancel.set(true))
             .create();
@@ -254,7 +316,8 @@ public final class CharoiteNextInAppInstaller {
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 }
                 if(cancel.get())throw new InterruptedException("Download canceled");
-                if(!phoneDisplay(activity,"commit") || !phoneAtStart || !ownerAlive(activity)) {
+                if(!phoneDisplay(activity,"commit") || !phoneAtStart || !ownerAlive(activity) || watch.changed) {
+                    if(watch.changed) CharoiteNextInstallStatusReceiver.recordDisplay(activity,"change",false,"display connected or removed");
                     held=saved.edit().putInt("id",id).putLong("version",newVersionCode)
                             .putString("digest",expectedDigest).commit();
                     if(!held) throw new IllegalStateException("Cannot retain verified download");
@@ -276,6 +339,9 @@ public final class CharoiteNextInAppInstaller {
                         PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
                 pendingSession=id;
                 CharoiteNextInstallStatusReceiver.expect(activity,id,newVersionCode);
+                watch.session=id;
+                if(watch.changed || !phoneDisplay(activity,"handoff") || !ownerAlive(activity))
+                    throw new IllegalStateException("Display changed");
                 session.commit(callback.getIntentSender());
                 committed=true;
                 MAIN.post(()->{
@@ -300,6 +366,8 @@ public final class CharoiteNextInAppInstaller {
                     if(!activity.isFinishing() && !activity.isDestroyed())error(activity,message);
                 });
             }finally{
+                if(!committed) watch.close();
+                else MAIN.postDelayed(watch::close,60000);
                 if(!committed && pendingSession>=0)
                     CharoiteNextInstallStatusReceiver.failed(activity,pendingSession);
                 if(connection!=null)connection.disconnect();
@@ -353,42 +421,36 @@ public final class CharoiteNextInAppInstaller {
         throw new SecurityException("Too many GitHub release redirects");
     }
 
-    private static boolean allowApproval(android.content.Context context,int sessionId) {
-        if(phoneDisplay(context,"approval")) return true;
+    private static void pauseApproval(android.content.Context context,int sessionId,String reason) {
+        CharoiteNextInstallStatusReceiver.recordDisplay(context,"approval hold",false,reason);
         try {context.getPackageManager().getPackageInstaller().abandonSession(sessionId);}
         catch(RuntimeException unavailable) {}
         CharoiteNextInstallStatusReceiver.failed(context,sessionId);
-        android.widget.Toast.makeText(context,"Installation paused. Exit DeX and disconnect external displays, "
-                +"then check for updates on your phone.",android.widget.Toast.LENGTH_LONG).show();
-        return false;
+        android.widget.Toast.makeText(context,"Installation paused. Keep Portal open on the disconnected phone "
+                +"and check for updates again.",android.widget.Toast.LENGTH_LONG).show();
     }
 
-    public static void showInstallerConfirmation(android.content.Context context,
+    static void showInstallerConfirmation(android.content.Context context,
             Intent confirmation,int sessionId){
         if(confirmation==null)return;
-        Activity owner=currentOwner.get();
-        if(owner!=null && !owner.isFinishing() && !owner.isDestroyed()){
-            MAIN.post(()->{
-                if(!ownerAlive(owner)) { showFallbackApproval(context,confirmation,sessionId); return; }
-                if(!allowApproval(owner,sessionId)) return;
-                try {owner.startActivity(confirmation);}
-                catch(Exception ignored){showFallbackApproval(context,confirmation,sessionId);}
-            });
-        } else showFallbackApproval(context,confirmation,sessionId);
-    }
-
-    private static void showFallbackApproval(android.content.Context context,
-            Intent confirmation,int sessionId){
-        if(!allowApproval(context,sessionId)) return;
-        try {
-            confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(confirmation);
-        } catch(Exception ignored) {
-            // System may restrict background UI. The user can open app again.
-            android.widget.Toast.makeText(context,
-                "Android install confirmation could not open. Return to Charoite Next.",
-                android.widget.Toast.LENGTH_LONG).show();
-        }
+        // Allow the download dialog to dismiss and focus to return to the original window.
+        MAIN.postDelayed(()->{
+            Activity owner=currentOwner.get();
+            Watch watch=activeWatch;
+            boolean same=watch!=null && watch.session==sessionId;
+            boolean alive=ownerAlive(owner);
+            boolean focused=alive && owner.hasWindowFocus();
+            boolean changed=!same || watch.changed;
+            boolean phone=alive && phoneDisplay(owner,"approval");
+            boolean ready=readyForApproval(same,alive,focused,changed,phone);
+            if(same) watch.close();
+            if(!ready) {
+                pauseApproval(context,sessionId,"same session="+same+", focused="+focused+", display changed or expired="+changed);
+                return;
+            }
+            try {owner.startActivity(confirmation);}
+            catch(RuntimeException unavailable){pauseApproval(context,sessionId,"approval unavailable");}
+        },500);
     }
 
     private static boolean ownerAlive(Activity activity) {

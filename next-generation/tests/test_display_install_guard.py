@@ -16,8 +16,23 @@ class DisplayGuard(unittest.TestCase):
         self.assertLess(check, commit)
         self.assertIn("!phoneAtStart", INSTALLER[check:commit])
         self.assertIn("!committed && !held", INSTALLER)
-        self.assertLess(INSTALLER.index("!allowApproval(owner,"),INSTALLER.index("owner.startActivity(confirmation)"))
-        self.assertLess(INSTALLER.index("!allowApproval(context,"),INSTALLER.index("context.startActivity(confirmation)"))
+        start = INSTALLER.index('if(!phoneDisplay(activity,"preflight"))')
+        self.assertLess(start, INSTALLER.index('canRequestPackageInstalls()'))
+        self.assertLess(start, INSTALLER.index('installer.createSession('))
+        self.assertLess(INSTALLER.index('phoneDisplay(activity,"handoff")'),commit)
+        approval = INSTALLER.split('static void showInstallerConfirmation',1)[1]
+        self.assertLess(approval.index('if(!ready)'),approval.index('owner.startActivity(confirmation)'))
+        self.assertIn('owner.hasWindowFocus()',approval)
+        self.assertNotIn('context.startActivity(confirmation)',INSTALLER)
+        for event in ['Added','Removed']:
+            self.assertIn('onDisplay'+event+'(int id) { changed=true; }', INSTALLER)
+
+    def test_read_only_check(self):
+        checker=(ROOT/'CharoiteNextUpdateChecker.java').read_text()
+        screen=checker.split('private static String displaySnapshot',1)[1].split('static void openNotificationSettings',1)[0]
+        self.assertIn('inspect(activity,null,details)',screen)
+        for forbidden in ['updateWithConsent','PackageInstaller','startActivity','beginDisplayLog','fetchPublicReleases']:
+            self.assertNotIn(forbidden,screen)
 
     def test_phone_only_and_reverification(self):
         guard = INSTALLER[INSTALLER.index("static boolean allowPhoneInstall"):INSTALLER.index("static boolean phoneDisplay")]
@@ -52,6 +67,9 @@ class Probe {
         for(int i=0;i<16;i++)
             if(allowPhoneInstall((i&1)!=0,i&2,(i&4)==0?1:2,(i&8)==0)!=(i==0))
                 throw new AssertionError("display state "+i);
+        for(int i=0;i<32;i++)
+            if(readyForApproval((i&1)==0,(i&2)==0,(i&4)==0,(i&8)!=0,(i&16)==0)!=(i==0))
+                throw new AssertionError("approval state "+i);
         digest="sha256:"+HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
         for(int scenario=0;scenario<5;scenario++){
             PackageInstaller pi=new PackageInstaller();

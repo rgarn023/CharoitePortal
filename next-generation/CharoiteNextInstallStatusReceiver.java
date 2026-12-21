@@ -45,7 +45,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     static String displayReport(android.content.Context c) {
         android.content.SharedPreferences p=c.getSharedPreferences("next_display_guard",0);
         StringBuilder out=new StringBuilder();
-        for(String key:new String[]{"download","commit","approval","return"})
+        for(String key:new String[]{"preflight","download","commit","change","handoff","approval","approval hold","return"})
             if(p.contains(key)) out.append("\nDisplay at ").append(key).append(" · ").append(p.getString(key,""));
         return out.toString();
     }

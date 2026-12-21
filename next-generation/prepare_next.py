@@ -4394,6 +4394,12 @@ ui = ui.replace(anchor, anchor + """
                 + "download is needed. If Android returns to Home, tap Open Portal in the "
                 + "update notification or select Meteorite Alpha in Recent apps. Keep app data intact.",
                 12, SECONDARY, false));
+        android.widget.Button nextDisplayCheck = new android.widget.Button(this);
+        nextDisplayCheck.setText("DeX display check");
+        nextDisplayCheck.setAllCaps(false);
+        nextDisplayCheck.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextUpdateChecker.showDisplayCheck(this));
+        nextUpdatesAction.addView(nextDisplayCheck);
         android.widget.Button nextCheckUpdates = new android.widget.Button(this);
         nextCheckUpdates.setText("Check for updates");
         nextCheckUpdates.setAllCaps(false);

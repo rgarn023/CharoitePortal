@@ -160,11 +160,17 @@ public final class CharoiteNextUpdateChecker {
                     ((android.view.ViewGroup) progress.getParent()).removeView(progress);
                 if(activity.isFinishing() || activity.isDestroyed())return;
                 if(result!=null && result.versionCode>installed) {
+                    if(!CharoiteNextInAppInstaller.inspect(activity,null,null)) {
+                        if(manual) showDisplayCheck(activity);
+                        else Toast.makeText(activity,"Update available. Exit DeX and disconnect displays before updating on the phone.",Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     boolean notifications=CharoiteNextInstallStatusReceiver.canNotify(activity);
                     AlertDialog.Builder prompt=new AlertDialog.Builder(activity)
                         .setTitle("Charoite Portal (Meteorite Alpha) update available")
                         .setMessage(result.versionLabel+" (build "+result.versionCode+")\n"
                             +"Installed build: "+installed+"\n\n"
+                            +"Keep DeX off and external displays disconnected until installation finishes. "
                             +"Download the APK inside Charoite Portal (Meteorite Alpha) and ask Android to install "
                             +"the verified update? No browser or file manager is needed. "
                             +"Android will ask for approval and close the old build. Meteorite Alpha will try to reopen. "
@@ -193,6 +199,34 @@ public final class CharoiteNextUpdateChecker {
                 }
             });
         },"CharoiteNextPublicGitHubUpdateCheck").start();
+    }
+
+    private static String displaySnapshot(Activity activity) {
+        StringBuilder details=new StringBuilder();
+        boolean phone=CharoiteNextInAppInstaller.inspect(activity,null,details);
+        return "Meteorite Alpha "+installedVersionCode(activity)+" · API "+android.os.Build.VERSION.SDK_INT
+                +"\n"+(phone?"Phone display detected":"Updates paused")
+                +"\n"+details
+                +"\n\nThis check does not start an update. Keep DeX off, disconnect external displays "
+                +"and use Portal full screen on the phone for installation. If DeX is active despite a phone result, do not update.";
+    }
+
+    public static void showDisplayCheck(Activity activity) {
+        if(!PACKAGE.equals(activity.getPackageName()) || activity.isFinishing() || activity.isDestroyed()) return;
+        final String[] snapshot={displaySnapshot(activity)};
+        AlertDialog dialog=new AlertDialog.Builder(activity)
+                .setTitle("DeX display check")
+                .setMessage(snapshot[0])
+                .setPositiveButton("Close",null)
+                .setNegativeButton("Refresh",null)
+                .setNeutralButton("Copy",(d,w)->{
+                    android.content.ClipboardManager clip=activity.getSystemService(android.content.ClipboardManager.class);
+                    if(clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Portal display check",snapshot[0]));
+                }).show();
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            snapshot[0]=displaySnapshot(activity);
+            dialog.setMessage(snapshot[0]);
+        });
     }
 
     static void openNotificationSettings(Activity activity) {

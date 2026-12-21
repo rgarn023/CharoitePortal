@@ -33,8 +33,10 @@ class InAppUpdater(unittest.TestCase):
             "Intent.EXTRA_INTENT", 'String ACTION="com.charoitx.action.NEXT_APK_INSTALL_STATUS"'
         ):self.assertIn(s,R)
         self.assertIn('if(state(context).getInt("session",-1)!=session) return;',R)
-        self.assertIn('!allowApproval(owner,sessionId)',I)
-        self.assertIn('!allowApproval(context,sessionId)',I)
+        self.assertIn('phoneDisplay(owner,"approval")',I)
+        self.assertIn('readyForApproval(same,alive,focused,changed,phone)',I)
+        self.assertNotIn('context.startActivity(confirmation)',I)
+        self.assertNotIn('showFallbackApproval',I)
         self.assertNotIn("USER_ACTION_NOT_REQUIRED",I)
         self.assertNotIn("UPDATE_PACKAGES_WITHOUT_USER_ACTION",I)
 

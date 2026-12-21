@@ -291,16 +291,22 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM
     return DefWindowProcW(window, message, wp, lp);
 }
 
-static BOOL pump(HWND window)
+static int window_status(HWND window)
 {
     MSG msg;
     /* Bound each drain so an input flood cannot prevent timeout. */
     for (unsigned i = 0; i < 128 && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE); ++i) {
-        if (msg.message == WM_QUIT) return FALSE;
+        if (msg.message == WM_QUIT) return 162;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    return IsWindow(window) && IsWindowVisible(window);
+    if (!IsWindow(window)) return 163;
+    return IsWindowVisible(window) ? 0 : 164;
+}
+
+static BOOL pump(HWND window)
+{
+    return window_status(window)==0;
 }
 
 static HRESULT make_surface(IDirectDraw7 *dd, IDirectDrawSurface7 **surface, unsigned width, unsigned height)
@@ -418,6 +424,56 @@ static int observe(HWND window, POINT origin)
     return !client_ok ? 113 : 114;
 }
 
+/* Keep the first abnormal presentation, or the last failure. Never
+ * advance simulation, audio or the score during a display retry. */
+static DWORD presentation[9];
+static int present89(HWND window, IDirectDrawSurface7 *primary, IDirectDrawSurface7 *canvas,
+                     RECT *from, POINT *origin, unsigned frame)
+{
+    DWORD row[9]={frame,0,0,0,0,0,0,0,0};
+    int status=0;
+    for (unsigned attempt=0;attempt<4;attempt++) {
+        if (attempt) Sleep(20u<<(attempt-1));
+        row[1]=attempt+1;
+        status=window_status(window);
+        if (status==164 && frame==1 && attempt<3) { row[7]++; continue; }
+        if (status) break;
+        if (frame==1 || attempt) {
+            status=client_origin(window,origin);
+            if (status) break;
+        }
+        RECT to={origin->x,origin->y,origin->x+WIDTH,origin->y+HEIGHT};
+        HRESULT hr=IDirectDrawSurface7_Blt(primary,&to,canvas,from,DDBLT_WAIT,NULL);
+        if (!row[2]++) row[3]=(DWORD)hr;
+        row[4]=(DWORD)hr;
+        if (SUCCEEDED(hr)) { status=0; break; }
+        status=165;
+        if (attempt==3) break;
+        if (hr==DDERR_SURFACELOST) {
+            row[5]++;
+            HRESULT restored=IDirectDrawSurface7_Restore(primary);
+            row[6]=(DWORD)restored;
+            if (FAILED(restored)) { status=166; break; }
+        } else if (hr!=DDERR_WASSTILLDRAWING && hr!=DDERR_SURFACEBUSY &&
+                   !(frame==1 && hr==DDERR_GENERIC)) break;
+    }
+    row[8]=(DWORD)status;
+    if (status || !presentation[0] || (row[1]>1 && presentation[1]==1))
+        for (unsigned i=0;i<9;i++) presentation[i]=row[i];
+    return status;
+}
+
+static void save_presentation(void)
+{
+    if (!presentation[0]) return;
+    HANDLE file=CreateFileW(L"C:\\present.bin",GENERIC_WRITE,0,NULL,CREATE_NEW,0,NULL);
+    if (file!=INVALID_HANDLE_VALUE) {
+        DWORD written=0;
+        WriteFile(file,presentation,sizeof(presentation),&written,NULL);
+        CloseHandle(file);
+    }
+}
+
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int show)
 {
     (void)previous; (void)command; (void)show;
@@ -501,13 +557,19 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
     if (FAILED(IDirectDraw7_CreatePalette(dd, DDPCAPS_8BIT | DDPCAPS_ALLOW256, entries, &palette, NULL))
         || !palette || FAILED(IDirectDrawSurface7_SetPalette(src, palette))) goto done;
     RECT from = {0,0,WIDTH,HEIGHT};
-    RECT to = {origin.x, origin.y, origin.x + WIDTH, origin.y + HEIGHT};
+
     int opened=open_audio();
     if (opened) { result=opened; goto done; }
     unsigned frame=0;
     ULONGLONG start=GetTickCount64(), last=start, next=start, released=0;
     for (;;) {
-        if (!pump(window)) { result=122; goto done; }
+        result=window_status(window);
+        if (result && !(result==164 && frame==0)) {
+            for (unsigned i=1;i<8;i++) presentation[i]=0;
+            presentation[0]=frame+1;
+            presentation[8]=(DWORD)result;
+            goto done;
+        }
         if (fault) { result=fault; goto done; }
         ULONGLONG now=GetTickCount64();
         if (now-start>=97000) {
@@ -552,8 +614,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
         if (FAILED(IDirectDrawSurface7_Blt(canvas, &from, src, &from, DDBLT_WAIT, NULL))) goto done;
         result = 158;
         if (!indices(src,FALSE) || !check_rgb(canvas)) goto done;
-        result = 159;
-        if (!pump(window) || FAILED(IDirectDrawSurface7_Blt(primary, &to, canvas, &from, DDBLT_WAIT, NULL))) goto done;
+        result=present89(window,primary,canvas,&from,&origin,frame);
+        if (result) goto done;
         /* Re-establish the isolated desktop routing after the first primary
          * blit and before pumping messages for the visible target. */
         if (!active) {
@@ -574,6 +636,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
         }
     }
 done:
+    save_presentation();
     result=close_audio(result);
     active = FALSE;
     if (primary) IDirectDrawSurface7_Release(primary);

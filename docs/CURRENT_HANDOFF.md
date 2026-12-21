@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1369](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1369) approval timeline and observed startup · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50873516818) at ba9f4cf14f82f4cc2332b1b86b113feec82c8ce6. Retain release flags. APK artifact 17469941596 and signed debug AAB 17470302097. 29 local tests passed including 1368 user-visible automatic boot with unconfirmed return delivery. Last update report asks how Portal reopened, with Skip. The answer only appears in that report and cannot change diagnostic state. Report separates missing, partial, inconsistent and complete approval markers and includes focus loss to replacement when recorded. No exact tap timing. No change to return policy or display protections.
+
+Use 1368 in-app updater only with DeX off and monitor disconnected to exercise the new approval listener. Wait 15 seconds after reopening, System → Last update report → select observed route → Copy report. No repeated simulations. DeX blackout remains unresolved. Preserve all existing data.
+
 ## 2026-12-21 — Galaxy 1368 phone-only update · automatic startup confirmed by owner
 
 Owner confirmed the boot animation started automatically without manual reopening. Count this as successful user-visible automatic startup. Delivery of the explicit Portal return intent is still unconfirmed. All six display checks saw only display 0. Verified APK to replacement 3862 ms. Approval timings unavailable as expected from 1367. Android replaced APK status 0 at −1 ms, no recorded crash. Process +473, session success +481, request +485, process-level background launch warning 14 ms into monitoring, no observed delivery. Same task launcher boot +802 (no history flag), focus +938, Portal visible +7894 ms. Boot focus to visible 6956 ms. No recovery used. The warning alone cannot establish that this specific request was blocked.

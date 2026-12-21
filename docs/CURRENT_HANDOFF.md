@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1366 activity switch 2/2 passed · no installer involved
+
+External host 12, task 17342 throughout, display IDs [0, 12], multi-window true. Launch +1502, test focused +1563, Portal stopped +2035, test paused +3524, Portal restarted/resumed +3534, focused +3581 ms. Zero display callbacks over 6003 ms. Both trials regained focus 57 ms after test pause, with zero display events while away and after return. Phone had ten changes before launch. Same-app switching verified only. No evidence of the cause of the original dual-screen blackout.
+
+No further 1366 runs required. Keep actual updates disconnected from DeX. Suggested next step is a read-only cross-app round trip to Portal's Android App info screen with manual Back and no settings changes or package installation. Track pause/resume, task and display continuity.
+
 ## 2026-12-21 — Galaxy 1366 handset activity switch passed with DeX connected
 
 Task 17342, host 0 throughout, IDs [0, 12]. All ten change callbacks preceded launch (last +1295 ms, launch +1501 ms). Zero added or removed. Portal paused +1506, test focused +1564, Portal stopped +2040, test paused +3525, Portal restarted/resumed +3538 and focused +3582 ms. No callbacks while away or after return. Compared with 1365 phone dialog counts 4/6/0, this run shows the ten changes can occur before the activity switch. No causal conclusion about APK replacement.

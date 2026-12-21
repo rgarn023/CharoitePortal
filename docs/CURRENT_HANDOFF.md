@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1368](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1368) install timing · phone-only Galaxy update pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50870088368) at 5e678bb49279834af5f276a1264cfb3196043380. Keep release flags. APK artifact 17467652855, signed debug AAB 17469271090. 29 local tests passed, including session-first, package-first and absent callbacks. Incoming update preserves 1367 verified APK marker through cleanup and summarizes available automatic delivery and boot intervals. Expect approval timing unavailable from previous build. An update initiated by 1368 is required to test pending user action callback, confirmation launch request and first Portal focus loss. None observes the user tap. Request-to-replacement includes user time. Android exit history still reported relative to replacement.
+
+Keep DeX off and external displays disconnected. Update in place using System → Check for updates. Note automatic return or manual route, copy System → Last update report after 15 seconds. No more App info simulations. Blackout cause unresolved, connected installs remain blocked. Preserve existing data and stable Portal.
+
 ## 2026-12-21 — Galaxy 1367 App info returns 2/2 passed
 
 Owner confirmed Android App info opened on external monitor from Portal host 13. Task 17342 and display 13 preserved. Paused +1009, stopped +1752, resumed +9054, focused +9092 ms (38 ms after resume). Zero callbacks over 10292 ms. Handset run regained focus in 43 ms with four change callbacks. Both returned on the original display. Neither exercised PackageInstaller or APK replacement. No further App info runs needed.

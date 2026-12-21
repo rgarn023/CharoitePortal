@@ -1,0 +1,50 @@
+name: V93 compiled dialog audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wine29-v93-resource-audit.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ef01c2632d2667c3403da13fa0934c5d410ad997
+          persist-credentials: false
+      - name: Compare pinned 1360 binary and Windows-1252 dialog resource
+        run: |
+          set -euo pipefail
+          toolchain="$RUNNER_TEMP/charoite-legacy-pe-readobj"
+          mkdir "$toolchain"
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' \
+            --output "$toolchain/toolchain.tar.xz"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $toolchain/toolchain.tar.xz" | sha256sum --check
+          tar -xJf "$toolchain/toolchain.tar.xz" -C "$toolchain" --strip-components=1
+          mkdir -p upstream/app/src/main/assets
+          dest=upstream/app/src/main/assets/wine29-v93
+          for code in 65001 1252; do
+            sed "s/-c 65001 /-c $code /" next-generation/build-v93.sh > "$RUNNER_TEMP/build-$code.sh"
+            bash "$RUNNER_TEMP/build-$code.sh"
+            mv "$dest" "$RUNNER_TEMP/$code"
+          done
+          cd "$RUNNER_TEMP"
+          echo "ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  65001/Win32App.exe" | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          for code in [65001,1252]:
+              data=Path(str(code),"Win32App.exe").read_bytes()
+              for y,w,label in [(7,89,"Win32 Example Application"),(17,86,"©2017 Transmission Zero")]:
+                  bounds=struct.pack("<4h",34,y,w,8)
+                  assert data.count(bounds)==1
+                  start=data.index(bounds)+12
+                  print(code,y,data[start:start+60].hex())
+                  value=data[start+4:start+90].decode('utf-16-le',errors='replace').split('\0')[0]
+                  print(code, "label",y,ascii(value))
+                  if code==1252: assert value==label
+          PY

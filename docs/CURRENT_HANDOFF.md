@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1364 connected handset held · 10 change callbacks, no display additions or removals
+
+Host 0, focused, multi-window false, IDs [0, 9], both desktop flags false. Over 5002 ms all 10 callbacks were changes. Visible #9/#0 pairs at +31, +211/212, +1794 and +1800 ms, one omitted callback then #0 at +1810 ms. Sampled dimensions, rounded refresh, rotation and state stayed the same in the displayed rows. Guard independently held for two displays and #9 change callbacks. No installer invoked. No blackout cause established.
+
+The previous zero-callback host 9 trial also had a different phone display state (1 versus 2). To separate host from phone screen state, repeat only the monitor-hosted simulation with the phone screen awake and both displays in state 2. Keep actual updates phone-only with monitor disconnected.
+
 ## 2026-12-21 — Galaxy 1364 external monitor handoff held · connected handset timeline pending
 
 Host 9, multi-window true, focused, IDs [0, 9]. Display 0 1440×3120 60 Hz state 1, display 9 1920×1080 60 Hz state 2, unchanged across 5003 ms with zero callbacks. Approval held by static checks. Need phone host 0 with DeX active for comparison with the 1363 event. Only simulate, no actual updates while connected. Build 1364 signed debug AAB verified as Actions artifact 17457428297 alongside APK, expires Jan 4 2027. Public release carries APK and source attribution.

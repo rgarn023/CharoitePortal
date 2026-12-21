@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationStartInfo;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -59,6 +60,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
+                .remove("boot_pid").remove("boot_ns").remove("boot_saved").remove("boot_root").remove("approval_task")
                 .remove("entry_package").remove("entry_success").remove("boot_stage")
                 .remove("fresh_post").remove("fresh_check").remove("control_build").remove("control_ms").remove("control_reason")
                 .remove("verified_at").remove("approval_pending_at").remove("approval_launch_at")
@@ -116,7 +118,11 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 else if ("com.charoitx.action.RETURN_AFTER_UPDATE".equals(intent.getAction()))
                     route="update intent";
             }
+            String root="unknown";
+            try { root=String.valueOf(activity.isTaskRoot()); } catch(RuntimeException ignored) { }
             prefs.edit().putString("boot_route",route)
+                    .putInt("boot_pid",android.os.Process.myPid()).putLong("boot_ns",System.nanoTime())
+                    .putBoolean("boot_saved",restored).putString("boot_root",root)
                     .putString("boot_stage",stageAtBoot(prefs,build))
                     .putInt("boot_task",activity.getTaskId()).putBoolean("history_boot",fromHistory(intent))
                     .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime)
@@ -269,7 +275,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences p=state(owner);
             long started=p.getLong("started",-1);
             if(!matchesAttempt(p,session,started) || p.contains("approval_launch_at")) return;
-            p.edit().putLong("approval_launch_at",launchAt).apply();
+            p.edit().putLong("approval_launch_at",launchAt).putInt("approval_task",owner.getTaskId()).apply();
             android.view.ViewTreeObserver tree=owner.getWindow().getDecorView().getViewTreeObserver();
             if(!tree.isAlive()) return;
             class Loss implements android.view.ViewTreeObserver.OnWindowFocusChangeListener,Runnable {
@@ -323,7 +329,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     // Same notification slot, distinct tap token from the pre-install shortcut.
-    private static final int FRESH_OPEN=27415;
+    private static final int FRESH_OPEN=27416;
     private static String shortcutStatus(Context context,long build) {
         String permission=notificationState(context);
         if(!"available".equals(permission)) return permission;
@@ -491,7 +497,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
-            if(verify && (pending<0 || pending!=session || installed!=1372)) return;
+            if(verify && (pending<0 || pending!=session || installed!=1373)) return;
             if (recovery) {
                 if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
@@ -562,7 +568,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             sampleTasks(context,trace,"task0");
             // One-build phone-only experiment. Keep expected/session until Portal
             // opens so a real shortcut tap can be attributed without marking attempted.
-            if(installed==1372 && Build.VERSION.SDK_INT==37 && pending>=0
+            if(installed==1373 && Build.VERSION.SDK_INT==37 && pending>=0
                     && prefs.getLong("target",-1)==installed) {
                 String outcome;
                 if(!verify) {
@@ -768,6 +774,58 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return matches.length()==0?"description present, no recognized terms":"description mentions "+matches;
     }
 
+    private static String taskEvidence(SharedPreferences p) {
+        int approval=p.getInt("approval_task",-1), bootTask=p.getInt("boot_task",-1);
+        return "Saved state / task root / approval task match · "
+                +(p.contains("boot_saved")?String.valueOf(p.getBoolean("boot_saved",false)):"unknown")
+                +" / "+p.getString("boot_root","unknown")+" / "
+                +(approval<0 || bootTask<0?"unknown":approval==bootTask?"same":"different");
+    }
+
+    // Only inspect startup history when opening the report. Do not collect
+    // intents, extras or caller identities. Ignore later launches in this PID.
+    private static final class StartHistory {
+        static String read(Context c,SharedPreferences p) {
+            try {
+                int pid=p.getInt("boot_pid",-1);
+                long anchor=p.getLong("boot_ns",-1), age=p.getLong("boot_ms",-1);
+                if(pid<=0 || anchor<=0 || age<0 || age>120000) return "no recent boot sample";
+                if(pid!=android.os.Process.myPid()) return "boot process changed";
+                ActivityManager am=c.getSystemService(ActivityManager.class);
+                ApplicationStartInfo match=null;
+                long gap=0;
+                for(ApplicationStartInfo row:am.getHistoricalProcessStartReasons(32)) {
+                    if(row.getPid()!=pid || !c.getPackageName().equals(row.getProcessName())) continue;
+                    Long launch=row.getStartupTimestamps().get(ApplicationStartInfo.START_TIMESTAMP_LAUNCH);
+                    if(launch==null || launch<=0 || launch>anchor || anchor-launch>age*1000000L) continue;
+                    if(match!=null) return "multiple matching starts";
+                    match=row;
+                    gap=(anchor-launch)/1000000L;
+                }
+                if(match==null) return "no matching start";
+                String reason;
+                switch(match.getReason()) {
+                    case ApplicationStartInfo.START_REASON_LAUNCHER: reason="launcher"; break;
+                    case ApplicationStartInfo.START_REASON_LAUNCHER_RECENTS: reason="Recents"; break;
+                    case ApplicationStartInfo.START_REASON_BROADCAST: reason="broadcast"; break;
+                    case ApplicationStartInfo.START_REASON_START_ACTIVITY: reason="activity"; break;
+                    case ApplicationStartInfo.START_REASON_SERVICE: reason="service"; break;
+                    case ApplicationStartInfo.START_REASON_JOB: reason="job"; break;
+                    case ApplicationStartInfo.START_REASON_CONTENT_PROVIDER: reason="provider"; break;
+                    default: reason="reason "+match.getReason();
+                }
+                String type;
+                switch(match.getStartType()) {
+                    case ApplicationStartInfo.START_TYPE_COLD: type="cold"; break;
+                    case ApplicationStartInfo.START_TYPE_WARM: type="warm"; break;
+                    case ApplicationStartInfo.START_TYPE_HOT: type="hot"; break;
+                    default: type="unknown";
+                }
+                return reason+" / "+type+" / "+gap+" ms before boot";
+            } catch(RuntimeException | LinkageError unavailable) { return "unavailable"; }
+        }
+    }
+
     private static String exitSummary(Context context,long update) {
         if(Build.VERSION.SDK_INT<30) return "Unavailable on this Android version";
         String name=context.getPackageName();
@@ -903,7 +961,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 boolean control=prefs.getLong("control_build",-1)==build;
                 body+="\nReceiver entry (package / success) · "+timing(prefs,"entry_package")+" / "+timing(prefs,"entry_success")
                         +"\nAt first boot · "+prefs.getString("boot_stage","not sampled");
-                if(build==1372) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                body+="\nAndroid start · "+(Build.VERSION.SDK_INT>=35?StartHistory.read(activity,prefs):"requires API 35")
+                        +"\n"+taskEvidence(prefs);
+                if(build==1373) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
                         +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

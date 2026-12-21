@@ -1394,6 +1394,26 @@ public final class CharoiteWine29V28FocusedInfProbe {
         void launch(File host, String[] command, String[] environment) throws Exception;
     }
 
+    private static final class Gui93 implements WindowLauncher {
+        final int attempt;
+        final Context context;
+        final WindowLauncher target;
+        Gui93(Context c,int n,WindowLauncher t){context=c;attempt=n;target=t;}
+        public void launch(File host,String[] command,String[] environment) throws Exception {
+            String name="Win32App.exe";
+            byte[] image=readStandaloneAsset(context,"wine29-v93/"+name,2097152);
+            String sums=new String(readStandaloneAsset(context,"wine29-v93/SHA256SUMS",256),java.nio.charset.StandardCharsets.US_ASCII);
+            File exe=child(host,name);
+            stageV28SetupModule(image,exe,verifyX64Asset(sums,name,image));
+            command[1]=exe.getCanonicalPath();
+            target.launch(host,command,environment);
+        }
+    }
+    public static String runGui93(Context c,int n,WindowLauncher target) {
+        if(n!=1 && n!=2) throw new IllegalArgumentException();
+        return runX64Window(c,new Gui93(c,n,target));
+    }
+
     public static String runX64Window(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher));
     }
@@ -3509,6 +3529,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (direct83) scratchName=V83_ROOT;
             if (multi84) scratchName=V84_ROOT;
             if (relative85) scratchName=V85_ROOT;
+            if(launcher instanceof Gui93) scratchName="charoite-next-gui-v93-"+((Gui93)launcher).attempt;
             File newScratch = child(privateBase, scratchName);
             if (library89 && newScratch.isDirectory()) return reopenLibrary89(context,newScratch,launcher);
             if (!newScratch.mkdir())

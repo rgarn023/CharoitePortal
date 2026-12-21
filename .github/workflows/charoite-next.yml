@@ -2001,6 +2001,10 @@ jobs:
           unzip -p "$RUNNER_TEMP/retry89.zip" x64-ddraw-drift-v89.exe > "$dest/retry.exe"
           echo "cb43305978eeaee58a7f5caaea51a9edb769dae3195c90d6b24609e4d1c8ce46  $dest/retry.exe" | sha256sum --check
 
+      - name: Build pinned Transmission Zero Win32App twice for V93
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v93]')
+        run: bash next-generation/build-v93.sh
+
       - name: Stage verified upstream SQLite shell for V92
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v92]')
         env:
@@ -2384,6 +2388,17 @@ jobs:
           grep -rFq 'CrystalDrift91.exe' upstream/app/src/main/java
           echo WINE29_V91_FREE_PLAY_PACKAGED=PASS
           echo WINE29_V89_PINNED_DRIFT_PACKAGED=PASS
+
+      - name: Verify V93 Windows GUI assets and control
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v93]')
+        run: |
+          set -euo pipefail
+          apk=upstream/app/build/outputs/apk/debug/app-debug.apk
+          for file in upstream/app/src/main/assets/wine29-v93/*; do
+            unzip -p "$apk" "assets/wine29-v93/${file##*/}" | cmp - "$file"
+          done
+          grep -Fq 'WineActivity.offer93(this)' upstream/app/src/main/java/com/winlator/TouhouEntryActivity.java
+          echo WINE29_V93_GUI_PACKAGED=PASS
 
       - name: Verify packaged V92 Windows SQLite and System control
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v92]')
@@ -3382,6 +3397,10 @@ jobs:
           cp next-generation/charoite-wine/fixtures/{setup-v86,x64-ddraw-drift-v86}.c .github/workflows/wine29-v86-stream.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/{setup-v87,x64-ddraw-drift-v87}.c .github/workflows/wine29-v87-stream.yml legal-bundle/
           cp next-generation/charoite-wine/fixtures/{setup-v87r,x64-ddraw-drift-v87r}.c .github/workflows/wine29-v87r-stream.yml legal-bundle/
+          if test -d upstream/app/src/main/assets/wine29-v93; then
+            mkdir legal-bundle/v93
+            cp next-generation/build-v93.sh upstream/app/src/main/assets/wine29-v93/{License.txt,ORIGIN.txt,SHA256SUMS} legal-bundle/v93/
+          fi
           cp .github/workflows/wine29-v92-sqlite.yml legal-bundle/
           if test -f upstream/app/src/main/assets/wine29-v92/ORIGIN.txt; then
             cp upstream/app/src/main/assets/wine29-v92/ORIGIN.txt legal-bundle/v92-sqlite-origin.txt
@@ -3537,6 +3556,8 @@ jobs:
             notes="Meteorite Alpha • Update in place. Keep storage and previous reports."
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
+            elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v93/Win32App.exe' >/dev/null; then
+              notes="Meteorite Alpha • System → V93 Windows GUI → Run once. About → OK → Exit. Run again and copy the report."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[trim-tests]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • Smaller test menu and updated reopen notification. If the installer returns to Home, tap Open Portal. Previous results are under System → Saved test reports."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v92/sqlite3.exe' >/dev/null; then

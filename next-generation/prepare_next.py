@@ -4241,6 +4241,13 @@ ui = ui.replace(anchor, anchor + """
             }
         }
         // END RETIRED WINE CONTROLS
+        try (java.io.InputStream app93 = getAssets().open("wine29-v93/Win32App.exe")) {
+            android.widget.Button gui93 = new android.widget.Button(this);
+            gui93.setText("V93 · Windows GUI test and report");
+            gui93.setAllCaps(false);
+            gui93.setOnClickListener(v -> org.winehq.wine.WineActivity.offer93(this));
+            nextCoreCard.addView(gui93);
+        } catch (java.io.IOException absent93) { }
 
         if (!com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV92(this)) {
             try (java.io.InputStream proof = getAssets().open("wine29-v92/sqlite3.exe")) {

@@ -87,8 +87,174 @@ public final class WineActivity extends Activity {
             setContentView(desktop);
             addWindow(hwnd, false, FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT);
+            if(gui93!=0) controls93();
             wine_config_changed(getResources().getDisplayMetrics().densityDpi);
         });
+    }
+
+    // V93 is confined to the private display process. Portal reads only its
+    // two independent checkpoints, never the V48 fixture's history.
+    private int gui93, main93, dialog93;
+    private boolean mainFrame93, dialogFrame93, requested93;
+    private final android.util.SparseIntArray owners93 = new android.util.SparseIntArray();
+    private LinearLayout bar93;
+    private final org.json.JSONObject evidence93 = new org.json.JSONObject();
+
+    private static AtomicFile checkpoint93(Activity a,int n) {
+        return new AtomicFile(new File(a.getNoBackupFilesDir(),"gui93-"+n+".json"));
+    }
+    private synchronized void note93(String key,Object value) {
+        AtomicFile file=checkpoint93(this,gui93);
+        FileOutputStream out=null;
+        try {
+            evidence93.put(key,value);
+            out=file.startWrite();
+            out.write(evidence93.toString().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(out);
+        } catch(Exception e) {
+            if(out!=null) file.failWrite(out);
+            android.util.Log.e("Gui93","Checkpoint unavailable",e);
+        }
+    }
+    private static String report93(Activity a,int n) {
+        StringBuilder b=new StringBuilder("\nLaunch "+n+"\n");
+        try {
+            org.json.JSONObject row=new org.json.JSONObject(new String(checkpoint93(a,n).readFully(),StandardCharsets.UTF_8));
+            b.append(row.toString(1)).append('\n');
+            boolean ok=false;
+            if(Build.VERSION.SDK_INT>=30) {
+                for(ApplicationExitInfo x:a.getSystemService(ActivityManager.class)
+                        .getHistoricalProcessExitReasons(a.getPackageName(),row.getInt("pid"),20)) {
+                    if(x.getPid()!=row.getInt("pid") || x.getTimestamp()<row.getLong("start")
+                            || !(a.getPackageName()+":wine29_display").equals(x.getProcessName())) continue;
+                    b.append("Android reason/status ").append(x.getReason()).append('/').append(x.getStatus()).append('\n');
+                    ok=x.getReason()==ApplicationExitInfo.REASON_EXIT_SELF && x.getStatus()==0;
+                    break;
+                }
+            }
+            File log=new File(a.getNoBackupFilesDir(),"charoite-next-gui-v93-"+n+"/x64-window-native.log");
+            String tail=boundedLog93(log);
+            boolean marker=tail.contains(V49_MARKER);
+            b.append("JNI exit marker ").append(marker).append('\n');
+            boolean verified=ok && marker && "running".equals(row.optString("phase"))
+                    && row.has("main frame") && row.has("owned dialog after input") && row.has("dialog closed");
+            b.append(verified ? "Window, dialog and exit checks passed. Confirm About text visually.\n"
+                    : "INCOMPLETE — check frames, input and exit evidence.\n");
+            if(!verified) b.append(tail.substring(Math.max(0,tail.length()-1800)));
+        } catch(Exception e) { b.append("Incomplete checkpoint: ").append(e.getClass().getSimpleName()); }
+        return b.toString();
+    }
+    public static void offer93(Activity a) {
+        if(!"com.charoitx".equals(a.getPackageName()) || a.isFinishing() || a.isDestroyed()) return;
+        int n=checkpoint93(a,2).getBaseFile().exists()?3:checkpoint93(a,1).getBaseFile().exists()?2:1;
+        String report="V93 · Transmission Zero Win32App · x64 Wine/FEX · API "+Build.VERSION.SDK_INT
+                +"\n"+(n>1?report93(a,1):"")+(n>2?report93(a,2):"");
+        AlertDialog.Builder d=new AlertDialog.Builder(a).setTitle("V93 · Windows GUI")
+                .setMessage((n<=2?"Tap About, check for Transmission Zero, tap OK, then Exit. Each launch uses a fresh private drive.\n":"")+report)
+                .setNegativeButton("Close",null);
+        if(n>1) d.setNeutralButton("Copy report",(dialog,w)->a.getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(android.content.ClipData.newPlainText("V93",report)));
+        if(n<=2) d.setPositiveButton(n==1?"Run once":"Run again",(dialog,w)->{
+            if(checkpoint93(a,n).getBaseFile().exists()) return;
+            a.getSharedPreferences("gui93-return",MODE_PRIVATE).edit().putBoolean("pending",true).apply();
+            a.startActivity(new Intent(a,WineActivity.class).putExtra("gui93",n));
+        });
+        d.show();
+    }
+    private void start93() {
+        note93("pid",android.os.Process.myPid());
+        note93("start",System.currentTimeMillis());
+        try { note93("build",getPackageManager().getPackageInfo(getPackageName(),0).versionCode); }
+        catch(Exception ignored) {}
+        note93("phase","preparing");
+        LinearLayout loading=new LinearLayout(this);
+        loading.setOrientation(LinearLayout.VERTICAL);
+        TextView text=new TextView(this);
+        text.setText("Preparing Windows GUI test "+gui93+" of 2…");
+        loading.addView(text);
+        loading.addView(new android.widget.ProgressBar(this));
+        setContentView(loading);
+        new Thread(()->{
+            String result;
+            try {
+                result=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runGui93(this,gui93,(host,args,env)->{
+                    for(String lib:new String[]{"ntdll.so","win32u.so","wineandroid.so"})
+                        System.load(new File(host,"aarch64-unix/"+lib).getAbsolutePath());
+                    note93("phase","running");
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
+                        note93("phase","timeout");
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                    },120000);
+                    wine_init(args,env);
+                    throw new IOException("Wine returned");
+                });
+            } catch(Throwable failure) { result=failure.getClass().getSimpleName(); }
+            note93("phase","setup or launch failed");
+            note93("detail",result.substring(Math.max(0,result.length()-900)).replaceAll("/\\S+","[path]"));
+            runOnUiThread(()->{finish(); android.os.Process.killProcess(android.os.Process.myPid());});
+        },"Win32App93").start();
+    }
+    private void controls93() {
+        bar93=new LinearLayout(this);
+        bar93.setBackgroundColor(0xff271a40);
+        for(String label:new String[]{"About","OK","Exit"}) {
+            Button button=new Button(this);
+            button.setText(label);
+            button.setOnClickListener(v->{
+                int target=dialog93!=0?dialog93:main93;
+                if(target==0 || windows.get(target)==null) return;
+                boolean alt=!"OK".equals(label);
+                int key="About".equals(label)?android.view.KeyEvent.KEYCODE_A:
+                        alt?android.view.KeyEvent.KEYCODE_F4:android.view.KeyEvent.KEYCODE_ENTER;
+                if("About".equals(label)) requested93=true;
+                int mod=alt?android.view.KeyEvent.META_ALT_ON|android.view.KeyEvent.META_ALT_LEFT_ON:0;
+                boolean sent=true;
+                if(alt) sent=wine_keyboard_event(target,0,android.view.KeyEvent.KEYCODE_ALT_LEFT,0);
+                sent &= wine_keyboard_event(target,0,key,mod);
+                sent &= wine_keyboard_event(target,1,key,mod);
+                if(alt) sent &= wine_keyboard_event(target,1,android.view.KeyEvent.KEYCODE_ALT_LEFT,0);
+                note93(label+" keys forwarded",sent);
+            });
+            bar93.addView(button,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        desktop.addView(bar93,new FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM));
+    }
+    private void sample93(TextureView v,int hwnd) {
+        if(hwnd==desktopHwnd || !v.isShown() || !v.isAvailable() || windows.get(hwnd)!=v
+                || !v.getGlobalVisibleRect(new android.graphics.Rect())) return;
+        boolean main=hwnd==main93;
+        if(main?mainFrame93:(!mainFrame93 || dialogFrame93 || !requested93 || owners93.get(hwnd)!=main93)) return;
+        Bitmap b=v.getBitmap(160,120);
+        if(b==null) return;
+        int dark=0,light=0;
+        try {
+            for(int y=0;y<120;y++) for(int x=0;x<160;x++){
+                int pixel=b.getPixel(x,y);
+                if((pixel>>>24)<200) continue;
+                int sum=((pixel>>16)&255)+((pixel>>8)&255)+(pixel&255);
+                if(sum<420) dark++;
+                if(sum>570) light++;
+            }
+        } finally { b.recycle(); }
+        if(light<100 || dark<5) return;
+        String frame=Integer.toHexString(hwnd)+" "+v.getWidth()+"x"+v.getHeight()+" dark/light "+dark+"/"+light;
+        if(main) { mainFrame93=true; note93("main frame",frame); }
+        else { dialogFrame93=true; dialog93=hwnd; note93("owned dialog after input",frame); }
+    }
+
+    private static String boundedLog93(File log) throws IOException {
+        if (!log.isFile() || !log.getCanonicalFile().equals(log.getAbsoluteFile())) return "";
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(log, "r")) {
+            long size = input.length();
+            byte[] tail = new byte[(int)Math.min(size, 16384L)];
+            input.seek(size - tail.length);
+            input.readFully(tail);
+            String value = new String(tail, StandardCharsets.UTF_8);
+            if (size > tail.length && value.indexOf('\n') >= 0)
+                value = value.substring(value.indexOf('\n') + 1);
+            return value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]+", " ")
+                    .replaceAll("/[^\\s'\"]+", "[path]");
+        }
     }
 
     private boolean directDrawV49;
@@ -107,6 +273,7 @@ public final class WineActivity extends Activity {
     private volatile boolean waveOutV68;
     private synchronized void recordWindowStage(String stage) {
         // WinMM also creates an Android desktop. Its result belongs only to the audio report.
+        if(gui93!=0) return;
         if (waveOutV68) return;
         // V49 is offscreen CPU readback, not a v48 Android-frame test.
         if (directDrawV49) return;
@@ -150,6 +317,15 @@ public final class WineActivity extends Activity {
         TextureView view = new TextureView(this);
         // Only verified Wine textures receive input. The active popup blocks its owner.
         view.setOnTouchListener((target, event) -> {
+            if(gui93!=0) {
+                if(hwnd==desktopHwnd || windows.get(hwnd)!=view) return false;
+                int action93=event.getActionMasked();
+                if(action93==0) requested93=true;
+                boolean sent93=wine_motion_event(hwnd,action93,target.getLeft()+(int)event.getX(),
+                        target.getTop()+(int)event.getY(),action93==0||action93==2?1:0,0);
+                if(action93==1) note93("pointer release",sent93);
+                return sent93;
+            }
             if (timedDrift() || directDrawV65 || directDrawV64 || directDrawV63) return false;
             if (directDrawV62) return forwardDrag(view, hwnd, event);
             if (directDrawV58) return forwardTap(view, hwnd, event);
@@ -253,6 +429,7 @@ public final class WineActivity extends Activity {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+                if(gui93!=0) {sample93(view,hwnd);return;}
                 if (directDrawV76 && view==keysView && cycle.stopped>=0 && texture!=replacementTexture) return;
                 if (timedDrift() || directDrawV65) sampleDrift(view, hwnd);
                 else if (directDrawV64 || directDrawV63) sampleV63Frame(view, hwnd);
@@ -1890,6 +2067,10 @@ public final class WineActivity extends Activity {
         runOnUiThread(() -> {
             TextureView view = windows.get(hwnd);
             if (view == null) return;
+            if(gui93!=0 && dialog93==hwnd && dialogFrame93) {
+                dialog93=0;
+                note93("dialog closed",true);
+            }
             if (hwnd == popupWindow && popupWindow != 0) {
                 popupWindow = 0;
                 popupClosed = true;
@@ -1942,6 +2123,12 @@ public final class WineActivity extends Activity {
             if (view.getParent() == null) desktop.addView(view, layout);
             else view.setLayoutParams(layout);
             view.setVisibility(TextureView.VISIBLE);
+            if(gui93!=0 && hwnd!=desktopHwnd) {
+                owners93.put(hwnd,owner);
+                if(owner==0 && right-left>=500 && bottom-top>=340 && main93==0) main93=hwnd;
+                bar93.bringToFront();
+                for(int delay:new int[]{250,800,1800}) view.postDelayed(()->sample93(view,hwnd),delay);
+            }
             if (hwnd == popupWindow) view.bringToFront();
             if (hwnd != desktopHwnd && !recordedDrawableWindow
                     && (style & WS_VISIBLE) != 0
@@ -5505,6 +5692,12 @@ public final class WineActivity extends Activity {
     }
 
     public static void showLastCheck(Activity portal) {
+        android.content.SharedPreferences pending93=portal.getSharedPreferences("gui93-return",MODE_PRIVATE);
+        if(pending93.getBoolean("pending",false)) {
+            pending93.edit().remove("pending").apply();
+            portal.getWindow().getDecorView().postDelayed(()->offer93(portal),1100);
+            return;
+        }
         AtomicFile file = checkpoint(portal);
         if (!file.getBaseFile().isFile()) return;
         try {
@@ -5682,6 +5875,13 @@ public final class WineActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        gui93=getIntent().getIntExtra("gui93",0);
+        if(gui93!=0) {
+            if(state!=null || gui93<1 || gui93>2 || !"com.charoitx".equals(getPackageName())
+                    || checkpoint93(this,gui93).getBaseFile().exists()) {finish();return;}
+            start93();
+            return;
+        }
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int inset = Math.round(20 * getResources().getDisplayMetrics().density);

@@ -915,12 +915,14 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
         for (String name : new String[] {"ntdll.dll", "ntdll.so", "wineandroid.drv",
                                          "wineandroid.so", "win32u.dll", "win32u.so"}) {
-            if("win32u.so".equals(name) && (scratch.getName().equals("charoite-next-gui-v93-5")
-                    || scratch.getName().equals("charoite-next-gui-v93-6"))) {
+            boolean controls93=scratch.getName().equals("charoite-next-gui-v93-7")
+                    || scratch.getName().equals("charoite-next-gui-v93-8");
+            if(controls93 && "wineandroid.so".equals(name)) continue;
+            if(controls93 && "win32u.so".equals(name)) {
                 String fonts="wine29-v93-font/";
                 String sums=new String(readStandaloneAsset(context,fonts+"SHA256SUMS",1024),
                         java.nio.charset.StandardCharsets.US_ASCII);
-                for(String module:new String[]{"libfreetype.so","win32u.so"}) {
+                for(String module:new String[]{"libfreetype.so","win32u.so","wineandroid.so"}) {
                     byte[] image=readStandaloneAsset(context,fonts+module,32*1024*1024);
                     stageV28SetupModule(image,child(host,"aarch64-unix/"+module),verifyX64Asset(sums,module,image));
                 }
@@ -1421,7 +1423,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
     public static String runGui93(Context c,int n,WindowLauncher target) {
-        if(n!=5 && n!=6) throw new IllegalArgumentException();
+        if(n!=7 && n!=8) throw new IllegalArgumentException();
         return runX64Window(c,new Gui93(c,n,target));
     }
 

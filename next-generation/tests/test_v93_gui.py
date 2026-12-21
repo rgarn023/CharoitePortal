@@ -41,11 +41,11 @@ class GuiTest {
                 throw new AssertionError();
             calls++;
         };
-        for(int invalid:new int[]{-1,0,1,2,3,4,7}) {
+        for(int invalid:new int[]{-1,0,1,2,3,4,5,6,9}) {
             try {runGui93(c,invalid,target);throw new AssertionError();}
             catch(IllegalArgumentException expected){}
         }
-        for(int n=5;n<=6;n++){
+        for(int n=7;n<=8;n++){
             File host=new File(args[0],"host"+n);
             Gui93 launcher=new Gui93(c,n,target);
             String[] cmd={"loader","old"}, env={"test"};
@@ -78,6 +78,28 @@ class GuiTest {
         self.assertIn("owners93.get(hwnd)!=main93", HOST)
         self.assertIn("!v.getGlobalVisibleRect", HOST)
 
+    def test_label_regions_exclude_border_and_caption(self):
+        start = HOST.index("private static int edges93")
+        end = HOST.index("private void measure93",start)
+        src = "class Regions {\n" + HOST[start:end] + """
+    public static void main(String[] args) {
+        int[] pixels=new int[221*147];
+        java.util.Arrays.fill(pixels,0xffefefef);
+        java.util.Arrays.fill(pixels,0,221*22,0xff0000aa);
+        if(edges93(pixels,221,147,3,22,215,122,17)!=0) throw new AssertionError("blank client");
+        for(int x=66;x<160;x+=3) pixels[221*58+x]=0xff000000;
+        if(edges93(pixels,221,147,3,22,215,122,17)<=0) throw new AssertionError("line two");
+        if(edges93(pixels,221,147,3,22,215,122,7)!=0) throw new AssertionError("line one");
+        if(edges93(pixels,221,147,3,30,215,122,17)!=-1) throw new AssertionError("bounds");
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"Regions.java"
+            path.write_text(src)
+            subprocess.run(["java","-XX:-UsePerfData",str(path)], check=True)
+        self.assertIn('verified && n>=5 && "yes".equals(seen)',HOST)
+
     def test_galaxy_window_selection(self):
         start = HOST.index("private static boolean mainCandidate93")
         end = HOST.index("// Zoom the Android", start)
@@ -105,6 +127,6 @@ class GuiTest {
             path = Path(directory) / "Selection.java"
             path.write_text(src)
             subprocess.run(["java", "-XX:-UsePerfData", str(path)], check=True)
-        self.assertIn("gui93<5 || gui93>6", HOST)
-        self.assertIn("n>5?report93(a,5)", HOST)
-        self.assertIn("n>6?report93(a,6)", HOST)
+        self.assertIn("gui93<7 || gui93>8", HOST)
+        self.assertIn("n>7?report93(a,7)", HOST)
+        self.assertIn("n>8?report93(a,8)", HOST)

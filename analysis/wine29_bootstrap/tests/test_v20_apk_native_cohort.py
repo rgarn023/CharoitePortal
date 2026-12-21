@@ -40,8 +40,8 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertEqual(native.count("sha256sum -c -"), 4)
         gui = gui.split("      - name: Stage verified upstream SQLite shell for V92")[0]
         self.assertEqual(gui.count("sha256sum -c -"), 2)
-        self.assertIn('actions/artifacts/17441051411/zip', gui)
-        self.assertIn('a7946de545e83756b996542ff4008ffddc4e9ca6c6286e1cd08e1219e918a04e  $RUNNER_TEMP/ft93.zip" | sha256sum -c -', gui)
+        self.assertIn('actions/artifacts/17442691758/zip', gui)
+        self.assertIn('f90ff0e2604b87665622b36b0bf6caad6888a665dc475177ec2f0ce92bc5e59f  $RUNNER_TEMP/ft93.zip" | sha256sum -c -', gui)
         self.assertIn('ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  upstream/app/src/main/assets/wine29-v93/Win32App.exe', gui)
         self.assertIn('(cd "$dest" && sha256sum -c SHA256SUMS)', gui)
         self.assertIn("(cd \"$assets\" && sha256sum -c SHA256SUMS)", self.stage)

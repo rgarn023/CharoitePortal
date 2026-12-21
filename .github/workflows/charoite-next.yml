@@ -2010,9 +2010,9 @@ jobs:
           bash next-generation/build-v93.sh
           dest=upstream/app/src/main/assets/wine29-v93-font
           mkdir "$dest"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17441051411/zip" > "$RUNNER_TEMP/ft93.zip"
-          echo "a7946de545e83756b996542ff4008ffddc4e9ca6c6286e1cd08e1219e918a04e  $RUNNER_TEMP/ft93.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/ft93.zip" win32u.so libfreetype.so FTL.TXT SHA256SUMS -d "$dest"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17442691758/zip" > "$RUNNER_TEMP/ft93.zip"
+          echo "f90ff0e2604b87665622b36b0bf6caad6888a665dc475177ec2f0ce92bc5e59f  $RUNNER_TEMP/ft93.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/ft93.zip" win32u.so wineandroid.so libfreetype.so FTL.TXT SHA256SUMS -d "$dest"
           (cd "$dest" && sha256sum -c SHA256SUMS)
           echo "Portions of this software are copyright (c) 2026 The FreeType Project (www.freetype.org). All rights reserved." > "$dest/NOTICE.txt"
           echo "FreeType 2.14.3 https://github.com/freetype/freetype/commit/0a0221a1347e2f1e07c395263540026e9a0aa7c7" >> "$dest/NOTICE.txt"
@@ -3577,7 +3577,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v93/Win32App.exe' >/dev/null; then
-              notes="Meteorite Alpha • Disconnect DeX before installing. V93 font test and phone-only install checks. See System → V93."
+              notes="Meteorite Alpha • Disconnect DeX before installing. System → V93. Tap About and check the enlarged Windows dialog, then OK and Exit."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[trim-tests]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • Smaller test menu and updated reopen notification. If the installer returns to Home, tap Open Portal. Previous results are under System → Saved test reports."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v92/sqlite3.exe' >/dev/null; then

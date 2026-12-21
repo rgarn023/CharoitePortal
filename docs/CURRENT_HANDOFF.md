@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1371 automatic boot observed, isolation never entered
+
+API 37, phone only. Verification to replacement 4494 ms including user wait. System termination reason 13 (OTHER), status 0 at +185 ms. Exact cause unknown. First process +499 ms, launcher boot +519 ms, focus +643 ms, Portal visible +7609 ms on same task. Owner confirmed automatic boot. No recorded callback, launch request, delivery or fallback check. Fresh shortcut never attempted. Recovery skips when boot already exists. This is evidence of unassisted startup but cannot identify the initiator or validate the hold.
+
+Next proposal for the phone-only test is to record receiver entry before eligibility checks, distinguish an early boot from failed verification and capture a privacy-filtered exit description if available. Keep DeX installation blocked. No repeat on 1371.
+
 ## 2026-12-21 — [Meteorite Alpha 1371](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1371) phone-only launch isolation retry · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50881898609) at 2f2889a91a46c3cbc1f4b7e3719e774b0b0a2cf9. Retain release flags. APK 17473486707, signed debug AAB 17472793590. All 30 local tests passed. Static checks, Android build and publication succeeded.

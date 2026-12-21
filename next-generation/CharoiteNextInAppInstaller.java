@@ -101,18 +101,69 @@ public final class CharoiteNextInAppInstaller {
         return allowed;
     }
 
+    // Only the simulation collects display properties. Keep a bounded sample even
+    // when a device sends a burst of refresh-rate callbacks on the main thread.
+    private static final class Timeline {
+        final long start;
+        final StringBuilder first=new StringBuilder();
+        String last="";
+        int added,removed,updated;
+        Timeline(long start) {this.start=start;}
+        void record(long now,String type,int id,boolean blocks,String details) {
+            if("added".equals(type)) added++;
+            else if("removed".equals(type)) removed++;
+            else updated++;
+            String row="\n+"+(now-start)+" ms · "+type+" #"+id
+                    +(blocks?" · hold":" · observed")+" · "+details;
+            if(added+removed+updated<=8) first.append(row);
+            else last=row;
+        }
+        String summary(long now) {
+            int omitted=added+removed+updated-9;
+            return "Callbacks over "+(now-start)+" ms · added "+added+", removed "+removed
+                    +", changed "+updated+first+(omitted>0?"\n"+omitted+" intervening callbacks omitted":"")+last;
+        }
+    }
+
     // Keep even a brief connect/disconnect latched through the approval callback.
     private static final class Watch implements android.hardware.display.DisplayManager.DisplayListener {
         final android.hardware.display.DisplayManager manager;
         volatile boolean changed;
         volatile int session=-1;
+        Timeline trace;
         Watch(Activity owner) {
             manager=owner.getSystemService(android.hardware.display.DisplayManager.class);
             manager.registerDisplayListener(this,MAIN);
         }
-        public void onDisplayAdded(int id) { changed=true; }
-        public void onDisplayRemoved(int id) { changed=true; }
-        public void onDisplayChanged(int id) { if(id!=android.view.Display.DEFAULT_DISPLAY) changed=true; }
+        String mode(android.view.Display screen) {
+            if(screen==null || !screen.isValid()) return "unavailable";
+            android.view.Display.Mode m=screen.getMode();
+            return m.getPhysicalWidth()+"x"+m.getPhysicalHeight()+" @"+Math.round(screen.getRefreshRate())
+                    +"Hz rot="+(90*screen.getRotation())+" state="+screen.getState();
+        }
+        String snapshot() {
+            StringBuilder result=new StringBuilder();
+            try {
+                for(android.view.Display screen:manager.getDisplays()) {
+                    if(result.length()>0) result.append("\n");
+                    result.append("#").append(screen.getDisplayId()).append(" ").append(mode(screen));
+                    if(result.length()>360) { result.append(" …"); break; }
+                }
+            } catch(RuntimeException unavailable) {return "unavailable";}
+            return result.length()==0?"none":result.toString();
+        }
+        void event(String type,int id,boolean blocks) {
+            if(blocks) changed=true;
+            if(trace==null) return;
+            long now=android.os.SystemClock.elapsedRealtime();
+            String details="unavailable";
+            if("removed".equals(type)) details="disconnected";
+            else try { details=mode(manager.getDisplay(id)); } catch(RuntimeException ignored) {}
+            trace.record(now,type,id,blocks,details);
+        }
+        public void onDisplayAdded(int id) { event("added",id,true); }
+        public void onDisplayRemoved(int id) { event("removed",id,true); }
+        public void onDisplayChanged(int id) { event("changed",id,id!=android.view.Display.DEFAULT_DISPLAY); }
         void close() {
             changed=true;
             try {manager.unregisterDisplayListener(this);} catch(RuntimeException ignored) {}
@@ -120,23 +171,39 @@ public final class CharoiteNextInAppInstaller {
     }
     private static volatile Watch activeWatch;
 
+    // Only the most recent simulation survives activity recreation in this process.
+    private static String lastSimulation;
+    private static boolean simulating;
+    private static void showSimulation(Activity owner,String report) {
+        new AlertDialog.Builder(owner).setTitle("Handoff result").setMessage(report)
+                .setPositiveButton("Close",null)
+                .setNeutralButton("Copy",(dialog,which)->{
+                    android.content.ClipboardManager clip=owner.getSystemService(android.content.ClipboardManager.class);
+                    if(clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Portal handoff",report));
+                }).show();
+    }
+
     // A separate monitor and synthetic session. Never touch the active install or trace.
     public static void testHandoff(Activity owner) {
         if(!ownerAlive(owner) || !PACKAGE.equals(owner.getPackageName())) return;
-        if(BUSY.get()) {
-            error(owner,"Finish the current download before testing.");
+        if(BUSY.get() || simulating) {
+            error(owner,"Wait for the current download or check to finish.");
             return;
         }
-        new AlertDialog.Builder(owner)
+        AlertDialog.Builder prompt=new AlertDialog.Builder(owner)
                 .setTitle("Test update handoff")
-                .setMessage("This checks whether Portal would allow Android approval. No download or installation. Keep Portal in front for 3 seconds.")
+                .setMessage("Watch display events for 5 seconds. Keep Portal in front. No download or installation. If Portal changes screens, return here and tap Last result.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Start check",(d,w)->{
+                    if(BUSY.get() || simulating || !ownerAlive(owner)) return;
                     final Watch probe;
                     try {probe=new Watch(owner);}
                     catch(RuntimeException unavailable) {error(owner,"Display monitor unavailable.");return;}
+                    simulating=true;
+                    probe.trace=new Timeline(android.os.SystemClock.elapsedRealtime());
                     StringBuilder before=new StringBuilder();
                     boolean initial=inspect(owner,null,before);
+                    String startModes=probe.snapshot();
                     probe.session=1;
                     MAIN.postDelayed(()->{
                         boolean alive=ownerAlive(owner);
@@ -145,23 +212,22 @@ public final class CharoiteNextInAppInstaller {
                         boolean phone=alive && inspect(owner,null,after);
                         boolean changed=probe.changed;
                         boolean ready=readyForApproval(probe.session==1,alive,focused,changed,initial && phone);
+                        String timeline=probe.trace.summary(android.os.SystemClock.elapsedRealtime());
                         probe.close();
-                        if(!alive) return;
-                        String report="Meteorite Alpha · handoff simulation · API "+Build.VERSION.SDK_INT
+                        simulating=false;
+                        lastSimulation="Meteorite Alpha · handoff simulation · API "+Build.VERSION.SDK_INT
                                 +"\n"+(ready?"Phone checks passed":"Approval would be held")
-                                +"\nStart · "+before+"\nEnd · "+after
-                                +"\nFocused="+focused+", display event="+changed
+                                +"\nStart · "+before+"\n"+startModes
+                                +"\n"+timeline+"\nEnd · "+(alive?after.toString():"original window closed")
+                                +"\n"+probe.snapshot()
+                                +"\nFocused="+focused+", blocking event="+changed
                                 +"\nNo APK or installer session used. Keep DeX off for real updates.";
-                        new AlertDialog.Builder(owner).setTitle("Handoff result").setMessage(report)
-                                .setPositiveButton("Close",null)
-                                .setNeutralButton("Copy",(dialog,which)->{
-                                    android.content.ClipboardManager clip=owner.getSystemService(android.content.ClipboardManager.class);
-                                    if(clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Portal handoff",report));
-                                }).show();
-                    },3000);
-                }).show();
+                        if(focused) showSimulation(owner,lastSimulation);
+                    },5000);
+                });
+        if(lastSimulation!=null) prompt.setNeutralButton("Last result",(d,w)->showSimulation(owner,lastSimulation));
+        prompt.show();
     }
-
 
     // Recover only a verified, uncommitted session created by this updater.
     // Re-read all bytes against the current release before Android approval.

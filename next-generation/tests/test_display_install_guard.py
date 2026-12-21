@@ -24,8 +24,63 @@ class DisplayGuard(unittest.TestCase):
         self.assertLess(approval.index('if(!ready)'),approval.index('owner.startActivity(confirmation)'))
         self.assertIn('owner.hasWindowFocus()',approval)
         self.assertNotIn('context.startActivity(confirmation)',INSTALLER)
-        for event in ['Added','Removed']:
-            self.assertIn('onDisplay'+event+'(int id) { changed=true; }', INSTALLER)
+
+    def test_display_event_timeline(self):
+        code=INSTALLER[INSTALLER.index("    private static final class Timeline"):INSTALLER.index("    private static volatile Watch")]
+        code=code.replace("android.view.","").replace("android.hardware.display.","").replace("android.os.","")
+        src=r"""
+class TraceTest {
+    static Object MAIN=new Object();
+    static class SystemClock { static long tick=200; static long elapsedRealtime(){return tick++;} }
+    static class Display {
+        static final int DEFAULT_DISPLAY=0;
+        int getDisplayId(){return 8;}
+        boolean isValid(){return true;}
+        static class Mode {int getPhysicalWidth(){return 1920;} int getPhysicalHeight(){return 1080;}}
+        Mode getMode(){return new Mode();}
+        float getRefreshRate(){return 60;}
+        int getRotation(){return 1;}
+        int getState(){return 2;}
+    }
+    static class DisplayManager {
+        interface DisplayListener {}
+        boolean closed;
+        void registerDisplayListener(DisplayListener l,Object handler){}
+        void unregisterDisplayListener(DisplayListener l){closed=true;}
+        Display[] getDisplays(){return new Display[]{new Display()};}
+        Display getDisplay(int id){if(id==7)throw new IllegalStateException(); return new Display();}
+    }
+    static class Activity { DisplayManager getSystemService(Class<?> c){return new DisplayManager();} }
+""" + code + r"""
+    static void check(boolean ok){if(!ok) throw new AssertionError();}
+    public static void main(String[] args) {
+        Watch w=new Watch(new Activity());
+        w.trace=new Timeline(100);
+        check(w.snapshot().contains("#8 1920x1080 @60Hz rot=90"));
+        w.onDisplayChanged(0);
+        check(!w.changed && w.trace.summary(201).contains("+100 ms · changed #0 · observed"));
+        w.onDisplayChanged(8);
+        check(w.changed && w.trace.summary(202).contains("+101 ms · changed #8 · hold"));
+        w.onDisplayRemoved(8);
+        w.onDisplayAdded(7);
+        String r=w.trace.summary(204);
+        check(r.contains("removed #8") && r.contains("added #7 · hold · unavailable"));
+        for(int i=0;i<1000;i++)w.onDisplayChanged(8);
+        r=w.trace.summary(1500);
+        check(r.contains("added 1, removed 1, changed 1002") && r.contains("995 intervening"));
+        check(r.contains("+1103 ms") && r.length()<1200);
+        w.close(); check(w.manager.closed);
+        Watch install=new Watch(new Activity());
+        install.onDisplayChanged(0);check(!install.changed && install.trace==null);
+        install.onDisplayAdded(8);check(install.changed);
+        Watch unplug=new Watch(new Activity());unplug.onDisplayRemoved(8);check(unplug.changed);
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"TraceTest.java"
+            path.write_text(src)
+            subprocess.run(["java","-XX:-UsePerfData",str(path)],check=True)
 
     def test_handoff_simulation_has_no_installer_side_effects(self):
         simulation=INSTALLER.split('public static void testHandoff',1)[1].split('// Recover only',1)[0]

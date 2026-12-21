@@ -1,8 +1,8 @@
-## 2026-12-21 — Meteorite Alpha 1362 · Galaxy S26 Ultra API 37 read-only checks 2/2 matched
+## 2026-12-21 — Meteorite Alpha 1362 · Galaxy S26 Ultra API 37 read-only checks 3/3 matched
 
 Disconnected phone reported Phone display detected (host 0, multi-window false, IDs [0]). Portal on the external DeX monitor reported Updates paused (host 6, multi-window true, IDs [0, 6]). Primary valid and both Desk mode and Samsung DeX false in both samples. Each of the three differing signals independently blocks this configuration. Do not rely on the vendor flag or hardcode ID 6.
 
-Next read-only check if available is Portal on phone while DeX desktop remains active on the monitor. Verify the phone sees multiple IDs even with host 0. If it shows Phone display detected, record a detection gap. No installation while connected. Cause of blackout and actual installer behavior remain unverified.
+Portal on the phone with DeX still connected reported Updates paused (host 0, multi-window false, IDs [0, 6], both desk flags false, primary valid). Display count alone distinguished this from the disconnected phone. All three read-only checks passed. These results verify the display decision only. No live DeX installation tested, cause of blackout unresolved. Keep updates phone-only with external displays disconnected. Check return to [0] after disconnect via Refresh. Verify the actual approval and return path on the next phone-only update from 1362.
 
 ## 2026-12-21 — [Meteorite Alpha 1362](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1362) DeX update precautions · read-only Galaxy comparison pending
 

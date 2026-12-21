@@ -4379,13 +4379,9 @@ ui = ui.replace(anchor, anchor + """
                 "Charoite Portal (Meteorite Alpha) — Official GitHub updates",
                 16, FOREGROUND, true));
         nextUpdatesAction.addView(label(
-                "When opening, Next checks official GitHub Next releases. Tap Update in app "
-                + "for a newer build: Charoite streams the APK into an Android "
-                + "PackageInstaller session, verifies the SHA-256 digest and size, then "
-                + "Android asks to install OVER com.charoitx. No browser or manual APK "
-                + "download. First use may require Allow from this source in Settings. "
-                + "Then return and tap Check for updates → Update in app again. "
-                + "Never uninstall, clear storage, run Wine or touch stable Portal.",
+                "Tap Update in app and approve the installation. No browser or manual APK "
+                + "download is needed. If Android returns to Home, tap Open Portal in the "
+                + "update notification or select Meteorite Alpha in Recent apps. Keep app data intact.",
                 12, SECONDARY, false));
         android.widget.Button nextCheckUpdates = new android.widget.Button(this);
         nextCheckUpdates.setText("Check for updates");

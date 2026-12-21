@@ -1,3 +1,11 @@
+## 2026-12-20 — [Meteorite Alpha 1346](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1346) V89 display recovery awaiting Galaxy
+
+[Build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50723792281) passed including packaged EXE byte check. APK SHA256 2cd93b1b0f298bcefb3e04ae857a249a3dbb3c81a65c686da1d8271355414d4c. 62 local tests passed including mock presentation recovery and Java trace decoder. Static checks and all six Wine validation jobs passed. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50723595255) 4534 ordinary references resolved, 23 delay-loaded unresolved.
+
+CrystalDrift89b.exe added beside earlier files on launch. Keeps audio registration and retries. Exit 162 quit, 163 invalid window, 164 hidden, 165 primary Blt failure, 166 Restore failure. Up to four presentation attempts, 20/40/80 ms waits, limited to transient conditions. present.bin reports first presentation, first retry or final presentation failure. No new device pass yet.
+
+Update Meteorite Alpha in place. Library → Crystal Drift → check 385 hits → Play. Send Last Play Report before any retry. Check sound across pause. If passed, close and reopen Portal on 1346 and play again with increased score to verify consecutive launches. Stop at first failure. Never clear data or change stable Portal.
+
 ## 2026-12-20 — Build 1345 Galaxy API 37 Library play 3 exited 159
 
 Owner saw a white screen then Library. PID 14795, prior hits 385 verified, audio registration complete, texture seen, primary created in 9 ms, zero Android samples, no controls, JNI marker and normal self-exit 159. The revised fixture reached presentation after open_audio and offscreen checks. Exit 159 combines pump(window) failure (quit, invalid or hidden window) and failed primary Blt. Frame number and HRESULT unknown. No new save written. Consecutive launches remain unverified.

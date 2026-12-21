@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1364](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1364) DeX display event timeline · Galaxy check pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50844845344) at 77b78d8cb166012a0588350edbfe581f59b6e5c6. Retain release flags. 22 local tests including simulated callback bursts passed. The five-second handoff simulation records relative callback times, display IDs, added/removed/changed totals, first eight and final event, observed vs blocking and mode snapshots. Last result is process-local. No APK session in simulation, no relaxation of the live guard. A changed callback alone does not establish the cause of the blackout.
+
+Update com.charoitx in place on full-screen phone with DeX off and monitor disconnected. After install, connect DeX and use Portal on the phone while the desktop is active. System → Test update handoff → Start check → stay in front five seconds → Copy. Expect Approval would be held. If the window changes use Last result. Compare event ID and type with 1363. Keep actual updates disconnected. No V93 rerun, preserve existing data.
+
 ## 2026-12-21 — Galaxy 1363 handoff simulations 3/3 matched
 
 Phone with DeX active held simulated approval. Host 0, IDs [0, 8], valid primary, multi-window false and both desktop flags false at both ends. Focus true, display event true. The second display and the event each independently block approval. This run does not isolate event type or prove a disconnect. Watch records any display addition/removal or a non-primary display change. No live installation or APK used. Disconnected phone passed and both connected cases held. No further static simulation needed. Keep updates phone-only. Next diagnostic improvement is to distinguish event types and timing without invoking the installer. Blackout cause and safe connected installation remain unresolved.

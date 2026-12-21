@@ -329,7 +329,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     // Same notification slot, distinct tap token from the pre-install shortcut.
-    private static final int FRESH_OPEN=27416;
+    private static final int FRESH_OPEN=27417;
     private static String shortcutStatus(Context context,long build) {
         String permission=notificationState(context);
         if(!"available".equals(permission)) return permission;
@@ -497,7 +497,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
-            if(verify && (pending<0 || pending!=session || installed!=1373)) return;
+            if(verify && (pending<0 || pending!=session || installed!=1374)) return;
             if (recovery) {
                 if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
@@ -568,7 +568,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             sampleTasks(context,trace,"task0");
             // One-build phone-only experiment. Keep expected/session until Portal
             // opens so a real shortcut tap can be attributed without marking attempted.
-            if(installed==1373 && Build.VERSION.SDK_INT==37 && pending>=0
+            if(installed==1374 && Build.VERSION.SDK_INT==37 && pending>=0
                     && prefs.getLong("target",-1)==installed) {
                 String outcome;
                 if(!verify) {
@@ -963,7 +963,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                         +"\nAt first boot · "+prefs.getString("boot_stage","not sampled");
                 body+="\nAndroid start · "+(Build.VERSION.SDK_INT>=35?StartHistory.read(activity,prefs):"requires API 35")
                         +"\n"+taskEvidence(prefs);
-                if(build==1373) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                if(build==1374) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
                         +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

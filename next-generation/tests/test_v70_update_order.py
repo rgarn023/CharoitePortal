@@ -24,7 +24,7 @@ class Shortcut {
     static class PendingIntent {
         static final int FLAG_NO_CREATE=1,FLAG_IMMUTABLE=2;
         static PendingIntent getActivity(Context c,int id,Intent i,int flags){
-            if(id!=27416 || flags!=3)throw new AssertionError();
+            if(id!=27417 || flags!=3)throw new AssertionError();
             return c.existing;
         }
     }
@@ -66,7 +66,7 @@ class Shortcut {
             if(i==6)item.n.contentIntent=new PendingIntent();
             if(i==7)c.manager=null;
             if(i==8)item.n.contentIntent=null;
-            if(!expected[i].equals(shortcutStatus(c,1373)))throw new AssertionError(i);
+            if(!expected[i].equals(shortcutStatus(c,1374)))throw new AssertionError(i);
         }
     }
 }
@@ -89,7 +89,8 @@ class Shortcut {
                  + part("    private static void recordLaunchWarning(", "    private static void watchLaunchPolicy("))
         with tempfile.TemporaryDirectory() as tmp:
             source=Path(tmp)/"Harness.java"
-            source.write_text(STUBS + logic + CHECKS)
+            base=STUBS.replace("    static class Context {", "    static class Context {\n"+START_SERVICE)
+            source.write_text(base + START_TYPES + logic + CHECKS)
             subprocess.run(["java",str(source)],check=True,timeout=30)
 
 
@@ -115,23 +116,6 @@ class Harness {
             void apply(){edits.forEach((k,v)->{if(v==null)data.remove(k);else data.put(k,v);});}
         }
     }
-    static class ActivityManager {
-        List<ApplicationStartInfo> rows=new ArrayList<>();
-        List<ApplicationStartInfo> getHistoricalProcessStartReasons(int limit){return rows;}
-    }
-    static class ApplicationStartInfo {
-        static final int START_REASON_LAUNCHER=6,START_REASON_LAUNCHER_RECENTS=7,START_REASON_BROADCAST=3,
-            START_REASON_START_ACTIVITY=11,START_REASON_SERVICE=10,START_REASON_JOB=5,START_REASON_CONTENT_PROVIDER=4,
-            START_TIMESTAMP_LAUNCH=0,START_TYPE_COLD=1,START_TYPE_WARM=2,START_TYPE_HOT=3;
-        int pid=123,reason=6;
-        String name="com.charoitx";
-        Map<Integer,Long> times=new HashMap<>();
-        int getPid(){return pid;}
-        int getReason(){return reason;}
-        int getStartType(){return START_TYPE_COLD;}
-        String getProcessName(){return name;}
-        Map<Integer,Long> getStartupTimestamps(){return times;}
-    }
     static class PackageInfo {
         long lastUpdateTime=System.currentTimeMillis(),version=2;
         long getLongVersionCode(){return version;}
@@ -148,8 +132,6 @@ class Harness {
         static boolean phoneDisplay(Context c,String stage){return c.phone;}
     }
     static class Context {
-        ActivityManager am=new ActivityManager();
-        ActivityManager getSystemService(Class<?> type){return am;}
         Context getApplicationContext(){return this;}
         boolean phone=true;
         SharedPreferences prefs=new SharedPreferences();
@@ -192,7 +174,7 @@ class Harness {
     static boolean queueOK=true;
     static boolean scheduleVerification(Context c,Runnable r){if(queueOK) queued=r;return queueOK;}
     static String publishShortcut(Context c,Intent launch,boolean pending,boolean fresh){
-        check(fresh && !pending && launch.version==1373);
+        check(fresh && !pending && launch.version==1374);
         published++;
         return notifyAvailable?"posted":"disabled";
     }
@@ -221,8 +203,8 @@ CHECKS = r"""
     }
     static Activity controlPhone(){
         Activity a=approved();
-        a.pm.info.version=1373;
-        a.prefs.edit().putLong("expected",1373).putLong("target",1373).putString("backup","posted").apply();
+        a.pm.info.version=1374;
+        a.prefs.edit().putLong("expected",1374).putLong("target",1374).putString("backup","posted").apply();
         return a;
     }
     static void isolationTests(){
@@ -240,21 +222,21 @@ CHECKS = r"""
             check(published==1 && a.launches==0);
             verifyNow();
             check("verified".equals(a.prefs.getString("fresh_check","")));
-            check(a.prefs.getLong("control_build",-1)==1373 && !armRecovery(a));
-            check(!checkReturn(a,1373,false) && a.prefs.contains("check4"));
+            check(a.prefs.getLong("control_build",-1)==1374 && !armRecovery(a));
+            check(!checkReturn(a,1374,false) && a.prefs.contains("check4"));
             shortcut="absent";
             recoverPending(a);reopen(a,-1,true);reopen(a,42,false);
             check(a.launches==0 && !a.prefs.contains("request_ms") && !a.prefs.contains("attempted"));
             check(a.prefs.contains("success_ms") && a.prefs.contains("package_ms"));
-            check(handoffSummary(a.prefs,1373).contains("No launch requested"));
-            Intent entry=route==0?returnIntent(a,1373):new Intent();
+            check(handoffSummary(a.prefs,1374).contains("No launch requested"));
+            Intent entry=route==0?returnIntent(a,1374):new Intent();
             entry.tap=route==0;
             bootStarted(a,entry,false);noteLauncher(a,entry);portalVisible(a);
             check(a.prefs.contains("delivery_ms")==entry.tap);
-            check(returnReport(a,1373).contains(entry.tap?"notification tap":"without an explicit"));
-            check(!checkReturn(a,1373,true) && a.prefs.contains("check15"));
+            check(returnReport(a,1374).contains(entry.tap?"notification tap":"without an explicit"));
+            check(!checkReturn(a,1374,true) && a.prefs.contains("check15"));
             reopen(a,-1,true);check(a.launches==0);
-            expect(a,43,1374);
+            expect(a,43,1375);
             check(!a.prefs.contains("control_build") && !a.prefs.contains("control_ms") && !a.prefs.contains("control_reason"));
         }
         shortcut="active";
@@ -269,7 +251,7 @@ CHECKS = r"""
                 check(change.prefs.contains("entry_success"));
                 check(change.prefs.getString("boot_stage","").startsWith("shortcut check started"));
             }
-            if(scenario==2)expect(change,43,1374);
+            if(scenario==2)expect(change,43,1375);
             if(scenario==3)portalVisible(change);
             verifyNow();
             check(change.launches==0 && !change.prefs.contains("control_build"));
@@ -299,7 +281,7 @@ CHECKS = r"""
         check(early.prefs.contains("entry_package") && early.prefs.contains("entry_success"));
         check(early.prefs.getString("boot_stage","").startsWith("no callback entry"));
         check(early.launches==0 && !early.prefs.contains("fresh_post"));
-        expect(early,43,1374);
+        expect(early,43,1375);
         check(!early.prefs.contains("entry_package") && !early.prefs.contains("entry_success") && !early.prefs.contains("boot_stage"));
         check(exitDetail(null).contains("unavailable"));
         check(exitDetail("private /data/person").contains("no recognized"));
@@ -328,7 +310,7 @@ CHECKS = r"""
         check(StartHistory.read(a0,p0).startsWith("Recents"));
         a0.am.rows.add(row);
         check(StartHistory.read(a0,p0).startsWith("multiple"));
-        expect(a0,45,1374);
+        expect(a0,45,1375);
         check(!p0.contains("boot_pid") && !p0.contains("boot_saved") && !p0.contains("approval_task"));
         isolationTests();
         // A backup posted by the previous APK can work without a callback or a launch request.
@@ -499,4 +481,28 @@ CHECKS = r"""
         a=fresh(); portalVisible(a); reopen(a,99,false);check(!a.prefs.contains("success_ms"));
     }
 }
+"""
+
+START_TYPES = r"""
+    static class ActivityManager {
+        List<ApplicationStartInfo> rows=new ArrayList<>();
+        List<ApplicationStartInfo> getHistoricalProcessStartReasons(int limit){return rows;}
+    }
+    static class ApplicationStartInfo {
+        static final int START_REASON_LAUNCHER=6,START_REASON_LAUNCHER_RECENTS=7,START_REASON_BROADCAST=3,
+            START_REASON_START_ACTIVITY=11,START_REASON_SERVICE=10,START_REASON_JOB=5,START_REASON_CONTENT_PROVIDER=4,
+            START_TIMESTAMP_LAUNCH=0,START_TYPE_COLD=1,START_TYPE_WARM=2,START_TYPE_HOT=3;
+        int pid=123,reason=6;
+        String name="com.charoitx";
+        Map<Integer,Long> times=new HashMap<>();
+        int getPid(){return pid;}
+        int getReason(){return reason;}
+        int getStartType(){return START_TYPE_COLD;}
+        String getProcessName(){return name;}
+        Map<Integer,Long> getStartupTimestamps(){return times;}
+    }
+"""
+START_SERVICE = r"""
+        ActivityManager am=new ActivityManager();
+        ActivityManager getSystemService(Class<?> type){return am;}
 """

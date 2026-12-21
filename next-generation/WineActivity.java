@@ -2571,7 +2571,7 @@ public final class WineActivity extends Activity {
         for(int n=1;n<=2;n++) {
             final int prior=n;
             if(checkpoint93(portal,n).getBaseFile().exists())
-                reports.put("V93 · Original launch "+n,()->new AlertDialog.Builder(portal)
+                reports.put("V93 · Original report "+n,()->new AlertDialog.Builder(portal)
                         .setTitle("V93 · Original test").setMessage(report93(portal,prior))
                         .setPositiveButton("Close",null).show());
         }

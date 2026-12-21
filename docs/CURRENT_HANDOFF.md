@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1372 phone update succeeded, startup route uncertain
+
+API 37, phone only. Owner selected Other or unsure. Verified to replacement 3413 ms. Android termination reason 13 at +257 ms, status 0. The filtered description mentions kill without identifying why. First process +1262 ms, launcher intent +1270 ms, focus +1377 ms, Portal visible +8368 ms on same task. Neither receiver entry observed. No recorded return request at first boot or afterward. No fresh shortcut attempt, isolation inactive.
+
+1371 and 1372 both opened without recorded launch requests. Only 1371 has owner-confirmed automatic startup. No evidence of competing launch requests in these two runs. Next investigate process start attribution and task restoration on the phone. Keep DeX installation blocked. No repeat needed on 1372.
+
 ## 2026-12-21 — [Meteorite Alpha 1372](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1372) first boot timing · Galaxy pending
 
 [Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50891052255) at 16abce74f51fc3f90ec3c6176ede2fc4646f0d9f. Retain release flags. APK 17477960733, signed AAB 17476553953. All 30 local tests passed. Static checks, Android build and publication succeeded.

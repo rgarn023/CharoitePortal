@@ -1,3 +1,11 @@
+## 2026-12-21 — [Meteorite Alpha 1374](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1374) Android startup history · Galaxy pending
+
+[Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50921300531) at 4fa1fe65cedbb9c2b6985f9e7136879ad9056345. Retain release flags. APK 17489572543, signed AAB 17488858786. Build 1373 stopped before publication due to conflicting ActivityManager test doubles. Scoped them to the startup harness. All 31 local tests passed including the observer. Both GitHub checks and publication succeeded.
+
+API 35+ Last update report matches startup history to first boot by main process name, PID and monotonic launch timestamp between estimated replacement and first boot. Reports ambiguous or absent records separately. Android start category and type do not prove who initiated startup. Saved state and task root are independent observations. Approval task match will be unknown for 1372 → 1374 because 1372 did not save the pre-update task ID. The fresh shortcut experiment applies to 1374 on API 37. Only count an active hold as isolation.
+
+Disconnect monitor, disable DeX, enable notifications, update full screen using Portal 1372 → 1374. Wait 20 seconds after installation without tapping. If still closed use Open Portal or Recent apps. System → Last update report → choose actual startup → Copy report. Keep DeX installation blocked. Blackout cause unresolved.
+
 ## 2026-12-21 — Galaxy 1372 phone update succeeded, startup route uncertain
 
 API 37, phone only. Owner selected Other or unsure. Verified to replacement 3413 ms. Android termination reason 13 at +257 ms, status 0. The filtered description mentions kill without identifying why. First process +1262 ms, launcher intent +1270 ms, focus +1377 ms, Portal visible +8368 ms on same task. Neither receiver entry observed. No recorded return request at first boot or afterward. No fresh shortcut attempt, isolation inactive.

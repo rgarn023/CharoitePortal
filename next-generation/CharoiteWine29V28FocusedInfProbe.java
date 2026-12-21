@@ -2696,7 +2696,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
     public static final String ROOT86="charoite-next-wine29-drift-v86-";
     private static final String GAME86="656de838b6d4ed33864523a042d0d9b47d9de8f3945329e804f3e4cca203b48a", SETUP86="831815ce46481004407881df0866f62f4e6cb323e453d418460d65d4d000388f", STARS86="7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451";
     private static boolean session86(File scratch) {
-        return (ROOT88+7).equals(scratch.getName()) || (ROOT88+8).equals(scratch.getName()) || CONTROLS87.equals(scratch.getName()) || ALIGN87.equals(scratch.getName()) || RETRY87.equals(scratch.getName()) || ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
+        return ROOT89.equals(scratch.getName()) || (ROOT88+7).equals(scratch.getName()) || (ROOT88+8).equals(scratch.getName()) || CONTROLS87.equals(scratch.getName()) || ALIGN87.equals(scratch.getName()) || RETRY87.equals(scratch.getName()) || ROOT87.equals(scratch.getName()) || (ROOT86+"1").equals(scratch.getName()) || (ROOT86+"2").equals(scratch.getName());
     }
     public static String runInstalled86(Context c,WindowLauncher launcher,boolean reopen) {
         return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,
@@ -2831,6 +2831,126 @@ public final class CharoiteWine29V28FocusedInfProbe {
         if (!"Retry87.exe:4".equals(selector)) throw new SecurityException("Invalid upgrade selector");
         return installed86(c,selector.substring(0,selector.indexOf(':')),GAME87R);
     }
+    public static final String ROOT89="charoite-next-wine29-library-v89";
+    private static final String GAME89="133189f27de5ae3d99ad8ab6694aa4f99dc616d7e0ec62706bcf03d13fada985";
+    private static final String EXE89="CrystalDrift89.exe";
+    public static String runLibrary89(Context c,WindowLauncher launcher) {
+        return run(c,true,false,java.util.Objects.requireNonNull(launcher),true,true,true,false,false,Provider.LIBRARY89);
+    }
+    static int advance89(byte[] bytes,int prior) throws java.io.IOException {
+        java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        if (bytes.length!=16 || data.getInt()!=89 || data.getInt()!=prior)
+            throw new java.io.IOException("Library save sequence mismatch");
+        int hits=data.getInt();
+        if (hits<1 || hits>255 || data.getInt()!=prior+hits)
+            throw new java.io.IOException("Library score mismatch");
+        return prior+hits;
+    }
+    // Return the number of Library saves and cumulative score, never a caller-supplied path.
+    public static int[] libraryState89(Context c) throws Exception {
+        if (!PACKAGE.equals(c.getPackageName())) throw new SecurityException();
+        int initial=imported88(c);
+        int first=score88(c,false,initial,checkpointHits88(c,"wine29-resume-v88-7.json"));
+        int total=score88(c,true,first,checkpointHits88(c,"wine29-resume-v88-8.json"));
+        File folder=child(disk86(c),"CrystalDrift");
+        String[] entries=folder.list((d,name)->name.matches("lib[0-9]{6}\\.sav"));
+        if (entries==null) throw new java.io.IOException("Library saves unavailable");
+        java.util.Arrays.sort(entries);
+        int index=0;
+        for (String name:entries) {
+            if (!name.equals(String.format(Locale.ROOT,"lib%06d.sav",++index))) throw new java.io.IOException("Library save missing");
+            File f=child(folder,name);
+            if (!f.isFile() || !f.equals(f.getCanonicalFile()) || f.length()!=16)
+                throw new java.io.IOException("Invalid Library save");
+            total=advance89(java.nio.file.Files.readAllBytes(f.toPath()),total);
+        }
+        if (index!=0 || child(folder,EXE89).exists()) installed86(c,EXE89,GAME89);
+        return new int[]{index,total};
+    }
+    public static void addLibrary89(Context c) throws Exception {
+        libraryState89(c);
+        File exe=child(disk86(c),"CrystalDrift/"+EXE89);
+        if (!exe.exists()) stageV28SetupModule(readStandaloneAsset(c,"wine29-v89/x64-ddraw-drift-v89.exe",524288),exe,GAME89);
+        installed86(c,EXE89,GAME89);
+    }
+    private static File launchFile89(Context c,File root,File prefix) throws Exception {
+        if (!root.equals(child(c.getNoBackupFilesDir(),ROOT89)) || !root.equals(root.getCanonicalFile())
+                || !prefix.equals(child(root,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
+                || !new File(prefix,"dosdevices/d:").getCanonicalFile().equals(disk86(c))
+                || !new File(prefix,"dosdevices/c:").getCanonicalFile().equals(child(prefix,"drive_c")))
+            throw new SecurityException("Library drive changed");
+        libraryState89(c);
+        return installed86(c,EXE89,GAME89);
+    }
+    private static String identity89(File root) throws Exception {
+        StringBuilder value=new StringBuilder(fingerprint78(root));
+        for (String abi:new String[]{"aarch64-unix","aarch64-windows"}) {
+            File dir=child(root,"display-host/lib/wine/"+abi);
+            File[] modules=dir.listFiles();
+            if (!dir.equals(dir.getCanonicalFile()) || modules==null || modules.length==0 || modules.length>256)
+                throw new SecurityException("Library display modules unavailable");
+            java.util.Arrays.sort(modules);
+            for (File m:modules) value.append(abi).append('/').append(m.getName()).append(':').append(digest78(m));
+        }
+        return hex(MessageDigest.getInstance("SHA-256").digest(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+    private static File firstLibrary89(Context c,File root,File prefix) throws Exception {
+        File exe=launchFile89(c,root,prefix);
+        java.nio.file.Files.write(child(root,"runtime89.sha256").toPath(),
+                identity89(root).getBytes(java.nio.charset.StandardCharsets.US_ASCII),java.nio.file.StandardOpenOption.CREATE_NEW);
+        return exe;
+    }
+    private static String reopenLibrary89(Context c,File root,WindowLauncher launcher) throws Exception {
+        File prefix=child(root,"prefix"),exe=launchFile89(c,root,prefix);
+        if (!exact84(child(root,"runtime89.sha256"),identity89(root).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))
+            return "Library runtime verification failed. Game saves retained.";
+        File nativeDir=new File(c.getApplicationInfo().nativeLibraryDir).getCanonicalFile();
+        File loader=child(nativeDir,NATIVE_LOADER),server=child(nativeDir,NATIVE_SERVER);
+        File lib=child(root,"runtime/lib/wine/aarch64-windows"),host=child(root,"display-host/lib/wine");
+        if (!loader.isFile() || !server.isFile() || !host.equals(host.getCanonicalFile())) throw new SecurityException();
+        File log=child(root,"directdraw-v69-native.log");
+        // Rotate only this entry's transient evidence, never its saves or another prefix.
+        for (File f:new File[]{log,child(prefix,"drive_c/surface.ready"),child(prefix,"drive_c/primary.bin")}) {
+            if (!f.exists()) continue;
+            if (!f.isFile() || !f.equals(f.getCanonicalFile())) throw new SecurityException();
+            java.nio.file.Files.move(f.toPath(),child(root,"previous-"+f.getName()).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        Map<String,String> env=privateEnvironment(nativeDir,server,root,prefix,lib);
+        env.put("WINEDLLPATH",host.getCanonicalPath()+":"+env.get("WINEDLLPATH"));
+        env.put("WINE_D3D_CONFIG","renderer=no3d");
+        env.put("WINEDLLOVERRIDES","ddraw,wined3d,opengl32=b");
+        env.put("CHAROITE_WINE29_ISOLATED_JNI_EXIT","1");
+        env.put("WINEDEBUG","-all,err+all,warn+mmdevapi,warn+winmm,warn+directaudio");
+        env.put("WINEDEBUGLOG",log.getCanonicalPath());
+        String[] environment=new String[2*env.size()];
+        int slot=0;
+        for (Map.Entry<String,String> entry:env.entrySet()) {
+            environment[slot++]=entry.getKey();
+            environment[slot++]=entry.getValue();
+        }
+        // A previous foreground server may still be in its short idle period.
+        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(12);
+        while (System.nanoTime()<until) {
+            ProcessBuilder pb=serverBuilder(server,true);
+            pb.command().set(3,"-p5");
+            pb.directory(root).redirectErrorStream(true).redirectOutput(child(root,"library-server.log"));
+            cleanEnv(pb,nativeDir,server,root,prefix,lib);
+            Process live=pb.start();
+            try {
+                while (!live.waitFor(120,TimeUnit.MILLISECONDS) && System.nanoTime()<until) {
+                    boolean[] ready=socketAndLock(prefix);
+                    if (ready[0] && ready[1] && live.isAlive()) {
+                        launcher.launch(host,new String[]{loader.getCanonicalPath(),exe.getCanonicalPath()},environment);
+                        return "Library game returned without isolated exit";
+                    }
+                }
+            } finally { if (live.isAlive()) live.destroyForcibly(); }
+            Thread.sleep(400);
+        }
+        return "Private game server unavailable. Wait a moment and select Play again.";
+    }
+
     public static final String ROOT88="charoite-next-wine29-resume-v88-";
     private static final String GAME88="bd64261910cd2e4574acd8f99f49c4cd8941dcd99a61b3482b88608dfa331473";
     public static String runResume88(Context c,WindowLauncher launcher,boolean again) {
@@ -2953,7 +3073,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return prior+hits;
     }
 
-    private enum Provider { RESUME88, RETURN88, CONTROLS87, ALIGN87, RETRY87, DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
+    private enum Provider { LIBRARY89, RESUME88, RETURN88, CONTROLS87, ALIGN87, RETRY87, DRIFT87, INSTALL86, REOPEN86, RELATIVE85, MULTI84, DIRECT83, COPY82, UPGRADE, SETTINGS, ORBIT, RESTART, PERSISTENCE, ORIGINAL, PATCHED, TOUCH, DRAG, KEYS, SWITCH, DRIFT, ENDURANCE, AUDIO, WAVE, STREAM, RECOVERY }
 
     public static String runDirectDrawV76(Context context, WindowLauncher launcher) {
         return run(context, true, false, java.util.Objects.requireNonNull(launcher), true, true, true, false, false, Provider.RECOVERY);
@@ -3013,14 +3133,15 @@ public final class CharoiteWine29V28FocusedInfProbe {
     private static String run(Context context, boolean verifyRunning, boolean testX64,
                               WindowLauncher launcher, boolean directDraw, boolean primary, boolean sprite, boolean palette, boolean conversion, Provider provider) {
         final boolean recovery = provider == Provider.RECOVERY;
+        final boolean library89=provider==Provider.LIBRARY89;
         final boolean again88=provider==Provider.RETURN88;
         final boolean resume88=again88 || provider==Provider.RESUME88;
         final boolean controlsGame=provider==Provider.CONTROLS87;
         final boolean alignGame=controlsGame || provider==Provider.ALIGN87;
         final boolean retryGame=alignGame || provider==Provider.RETRY87;
         final boolean driftUpgrade=retryGame || provider==Provider.DRIFT87;
-        final boolean installedGame=resume88 || driftUpgrade || provider==Provider.INSTALL86 || provider==Provider.REOPEN86;
-        final boolean reopenGame=resume88 || driftUpgrade || provider==Provider.REOPEN86;
+        final boolean installedGame=library89 || resume88 || driftUpgrade || provider==Provider.INSTALL86 || provider==Provider.REOPEN86;
+        final boolean reopenGame=library89 || resume88 || driftUpgrade || provider==Provider.REOPEN86;
         final boolean stream = installedGame || recovery || provider == Provider.STREAM;
         final boolean audio = provider == Provider.AUDIO || stream;
         final boolean endurance = provider == Provider.ENDURANCE;
@@ -3074,6 +3195,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     readDirectDrawV54(context);
                     for (int i = 1; i < 4; i++) readDirectDrawV49(context, i);
                     if (recovery) readV76Fixture(context);
+                    else if (library89) { libraryState89(context); installed86(context,EXE89,GAME89); }
                     else if (resume88) preflight88(context,again88);
                     else if (driftUpgrade) { prior87(context); if (controlsGame) controlsGame87(context); else if (alignGame) requireAlign87(context); else if (retryGame) requireRetry87(context); }
                     else if (installedGame) {
@@ -3100,7 +3222,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     else if (motion) readDirectDrawV56(context);
                     else if (presentation) readDirectDrawV55(context);
                     else readDirectDrawV53(context);
-                    out.append(resume88 ? "V88 save chain verified\n" : driftUpgrade ? "V87 installed game and both V86 saves verified\n" : installedGame ? "V86 installed Drift preflight: PASS\n" : recovery ? "V76 double recovery preflight: PASS\n" : stream ? "V69 stream preflight: PASS\n" : audio ? "V67 Drift preflight: PASS\n" : endurance ? "V66 Drift preflight: PASS\n" : drift ? "V65 Drift preflight: PASS\n" : switching ? "V64 keys preflight: PASS\n" : keys ? "V63 keys preflight: PASS\n" : drag ? "V62 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
+                    out.append(library89 ? "Library game and saves verified\n" : resume88 ? "V88 save chain verified\n" : driftUpgrade ? "V87 installed game and both V86 saves verified\n" : installedGame ? "V86 installed Drift preflight: PASS\n" : recovery ? "V76 double recovery preflight: PASS\n" : stream ? "V69 stream preflight: PASS\n" : audio ? "V67 Drift preflight: PASS\n" : endurance ? "V66 Drift preflight: PASS\n" : drift ? "V65 Drift preflight: PASS\n" : switching ? "V64 keys preflight: PASS\n" : keys ? "V63 keys preflight: PASS\n" : drag ? "V62 drag preflight: PASS\n" : touch ? "V58 touch preflight: PASS\n" : motion ? "V56 indexed motion preflight: PASS\n" : presentation ? "V55 palette presentation preflight: PASS\n" :
                             "V54 patched DirectDraw, three original companions and v53 oracle: PASS\n");
                 } else if (conversion) {
                     for (int i = 0; i < 4; i++) readDirectDrawV49(context, i);
@@ -3207,7 +3329,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             else if (conversion) scratchName = V53_SCRATCH;
             if (wave) scratchName = WAVE_ROOT;
             if (stream) scratchName = V69_SCRATCH;
-            if (installedGame) scratchName=resume88 ? ROOT88+(again88 ? 8 : 7) : controlsGame ? CONTROLS87 : alignGame ? ALIGN87 : retryGame ? RETRY87 : driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
+            if (installedGame) scratchName=library89 ? ROOT89 : resume88 ? ROOT88+(again88 ? 8 : 7) : controlsGame ? CONTROLS87 : alignGame ? ALIGN87 : retryGame ? RETRY87 : driftUpgrade ? ROOT87 : ROOT86+(reopenGame ? "2" : "1");
             if (recovery) scratchName = V76_SCRATCH;
             if (persistence) scratchName=V77_ROOT;
             if (restart) scratchName=V78_ROOT;
@@ -3219,6 +3341,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             if (multi84) scratchName=V84_ROOT;
             if (relative85) scratchName=V85_ROOT;
             File newScratch = child(privateBase, scratchName);
+            if (library89 && newScratch.isDirectory()) return reopenLibrary89(context,newScratch,launcher);
             if (!newScratch.mkdir())
                 throw new SecurityException("One-shot scratch exists or cannot be created");
             scratch = newScratch;
@@ -3391,6 +3514,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
             // A foreground server supplies a known-good socket before PE startup.
             serverLog=child(scratch,"v28-foreground-wineserver.log");
             ProcessBuilder s=serverBuilder(server,prepareWindow);
+            if (library89) s.command().set(3,"-p5");
             s.directory(scratch);
             s.redirectErrorStream(true);
             s.redirectOutput(serverLog);
@@ -3639,6 +3763,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                                 environment[slot++] = entry.getValue();
                             }
                             launcher.launch(host, new String[] {loader.getCanonicalPath(),
+                                    library89 ? firstLibrary89(context,scratch,prefix).getCanonicalPath() :
                                     resume88 ? resumeGame88(context,scratch,prefix,again88).getCanonicalPath() :
                                     controlsGame ? reopenControls87(context,scratch,prefix).getCanonicalPath() :
                                     retryGame ? patch87(context,scratch,prefix,nativeDir,loader,server,lib,alignGame).getCanonicalPath() :

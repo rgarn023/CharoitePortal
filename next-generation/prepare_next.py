@@ -369,6 +369,73 @@ print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_7_SECONDS=PASS")
 source = app / "java/com/winlator/TouhouEntryActivity.java"
 ui = source.read_text(encoding="utf-8")
 # Experimental desktop presentation. Stable Portal uses the original render method.
+library89_anchor = "    private void refreshLibrary() {"
+assert ui.count(library89_anchor) == 1
+ui = ui.replace(library89_anchor, r"""
+    // This independent Meteorite entry never enters legacy game management or deletion.
+    private void driftLibrary89() {
+        if (!org.winehq.wine.WineActivity.available89(this)) return;
+        LinearLayout tile=card();
+        libraryArea.addView(tile);
+        spacerIn(libraryArea,12);
+        tile.addView(label("✦   Crystal Drift",21,FOREGROUND,true));
+        tile.addView(label("METEORITE ALPHA     •     WINDOWS x64     •     V89",11,SAKURA,true));
+        boolean pinned=org.winehq.wine.WineActivity.pinned89(this);
+        TextView status=label("Checking saved progress…",15,SECONDARY,false);
+        tile.addView(status);
+        spacerIn(tile,8);
+        Button launch=button(pinned ? "PLAY" : "ADD TO LIBRARY",()->{
+            if (busy) return;
+            if (pinned) org.winehq.wine.WineActivity.play89(this);
+            else org.winehq.wine.WineActivity.add89(this,this::refreshLibrary);
+        });
+        launch.setEnabled(false);
+        tile.addView(launch);
+        tile.addView(label("40 seconds  ·  Hold FIRE and steer. Lift on orange, resume both, then lift on green.",13,SECONDARY,false));
+        if (pinned) {
+            tile.addView(outlinedButton("LAST PLAY REPORT",()->org.winehq.wine.WineActivity.report89(this)));
+            tile.addView(outlinedButton("REMOVE SHORTCUT",()->{
+                if (busy) return;
+                new androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Remove Crystal Drift shortcut?")
+                        .setMessage("Your saved hits and game files will stay here. You can add the shortcut again.")
+                        .setNegativeButton("Keep",null).setPositiveButton("Remove",(d,w)->{
+                            org.winehq.wine.WineActivity.remove89(this);
+                            refreshLibrary();
+                        }).show();
+            }));
+        }
+        worker.execute(()->{
+            String value;
+            boolean ok;
+            try {
+                int[] state=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.libraryState89(this);
+                value=state[1]+" saved hits   ·   "+state[0]+" Library plays";
+                ok=true;
+            } catch (Exception unavailable) {
+                value="Game files or progress could not be verified. Keep your data and check the last report.";
+                ok=false;
+            }
+            final String caption=value;
+            final boolean ready=ok;
+            runOnUiThread(()->{
+                if (!isDestroyed() && tile.getParent()==libraryArea) {
+                    status.setText(caption);
+                    launch.setEnabled(ready);
+                }
+            });
+        });
+    }
+
+""" + library89_anchor, 1)
+ui = ui.replace("        libraryArea.removeAllViews();",
+                "        libraryArea.removeAllViews();\n        driftLibrary89();",1)
+ui = ui.replace("        if (games.isEmpty()) {",
+                "        if (games.isEmpty()) {\n            if (org.winehq.wine.WineActivity.available89(this)) return;",1)
+ui = ui.replace("                    int count = CharoiteGameLibrary.clearGameShortcuts(this);",
+                "                    int count = CharoiteGameLibrary.clearGameShortcuts(this);\n"
+                "                    if (org.winehq.wine.WineActivity.remove89(this)) count++;",1)
+ui = ui.replace("Only the shortcuts in this environment will be removed. ",
+                "This removes this environment’s shortcuts and the Meteorite Crystal Drift shortcut. ",1)
 desktop_anchor = "    private void render() {"
 assert ui.count(desktop_anchor) == 1
 ui = ui.replace(desktop_anchor, r"""
@@ -4484,6 +4551,7 @@ ui = ui.replace(resume_anchor, (
     ".onPortalResumed(this);\n"
     "        com.charoitegames.core.CharoiteNextInstallStatusReceiver.portalVisible(this);\n"
     "        org.winehq.wine.WineActivity.showLastCheck(this);\n"
+    "        if (libraryArea != null && org.winehq.wine.WineActivity.available89(this)) refreshLibrary();\n"
     "        if (main != null && isDexActive() != lastDexState) {\n"
     "            render();\n"
     "            refreshReadyState();\n"

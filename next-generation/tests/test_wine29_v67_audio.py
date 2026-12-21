@@ -98,7 +98,8 @@ int main(void) {
                       "driftAudio.close()","wine29-directdraw-v67-report.json"):
             self.assertIn(token,HOST)
         active=(ROOT/"prepare_next.py").read_text().split("// END RETIRED WINE CONTROLS",1)[1]
-        self.assertEqual(active.count("openAudioTest(this)"),1)
+        self.assertNotIn("openAudioTest(this)",active)
+        self.assertIn("showDirectDrawV67(portal)",HOST)
         self.assertNotIn("openEnduranceTest(this)",active)
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"bad.zip"

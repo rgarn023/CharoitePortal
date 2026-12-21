@@ -19,4 +19,5 @@ class StreamingAudio(unittest.TestCase):
         self.assertIn('stream ? V69_FIXTURE',probe)
         self.assertIn('if (wave || stream)',probe)
         self.assertIn('if (stream) scratchName = V69_SCRATCH',probe)
-        self.assertIn('openStreamTest(this)',(ROOT/'prepare_next.py').read_text())
+        self.assertIn('showDirectDrawV69(portal)',host)
+        self.assertNotIn('openStreamTest(this)',(ROOT/'prepare_next.py').read_text())

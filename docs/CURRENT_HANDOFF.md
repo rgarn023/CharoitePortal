@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1374 phone-only launch isolation PASS
+
+API 37. Owner confirmed automatic boot and tapped System inside Portal before the 20-second wait ended. The tap occurred after startup. Treat the full observation period as interrupted. Android replaced APK at −1 ms, status 0. Process +448 ms, package and success callbacks +474 / +505 ms, fresh shortcut posted and verified, explicit launch withheld +740 ms. Launcher boot +1367 ms, focus +1550 ms, Portal visible +8487 ms. No request, delivery or recovery. Hold samples showed boot focused at 4 s and Portal visible at 15 s.
+
+On this run Portal opened without the updater requesting launch. No matching Android start record, no saved state, task root true, post-replacement task consistent. Prior approval task unknown as expected from 1372. Initiator and DeX blackout cause unresolved. No repeat needed. Keep DeX installation blocked. Next phone update can compare the approval task captured by 1374 with the boot task and check repeatability.
+
 ## 2026-12-21 — [Meteorite Alpha 1374](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1374) Android startup history · Galaxy pending
 
 [Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50921300531) at 4fa1fe65cedbb9c2b6985f9e7136879ad9056345. Retain release flags. APK 17489572543, signed AAB 17488858786. Build 1373 stopped before publication due to conflicting ActivityManager test doubles. Scoped them to the startup harness. All 31 local tests passed including the observer. Both GitHub checks and publication succeeded.

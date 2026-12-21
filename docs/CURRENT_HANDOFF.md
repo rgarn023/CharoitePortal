@@ -1,3 +1,11 @@
+## 2026-12-21 — [Meteorite Alpha 1372](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1372) first boot timing · Galaxy pending
+
+[Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50891052255) at 16abce74f51fc3f90ec3c6176ede2fc4646f0d9f. Retain release flags. APK 17477960733, signed AAB 17476553953. All 30 local tests passed. Static checks, Android build and publication succeeded.
+
+Records first package replacement and matching session success receiver entries before launch eligibility checks, even after the session is retired, within 120 seconds of replacement. At first boot freezes the observed stage before late callbacks can change the picture. Missing entries cannot identify the initiator. Exit reason 13 shows only recognized terms or description availability. The fresh notification hold experiment is scoped to API 37 build 1372. Only count a verified active hold as isolation.
+
+Phone only. DeX installation remains blocked and blackout cause unresolved. Disconnect monitor, disable DeX, enable notifications, update full screen via Portal 1371 → 1372. After installation wait 20 seconds without tapping. If still closed try Open Portal then Recent apps. System → Last update report → select actual startup → Copy report.
+
 ## 2026-12-21 — Galaxy 1371 automatic boot observed, isolation never entered
 
 API 37, phone only. Verification to replacement 4494 ms including user wait. System termination reason 13 (OTHER), status 0 at +185 ms. Exact cause unknown. First process +499 ms, launcher boot +519 ms, focus +643 ms, Portal visible +7609 ms on same task. Owner confirmed automatic boot. No recorded callback, launch request, delivery or fallback check. Fresh shortcut never attempted. Recovery skips when boot already exists. This is evidence of unassisted startup but cannot identify the initiator or validate the hold.

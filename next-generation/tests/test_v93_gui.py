@@ -41,11 +41,11 @@ class GuiTest {
                 throw new AssertionError();
             calls++;
         };
-        for(int invalid:new int[]{-1,0,3}) {
+        for(int invalid:new int[]{-1,0,1,2,5}) {
             try {runGui93(c,invalid,target);throw new AssertionError();}
             catch(IllegalArgumentException expected){}
         }
-        for(int n=1;n<=2;n++){
+        for(int n=3;n<=4;n++){
             File host=new File(args[0],"host"+n);
             Gui93 launcher=new Gui93(c,n,target);
             String[] cmd={"loader","old"}, env={"test"};
@@ -77,3 +77,31 @@ class GuiTest {
             self.assertIn(evidence, report)
         self.assertIn("owners93.get(hwnd)!=main93", HOST)
         self.assertIn("!v.getGlobalVisibleRect", HOST)
+
+    def test_galaxy_window_selection(self):
+        start = HOST.index("private static boolean mainCandidate93")
+        end = HOST.index("// Zoom the Android", start)
+        src = "class Selection {\n" + HOST[start:end] + """
+    public static void main(String[] args) {
+        int style = 0x14cf0000;
+        if (!mainCandidate93(style,0,220,110)) throw new AssertionError("Galaxy 1354");
+        if (!mainCandidate93(style,0,640,480)) throw new AssertionError("Default size");
+        if (mainCandidate93(style,0,1,1) || mainCandidate93(style,1,640,480)
+                || mainCandidate93(style|0x40000000,0,220,110)
+                || mainCandidate93(style&~0x10000000,0,220,110)
+                || mainCandidate93(0x90000000,0,220,110))
+            throw new AssertionError("Unexpected main window");
+        if (!dialogCandidate93(0x90c800c0,0x20032,0x20032)
+                || dialogCandidate93(0x90000000,0x20032,0x20032)
+                || dialogCandidate93(0x90c800c0,0x20033,0x20032))
+            throw new AssertionError("Dialog or menu misclassified");
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "Selection.java"
+            path.write_text(src)
+            subprocess.run(["java", "-XX:-UsePerfData", str(path)], check=True)
+        self.assertIn("gui93<3 || gui93>4", HOST)
+        self.assertIn("n>3?report93(a,3)", HOST)
+        self.assertIn("n>4?report93(a,4)", HOST)

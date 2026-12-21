@@ -1410,7 +1410,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
     public static String runGui93(Context c,int n,WindowLauncher target) {
-        if(n!=1 && n!=2) throw new IllegalArgumentException();
+        if(n!=3 && n!=4) throw new IllegalArgumentException();
         return runX64Window(c,new Gui93(c,n,target));
     }
 

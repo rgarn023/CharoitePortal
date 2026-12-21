@@ -1,0 +1,92 @@
+name: Wine29 V93 Windows theme and font provider
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wine29-v93-theme.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  theme-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3be01173bd57ad4e0901342d8230776701a9e89b
+          persist-credentials: false
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'ndk;27.3.13750724'
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Prepare exact pinned Wine source in fresh CI scratch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/charoite-first-provider-source"
+          bash next-generation/charoite-wine/prepare-source.sh "$ROOT"
+          test -f "$ROOT/dlls/mouhid.sys/Makefile.in"
+          test -f "$ROOT/dlls/hidclass.sys/Makefile.in"
+          test -f "$ROOT/dlls/hidparse.sys/Makefile.in"
+          test -f "$ROOT/dlls/winehid.sys/Makefile.in"
+          test -f "$ROOT/dlls/winexinput.sys/Makefile.in"
+          grep -Eq '^MODULE[[:space:]]*=[[:space:]]*hidparse.sys$' "$ROOT/dlls/hidparse.sys/Makefile.in"
+          grep -Eq '^MODULE[[:space:]]*=[[:space:]]*mouhid.sys$' "$ROOT/dlls/mouhid.sys/Makefile.in"
+          grep -Eq '^IMPORTS[[:space:]]*=[[:space:]]*ntoskrnl hidparse win32u$' "$ROOT/dlls/mouhid.sys/Makefile.in"
+          git -C "$ROOT" diff --check
+      - name: Build pinned Wine ARM64 host and Android native toolchain (no execution)
+        run: |
+          set -euo pipefail
+          bash next-generation/charoite-wine/build-arm64ec-ntdll.sh \
+            "$RUNNER_TEMP/charoite-first-provider-source" \
+            "$ANDROID_HOME/ndk/27.3.13750724" \
+            "$RUNNER_TEMP/charoite-llvm-mingw"
+      - name: Build Wine theme APIs and verify pinned font sources
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/charoite-first-provider-source"
+          build="$src/charoite-arm64ec-android"
+          tool="$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+          out="$GITHUB_WORKSPACE/v93-theme"
+          mkdir "$out"
+          cd "$build"
+          make -j3 dlls/uxtheme/aarch64-windows/uxtheme.dll dlls/msimg32/aarch64-windows/msimg32.dll
+          for name in uxtheme msimg32; do
+            cp "dlls/$name/aarch64-windows/$name.dll" "$out/"
+            "$tool" --file-headers --coff-exports --coff-imports "$out/$name.dll" > "$RUNNER_TEMP/$name.txt"
+            grep -E 'Machine: .*ARM64' "$RUNNER_TEMP/$name.txt"
+            grep -i '\.dll$' "$RUNNER_TEMP/$name.txt" | sort -u
+          done
+          grep -F 'Name: GetWindowTheme' "$RUNNER_TEMP/uxtheme.txt"
+          grep -F 'Name: GradientFill' "$RUNNER_TEMP/msimg32.txt"
+          cd "$src"
+          while read -r hash name; do
+            test "$(git hash-object "fonts/$name.ttf")" = "$hash"
+            cp "fonts/$name.ttf" "$out/"
+          done <<'PINS'
+          8bee8ad35c8e8b1f71b97c8117e1c57282b233ce tahoma
+          c01f9e19f33b60ae98212d7a253cde7ccf7159de tahomabd
+          b3122c56cee90479cd93e1846d76346b5e6bbaa3 marlett
+          PINS
+          cp LICENSE "$out/WINE-LICENSE.txt"
+          echo 'Wine fonts and DLL sources https://github.com/The412Banner/proton-wine/tree/c74acb09d51b447f5d5ac56c87608d3ec565a767' > "$out/ORIGIN.txt"
+          grep -h '^Copyright:' fonts/{tahoma,tahomabd,marlett}.sfd >> "$out/ORIGIN.txt"
+          cd "$out"
+          sha256sum *.dll *.ttf *.txt | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine29-v93-theme
+          path: v93-theme/
+          if-no-files-found: error

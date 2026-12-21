@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy API 37 build 1352 installed, task history return only
+
+No recorded callbacks or launch request. First recorded process at +16188 ms fell outside the 15000 ms recovery window. Boot from history began at +16202 ms in the same task and Portal appeared at +23292 ms. Pre-install notice posted, post-install state unknown. New notification route untested. Exits at +1 ms package replacement and +199 ms Android REASON_USER_REQUESTED (10), both status 0. No Java/native crash or ANR recorded. The report cannot establish the exact action or a notification tap. Increasing the timer alone cannot start an absent process. Preserve 760 hits and the V92 pass.
+
 ## 2026-12-21 — Galaxy V92 PASS and [Meteorite Alpha 1352](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1352) update recovery and test cleanup
 
 Owner verified official Windows SQLite 3.55.0 x64 on API 37 build 1350. EXE matched at 4392960 bytes. Create and reopen both exited 0 with server live, database 8192 → 12288 bytes. Both independent integrity, tag and sum checks passed, two rows total 42. Independent CLI milestone only. Preserve Crystal Drift 760 hits.

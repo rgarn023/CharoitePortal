@@ -3470,6 +3470,22 @@ public final class WineActivity extends Activity {
         text.append("Primary created: ").append(ok==1).append('\n');
         return ok==1 && last>=0;
     }
+    static void describePresent89(byte[] raw,StringBuilder text) throws IOException {
+        if (raw.length!=36) throw new IOException("Incomplete presentation trace");
+        java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(raw).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int frame=data.getInt(),tries=data.getInt(),blits=data.getInt(),first=data.getInt(),last=data.getInt();
+        int restores=data.getInt(),restore=data.getInt(),hidden=data.getInt(),status=data.getInt();
+        if (frame<1 || tries<0 || tries>4 || blits<0 || blits>tries || restores<0 || restores>blits
+                || hidden<0 || hidden>tries-blits) throw new IOException("Invalid presentation trace");
+        text.append("Presentation frame / attempts / hidden waits: ").append(frame).append(" / ")
+                .append(tries).append(" / ").append(hidden).append('\n');
+        if (blits>0) text.append(String.format(java.util.Locale.ROOT,
+                "Primary Blt count / first / last HRESULT: %d / 0x%08X / 0x%08X\n",blits,first,last));
+        if (restores>0) text.append(String.format(java.util.Locale.ROOT,
+                "Restore calls / last HRESULT: %d / 0x%08X\n",restores,restore));
+        text.append("Presentation status: ").append(status).append('\n');
+    }
+
     private static boolean primary87(Context c,int n,StringBuilder text) throws IOException {
         File trace=new File(retryDrive87(c,n),"primary.bin");
         if (!trace.getAbsoluteFile().equals(trace.getCanonicalFile()) || trace.length()!=44) {
@@ -3520,7 +3536,7 @@ public final class WineActivity extends Activity {
             text.append(detail.substring(Math.max(0,detail.length()-1400))).append('\n');
             throw new IOException("Game launch incomplete");
         }
-        if (n==9 && r.optBoolean("audioRetry89")) text.append("CrystalDrift89a · Wine audio registration completed · prior hits ").append(prior).append('\n');
+        if (n==9 && r.optBoolean("audioRetry89")) text.append(r.optBoolean("display89") ? "CrystalDrift89b" : "CrystalDrift89a").append(" · Wine audio registration completed · prior hits ").append(prior).append('\n');
         if (n>=6) text.append("Samples / frame strip / timer strip / controls shown: ")
                 .append(r.optInt("samples87")).append(" / ").append(r.optInt("strip87")).append(" / ")
                 .append(r.optInt("timer87")).append(" / ").append(r.optBoolean("pad87")).append('\n');
@@ -3547,6 +3563,21 @@ public final class WineActivity extends Activity {
         boolean marker=java.util.Arrays.asList(log.split("\\r?\\n")).contains(V49_MARKER);
         text.append("JNI exit marker: ").append(marker).append('\n');
         boolean primary=n<4 || primary87(portal,n,text);
+        if (n==9 && r.optBoolean("display89")) {
+            File trace=new File(retryDrive87(portal,9),"present.bin");
+            try {
+                if (!trace.isFile() || !trace.equals(trace.getCanonicalFile()) || trace.length()!=36)
+                    throw new IOException("Missing presentation trace");
+                describePresent89(Files.readAllBytes(trace.toPath()),text);
+            } catch (IOException failure) {
+                text.append("Presentation trace unavailable\n");
+            }
+            if (observed>=162 && observed<=166) {
+                String[] reason={"window quit requested","window destroyed","window hidden",
+                        "primary DirectDraw transfer failed","primary surface restore failed"};
+                throw new IOException("Exit "+observed+" · "+reason[observed-162]);
+            }
+        }
         if (n>=5 && observed>=115 && observed<=122) {
             String[] reason={"window lost at readback","client origin conversion failed","client rectangle unavailable",
                     "unexpected client dimensions","window moved after blit","window lost after primary creation",
@@ -3634,7 +3665,7 @@ public final class WineActivity extends Activity {
             AtomicFile f=checkpoint86(p,9);
             org.json.JSONObject row=new org.json.JSONObject().put("phase","reserved")
                     .put("portal",android.os.Process.myPid()).put("build",build86(p))
-                    .put("prior",state[1]).put("audioRetry89",true).put("play",state[0]+1);
+                    .put("prior",state[1]).put("display89",true).put("audioRetry89",true).put("play",state[0]+1);
             writeStreamRow(f,row);
             p.startActivity(new Intent(p,WineActivity.class).putExtra("installed86",9));
         } catch (Exception failure) { failed89(p,failure); }
@@ -3838,7 +3869,7 @@ public final class WineActivity extends Activity {
             if (previous.getLong("build")!=build86(context)) throw new IOException("Build changed");
             row.put("portal",previous.getInt("portal"));
             if (((WineActivity)context).session86==9)
-                row.put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
+                row.put("display89",previous.optBoolean("display89")).put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
         }
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());

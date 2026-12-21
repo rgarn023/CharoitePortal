@@ -154,3 +154,71 @@ int main(void){
             (Path(folder)/'audio.c').write_text(src)
             subprocess.run(['cc','-std=c11','audio.c','-o','audio'],cwd=folder,check=True)
             subprocess.run(['./audio'],cwd=folder,check=True)
+
+    def test_display_recovery(self):
+        code=GAME[GAME.index("static DWORD presentation"):GAME.index("static void save_presentation")]
+        src="""#include <assert.h>
+#include <stdint.h>
+typedef uint32_t DWORD;
+typedef int HWND, HRESULT, IDirectDrawSurface7;
+typedef struct {int x,y;} POINT;
+typedef struct {int l,t,r,b;} RECT;
+enum {WIDTH=640,HEIGHT=410,DDERR_SURFACELOST=-1,DDERR_GENERIC=-2,
+      DDERR_SURFACEBUSY=-3,DDERR_WASSTILLDRAWING=-4};
+#define SUCCEEDED(hr) ((hr)>=0)
+#define FAILED(hr) ((hr)<0)
+static int calls,waited,hidden,window_error,failures,mock_hr,restore;
+static int window_status(HWND w){return hidden-->0?164:window_error;}
+static int client_origin(HWND w,POINT *p){p->x=42;p->y=43;return 0;}
+static void Sleep(unsigned n){waited+=n;}
+#define IDirectDrawSurface7_Restore(p) restore
+#define IDirectDrawSurface7_Blt(p,t,c,f,d,e) (assert((t)->l==42),++calls<=failures?mock_hr:0)
+""" +code+"""
+static int go(unsigned frame){
+    POINT origin={42,43}; calls=waited=0;
+    for(int i=0;i<9;i++)presentation[i]=0;
+    return present89(0,0,0,0,&origin,frame);
+}
+int main(void){
+    assert(!go(1) && calls==1 && waited==0);
+    for(window_error=162;window_error<=164;window_error++)
+        assert(go(2)==window_error && !calls && !waited);
+    window_error=0; hidden=2;
+    assert(!go(1) && calls==1 && waited==60 && presentation[7]==2);
+    hidden=4;assert(go(1)==164 && calls==0 && waited==140);
+    mock_hr=DDERR_SURFACELOST; failures=1;
+    assert(!go(1) && calls==2 && presentation[5]==1 && (int)presentation[3]==mock_hr);
+    restore=-7;assert(go(5)==166 && calls==1 && (int)presentation[6]==-7);
+    mock_hr=DDERR_SURFACEBUSY; failures=5;
+    assert(go(3)==165 && calls==4 && waited==140 && presentation[0]==3);
+    mock_hr=DDERR_WASSTILLDRAWING; failures=1;
+    assert(!go(3) && calls==2);
+    mock_hr=DDERR_GENERIC;assert(!go(1) && calls==2);
+    assert(go(2)==165 && calls==1);
+    mock_hr=-99;assert(go(1)==165 && calls==1 && presentation[8]==165);
+}
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder)/'display.c').write_text(src)
+            subprocess.run(['cc','-std=c11','display.c','-o','display'],cwd=folder,check=True)
+            subprocess.run(['./display'],cwd=folder,check=True)
+
+    def test_presentation_report(self):
+        ui=(ROOT/'WineActivity.java').read_text()
+        method=ui[ui.index('    static void describePresent89'):ui.index('    private static boolean primary87')]
+        src='import java.io.*; import java.nio.*; class Report {\n'+method+'''
+    public static void main(String[] args) throws Exception {
+        ByteBuffer b=ByteBuffer.allocate(36).order(ByteOrder.LITTLE_ENDIAN);
+        for(int n:new int[]{3,2,2,0x887601C2,0,1,0,0,0})b.putInt(n);
+        StringBuilder t=new StringBuilder();
+        describePresent89(b.array(),t);
+        if(!t.toString().contains("0x887601C2 / 0x00000000") || !t.toString().contains("Restore calls"))throw new AssertionError();
+        b.putInt(4,5);
+        try {describePresent89(b.array(),t);throw new AssertionError();}
+        catch(IOException expected){}
+    }
+}'''
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'Report.java'
+            path.write_text(src)
+            subprocess.run(['java',str(path)],check=True)

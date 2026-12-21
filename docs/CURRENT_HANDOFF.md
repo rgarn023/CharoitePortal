@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy 1363 external DeX handoff simulation passed
+
+Approval would be held at host 8, multi-window true, IDs [0, 8] throughout. Both desktop flags false, valid primary, focused true, no display event. Previous external ID was 6. The guard correctly handles changing IDs. No APK or installer session. Next isolated simulation is on the handset with DeX still connected. Host 0 and multi-window false with two IDs would isolate the display count check. Do not install while connected. Blackout cause unresolved.
+
 ## 2026-12-21 — Galaxy API 37 build 1363 · phone update and handoff simulation passed
 
 All six display checks saw only [0] from preflight through return. Relative to replacement, process 535 ms, package callback 540 ms, request 543 ms, first launcher boot 557 ms, automatic intent delivered to existing boot 600 ms, session success 601 ms, focus 802 ms, Portal visible 7687 ms. Same task throughout. Replacement exit status 0. No recovery needed. Automatic delivery confirmed for this run. The launcher boot preceded intent delivery, so the first boot trigger is unconfirmed. Late notification recovery remains untested on device.

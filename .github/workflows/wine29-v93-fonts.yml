@@ -1,0 +1,105 @@
+name: Wine29 V93 isolated Android FreeType display
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wine29-v93-fonts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  font-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3be01173bd57ad4e0901342d8230776701a9e89b
+          persist-credentials: false
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'ndk;27.3.13750724'
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
+      - name: Fetch checksum-pinned LLVM-MinGW cross-compiler
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/llvm-mingw-20261020.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 300 \
+            'https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz' -o "$ARCHIVE"
+          echo "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335  $ARCHIVE" | sha256sum --check
+          mkdir "$RUNNER_TEMP/charoite-llvm-mingw"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/charoite-llvm-mingw" --strip-components=1
+          test -x "$RUNNER_TEMP/charoite-llvm-mingw/bin/llvm-readobj"
+      - name: Prepare exact pinned Wine source in fresh CI scratch
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/charoite-first-provider-source"
+          bash next-generation/charoite-wine/prepare-source.sh "$ROOT"
+          test -f "$ROOT/dlls/mouhid.sys/Makefile.in"
+          test -f "$ROOT/dlls/hidclass.sys/Makefile.in"
+          test -f "$ROOT/dlls/hidparse.sys/Makefile.in"
+          test -f "$ROOT/dlls/winehid.sys/Makefile.in"
+          test -f "$ROOT/dlls/winexinput.sys/Makefile.in"
+          grep -Eq '^MODULE[[:space:]]*=[[:space:]]*hidparse.sys$' "$ROOT/dlls/hidparse.sys/Makefile.in"
+          grep -Eq '^MODULE[[:space:]]*=[[:space:]]*mouhid.sys$' "$ROOT/dlls/mouhid.sys/Makefile.in"
+          grep -Eq '^IMPORTS[[:space:]]*=[[:space:]]*ntoskrnl hidparse win32u$' "$ROOT/dlls/mouhid.sys/Makefile.in"
+          git -C "$ROOT" diff --check
+      - name: Cross-build pinned FreeType for Android arm64
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch VER-2-14-3 https://github.com/freetype/freetype.git ft
+          test "$(git -C ft rev-parse HEAD)" = 0a0221a1347e2f1e07c395263540026e9a0aa7c7
+          cmake -S ft -B ft-build -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/27.3.13750724/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-35 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/ft-out" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON \
+            -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON
+          cmake --build ft-build -j 3 --target install
+          readelf -d ft-out/lib/libfreetype.so
+          test -s ft-out/include/freetype2/ft2build.h
+      - name: Build pinned Wine ARM64 host and Android native toolchain (no execution)
+        run: |
+          set -euo pipefail
+          bash next-generation/charoite-wine/build-arm64ec-ntdll.sh \
+            "$RUNNER_TEMP/charoite-first-provider-source" \
+            "$ANDROID_HOME/ndk/27.3.13750724" \
+            "$RUNNER_TEMP/charoite-llvm-mingw"
+      - name: Reuse exact V46 display patches with the Android FreeType backend enabled
+        run: |
+          set -euo pipefail
+          export C_INCLUDE_PATH="$RUNNER_TEMP/ft-out/include/freetype2"
+          src="$RUNNER_TEMP/charoite-first-provider-source"
+          lib="$RUNNER_TEMP/ft-out/lib/libfreetype.so"
+          soname=$(readelf -d "$lib" | awk -F '[][]' '/SONAME/{print $2}')
+          [[ "$soname" =~ ^libfreetype\.so(\.[0-9]+)*$ ]]
+          # Enable the backend only for the display target. The native loader, server
+          # and PE providers are identical to the pinned V46 configuration.
+          printf '\n#define HAVE_FT2BUILD_H 1\n#define HAVE_FREETYPE 1\n#define HAVE_FT_TRUETYPEENGINETYPE 1\n#define SONAME_LIBFREETYPE "%s"\n' "$soname" >> "$src/charoite-arm64ec-android/include/config.h"
+          python3 - <<'PY' > "$RUNNER_TEMP/display.sh"
+          from pathlib import Path
+          import textwrap
+          source=Path('.github/workflows/wine29-first-provider-crossbuild.yml').read_text()
+          block=source.split('      - name: Build matching Android display driver and win32u\n',1)[1].split('      - name:',1)[0]
+          print(textwrap.dedent(block.split('run: |\n',1)[1]))
+          PY
+          bash "$RUNNER_TEMP/display.sh"
+          mkdir font-host
+          cp wine29-android-display-candidate/win32u.so font-host/
+          cp "$lib" font-host/libfreetype.so
+          cp "$RUNNER_TEMP/ft/docs/FTL.TXT" font-host/
+          cd font-host
+          grep -aFq "$soname" win32u.so
+          grep -aFq 'FT_Init_FreeType' win32u.so
+          grep -aFq '/system/fonts' win32u.so
+          readelf -Ws libfreetype.so > symbols.txt
+          grep -Fq 'FT_Init_FreeType' symbols.txt
+          rm symbols.txt
+          sha256sum win32u.so libfreetype.so FTL.TXT | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine29-v93-font-host
+          path: font-host/
+          if-no-files-found: error

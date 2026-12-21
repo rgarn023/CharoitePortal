@@ -1,6 +1,6 @@
-## 2026-12-21 — Galaxy 1368 phone-only update installed · return intent unconfirmed
+## 2026-12-21 — Galaxy 1368 phone-only update · automatic startup confirmed by owner
 
-All six display checks saw only display 0. Verified APK to replacement 3862 ms. Approval timings unavailable as expected from 1367. Android replaced APK status 0 at −1 ms, no recorded crash. Process +473, session success +481, request +485, process-level background launch warning 14 ms into monitoring, no observed delivery. Same task launcher boot +802 (no history flag), focus +938, Portal visible +7894 ms. Boot focus to visible 6956 ms. No recovery used. The warning alone cannot establish that this specific request was blocked.
+Owner confirmed the boot animation started automatically without manual reopening. Count this as successful user-visible automatic startup. Delivery of the explicit Portal return intent is still unconfirmed. All six display checks saw only display 0. Verified APK to replacement 3862 ms. Approval timings unavailable as expected from 1367. Android replaced APK status 0 at −1 ms, no recorded crash. Process +473, session success +481, request +485, process-level background launch warning 14 ms into monitoring, no observed delivery. Same task launcher boot +802 (no history flag), focus +938, Portal visible +7894 ms. Boot focus to visible 6956 ms. No recovery used. The warning alone cannot establish that this specific request was blocked.
 
 Next phone-only update initiated by 1368 can capture approval-specific timings. Keep connected updates blocked. No conclusions about the DeX blackout.
 

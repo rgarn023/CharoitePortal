@@ -1,3 +1,9 @@
+## 2026-12-20 — Galaxy API 37 build 1344 V89 first Library play passed
+
+Owner report for Library play 1, Portal PID 14554, verified CrystalDrift89.exe and earlier saves. 970 decoded frames from 971 samples, controls visible, 40 seconds, 232 shots and 53 hits. Pause, neutral, renewed firing and movement passed. Primary created on first attempt in 15 ms, exit 253 and JNI marker true. Score 278 → 331. waveOut completed, audible sound not yet confirmed for V89.
+
+Next use the same Library shortcut on build 1344 for play 2. Confirm 331 hits before launch, send Last Play Report after playing, and confirm sound and whether the shortcut persisted after reopening Portal. Repeat launch with the existing private runtime remains unverified. Do not reinstall or clear data.
+
 ## 2026-12-20 — [Meteorite Alpha 1344](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1344) published, V89 Library launch awaiting Galaxy
 
 [Source](https://github.com/rgarn023/CharoitePortal/commit/b43e5d3c70987bfeb3fb65b0843f0b5b3bc9301e) • [Android release](https://github.com/rgarn023/CharoitePortal/actions/runs/50711436903) passed packaged executable, Library button wiring, signing and publication. SHA256 eb6d4e1f5faa16732b627b028b32971f24b8e61e1744c9b235f6341ac4c1e45d. 59 local tests including 12 simulated plays from 278 hits, preservation of five earlier saves and rejection of corrupted scores. Separate V89 frame decoder check passed. Static and six Wine validation jobs passed. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50710625459) 4534 ordinary references resolved, 23 delay-loaded unresolved.

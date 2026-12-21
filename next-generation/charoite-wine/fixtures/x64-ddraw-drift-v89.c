@@ -1,4 +1,4 @@
-/* Crystal Drift audio. Win32 drives a timed game pause and verifies key recovery. */
+/* Crystal Drift V91. Untimed Library play, explicit exit, append-only V89 scores. */
 #include <string.h>
 #define COBJMACROS
 #include <windows.h>
@@ -12,12 +12,10 @@ static const GUID iid_ddraw7 = {0x15e65ec0,0x3b9c,0x11d2,{0xb9,0x2f,0x00,0x60,0x
 enum { LEFT_BIT=1, RIGHT_BIT=2, UP_BIT=4, DOWN_BIT=8, FIRE_BIT=16 };
 static BOOL active, ready, finished;
 static int fault;
-enum { RUNNING=2, PAUSED=1, RESUMED=3 };
-static unsigned phase=RUNNING, play_steps, pause_steps, neutral_steps;
+static unsigned play_steps;
 static BYTE star;
 static DWORD previous;
-static unsigned old_hits, old_shots, old_travel;
-static unsigned held, shots, hits, travel, tick;
+static unsigned held, shots, hits, tick;
 static int px=320, py=338;
 static struct { int x,y; } bolts[12];
 static int burst[5];
@@ -38,18 +36,11 @@ static int target_y(int i) { return 76+24*(i%2)+magnitude((int)((tick+9*i)%48)-2
 /* 25 ms simulation steps, independent of DirectDraw frame cost. */
 static void advance(void)
 {
-    if (phase==PAUSED) {
-        ++pause_steps;
-        neutral_steps=held ? 0 : neutral_steps+1;
-        if (pause_steps>=120 && neutral_steps>=40) phase=RESUMED;
-        return;
-    }
-    if (play_steps || (held&FIRE_BIT)) ++play_steps;
+    ++play_steps;
     ++tick;
     int dx=!!(held&RIGHT_BIT)-!!(held&LEFT_BIT), dy=!!(held&DOWN_BIT)-!!(held&UP_BIT);
     int speed=dx && dy ? 4 : 6;
     int x=bounded(px+dx*speed,26,613), y=bounded(py+dy*speed,174,376);
-    if (held&FIRE_BIT) travel+=magnitude(px-x)+magnitude(py-y);
     px=x; py=y;
     if ((held&FIRE_BIT) && tick%6==0) {
         int slot=shots++%12;
@@ -70,16 +61,7 @@ static void advance(void)
             }
         }
     }
-    if (phase==RUNNING && play_steps>=480 && hits && travel>=48 && (held&FIRE_BIT)) {
-        phase=PAUSED;
-        old_hits=hits;
-        old_shots=shots;
-        old_travel=travel;
-        // A hit after resuming must come from a new shot.
-        memset(bolts,0,sizeof(bolts));
-    }
-    ready=phase==RESUMED && play_steps>=1600 && hits>old_hits
-            && travel>=old_travel+48 && shots>=old_shots+3;
+
 }
 
 static void box(int x,int y,int w,int h,BYTE c)
@@ -141,7 +123,7 @@ static void draw_scene(unsigned frame)
     box(px-6,py-6,13,13,8);
     box(px-5,py+17,10,5+tick%7,5);
     box(0,402,WIDTH,8,9);
-    box(0,402,ready ? WIDTH : bounded(play_steps,0,1600)*WIDTH/1600,8,ready ? 10 : phase==PAUSED ? 5 : 4);
+    box(0,402,ready ? WIDTH : (int)hits*WIDTH/255,8,ready ? 10 : 4);
     box(150,16,350,28,0);
     counter(162,previous,10);
     counter(338,previous+hits,4);
@@ -149,27 +131,27 @@ static void draw_scene(unsigned frame)
     for (int j=-5;j<=5;j++) box(325-magnitude(j),30+j,3,1,8);
 
     unsigned seconds=play_steps/40;
-    if (seconds>40) seconds=40;
+    seconds &= 127;
     for (int i=0;i<7;i++) box(558+10*i,30,9,10,(seconds>>i)&1 ? 4 : 2);
     /* Binary telemetry in the top trim. Sample cell interiors at half scale. */
-    unsigned long long data=49ull | ((unsigned long long)frame<<6)
+    unsigned long long data=49ull | ((unsigned long long)(frame&4095)<<6)
         | ((unsigned long long)held<<18) | ((unsigned long long)px<<23)
         | ((unsigned long long)py<<33) | ((unsigned long long)hits<<42)
-        | ((unsigned long long)shots<<50) | ((unsigned long long)ready<<60)
-        | ((unsigned long long)finished<<61) | ((unsigned long long)phase<<62);
+        | ((unsigned long long)(shots&1023)<<50) | ((unsigned long long)ready<<60)
+        | ((unsigned long long)finished<<61) | (2ull<<62);
     for (int i=0;i<64;i++) box(i*10,2,9,10,(data>>i)&1 ? 4 : 2);
 }
 
 /* Six reusable 25 ms stereo buffers. Keep the v67 synth at 24 kHz,
  * expanding each sample to two frames at the v68 device rate. */
-enum { SAMPLES=600, SLOTS=6, LIMIT=4000 };
+enum { SAMPLES=600, SLOTS=6 };
 static unsigned blocks, laser, bell, tone, bass, spark, ring1, ring2;
 static short pcm[SLOTS][SAMPLES*4];
 static WAVEHDR headers[SLOTS];
 static HWAVEOUT output;
 static WAVEFORMATEX fmt={WAVE_FORMAT_PCM,2,48000,192000,4,16,0};
 static unsigned prepared, submitted;
-static BOOL pausedOnce, resumedOnce;
+
 
 static BOOL completed(unsigned index, unsigned timeout)
 {
@@ -216,7 +198,7 @@ static int close_audio(int result)
 {
     if (!output) return result;
     if (result==250) {
-        if (!pausedOnce || !resumedOnce || submitted<1600 || submitted!=blocks) result=248;
+        if (!finished || submitted<SLOTS || submitted!=blocks) result=248;
         for (unsigned i=0;i<SLOTS && result==250;i++)
             if (!completed(i,1500)) result=249;
     }
@@ -572,11 +554,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
         }
         if (fault) { result=fault; goto done; }
         ULONGLONG now=GetTickCount64();
-        if (now-start>=97000) {
-            result=phase==RUNNING ? 231 : phase==PAUSED ? 232 :
-                    hits==old_hits ? 233 : !ready ? 234 : 235;
-            goto done;
-        }
         if (now<next) {
             MsgWaitForMultipleObjectsEx(0,NULL,(DWORD)(next-now),QS_ALLINPUT,MWMO_INPUTAVAILABLE);
             continue;
@@ -588,22 +565,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command, int sh
             unsigned prior=tick, fired=shots, scored=hits;
             advance();
             last+=25;
-            if (phase==RESUMED && !resumedOnce) {
-                if (!pausedOnce || waveOutRestart(output)) { result=247; goto done; }
-                resumedOnce=TRUE;
-            }
             if (prior==tick) continue;
             unsigned slot=submitted%SLOTS;
-            if (blocks>=LIMIT || (submitted>=SLOTS && !completed(slot,500))) { result=244; goto done; }
+            if (submitted>=SLOTS && !completed(slot,500)) { result=244; goto done; }
             mix_block(shots!=fired,hits!=scored);
             if (waveOutWrite(output,&headers[slot],sizeof(WAVEHDR))) { result=245; goto done; }
             ++submitted;
             if (submitted==4 && waveOutRestart(output)) { result=247; goto done; }
-            if (phase==PAUSED && !pausedOnce) {
-                if (waveOutPause(output)) { result=246; goto done; }
-                pausedOnce=TRUE;
-            }
         }
+        if (!ready && GetFileAttributesW(L"C:\\exit91.req")!=INVALID_FILE_ATTRIBUTES)
+            ready=TRUE;
         if (!ready || held) released=0;
         else if (!released) released=now;
         finished=released && now-released>=650;
@@ -695,6 +666,7 @@ void entry(void) {
     }
     DWORD result=WinMain(GetModuleHandleW(NULL),NULL,NULL,SW_SHOW);
     if (result!=253) ExitProcess(result);
+    if (!hits) ExitProcess(227); /* No progress, leave the save chain alone. */
     save[0]=89; save[1]=previous; save[2]=hits; save[3]=previous+hits;
     HANDLE h=CreateFileW(path,GENERIC_WRITE,0,NULL,CREATE_NEW,0,NULL);
     if (h==INVALID_HANDLE_VALUE) ExitProcess(108);

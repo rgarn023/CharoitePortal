@@ -915,6 +915,17 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
         for (String name : new String[] {"ntdll.dll", "ntdll.so", "wineandroid.drv",
                                          "wineandroid.so", "win32u.dll", "win32u.so"}) {
+            if("win32u.so".equals(name) && (scratch.getName().equals("charoite-next-gui-v93-5")
+                    || scratch.getName().equals("charoite-next-gui-v93-6"))) {
+                String fonts="wine29-v93-font/";
+                String sums=new String(readStandaloneAsset(context,fonts+"SHA256SUMS",1024),
+                        java.nio.charset.StandardCharsets.US_ASCII);
+                for(String module:new String[]{"libfreetype.so","win32u.so"}) {
+                    byte[] image=readStandaloneAsset(context,fonts+module,32*1024*1024);
+                    stageV28SetupModule(image,child(host,"aarch64-unix/"+module),verifyX64Asset(sums,module,image));
+                }
+                continue;
+            }
             byte[] bytes = readStandaloneAsset(context, root + name, 32 * 1024 * 1024);
             File destination = child(host, name.endsWith(".so") ? "aarch64-unix/" + name
                     : "aarch64-windows/" + name);
@@ -1410,7 +1421,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
     public static String runGui93(Context c,int n,WindowLauncher target) {
-        if(n!=3 && n!=4) throw new IllegalArgumentException();
+        if(n!=5 && n!=6) throw new IllegalArgumentException();
         return runX64Window(c,new Gui93(c,n,target));
     }
 
@@ -3941,6 +3952,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             }
                             // Only this isolated JNI host opts in. The native loader consumes the flag.
                             env.put("CHAROITE_WINE29_ISOLATED_JNI_EXIT", "1");
+                            if (launcher instanceof Gui93)
+                                env.put("WINEDEBUG","-all,err+all,warn+font,warn+module,warn+android");
                             if (wave || stream) {
                                 stageWaveOut(context,scratch,prefix,host,nativeDir,loader,server,lib,stream,recovery);
                                 env.put("WINEDEBUG",stream ? "-all,err+all,warn+mmdevapi,warn+winmm,warn+directaudio" : "-all,err+all,warn+module,+mmdevapi,+winmm,+directaudio");

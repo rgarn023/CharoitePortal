@@ -41,11 +41,11 @@ class GuiTest {
                 throw new AssertionError();
             calls++;
         };
-        for(int invalid:new int[]{-1,0,1,2,5}) {
+        for(int invalid:new int[]{-1,0,1,2,3,4,7}) {
             try {runGui93(c,invalid,target);throw new AssertionError();}
             catch(IllegalArgumentException expected){}
         }
-        for(int n=3;n<=4;n++){
+        for(int n=5;n<=6;n++){
             File host=new File(args[0],"host"+n);
             Gui93 launcher=new Gui93(c,n,target);
             String[] cmd={"loader","old"}, env={"test"};
@@ -81,8 +81,11 @@ class GuiTest {
     def test_galaxy_window_selection(self):
         start = HOST.index("private static boolean mainCandidate93")
         end = HOST.index("// Zoom the Android", start)
-        src = "class Selection {\n" + HOST[start:end] + """
+        size = HOST[HOST.index("private static boolean readableSize93"):HOST.index("// Win32App uses")]
+        src = "class Selection {\n" + size + HOST[start:end] + """
     public static void main(String[] args) {
+        if(readableSize93(6,25,0,0) || readableSize93(180,94,0,0)
+                || !readableSize93(220,135,214,110)) throw new AssertionError("About geometry");
         int style = 0x14cf0000;
         if (!mainCandidate93(style,0,220,110)) throw new AssertionError("Galaxy 1354");
         if (!mainCandidate93(style,0,640,480)) throw new AssertionError("Default size");
@@ -102,6 +105,6 @@ class GuiTest {
             path = Path(directory) / "Selection.java"
             path.write_text(src)
             subprocess.run(["java", "-XX:-UsePerfData", str(path)], check=True)
-        self.assertIn("gui93<3 || gui93>4", HOST)
-        self.assertIn("n>3?report93(a,3)", HOST)
-        self.assertIn("n>4?report93(a,4)", HOST)
+        self.assertIn("gui93<5 || gui93>6", HOST)
+        self.assertIn("n>5?report93(a,5)", HOST)
+        self.assertIn("n>6?report93(a,6)", HOST)

@@ -39,6 +39,89 @@ public final class CharoiteNextInAppInstaller {
 
     private CharoiteNextInAppInstaller() {}
 
+    // A display can be present even when this activity is on the handset.
+    // Never infer that installation is safe just from the Portal layout.
+    static boolean allowPhoneInstall(boolean desk, int host, int displays, boolean primary) {
+        return !desk && host==0 && displays==1 && primary;
+    }
+
+    static boolean phoneDisplay(android.content.Context c,String stage) {
+        boolean allowed=false;
+        String details="display information unavailable";
+        try {
+            android.content.res.Configuration cfg=c.getResources().getConfiguration();
+            boolean desk=(cfg.uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
+                    ==android.content.res.Configuration.UI_MODE_TYPE_DESK;
+            if("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+                try {
+                    Class<?> type=cfg.getClass();
+                    desk |= type.getField("semDesktopModeEnabled").getInt(cfg)
+                            ==type.getField("SEM_DESKTOP_MODE_ENABLED").getInt(null);
+                } catch(ReflectiveOperationException | SecurityException unavailable) {
+                    // Display enumeration and the actual host remain independent checks.
+                }
+            }
+            int host=0;
+            if(c instanceof Activity) {
+                Activity owner=(Activity)c;
+                android.view.Display display=Build.VERSION.SDK_INT>=30 ? owner.getDisplay()
+                        : owner.getWindowManager().getDefaultDisplay();
+                host=display==null ? -1 : display.getDisplayId();
+            }
+            android.view.Display[] screens=c.getSystemService(android.hardware.display.DisplayManager.class).getDisplays();
+            boolean primary=false;
+            for(android.view.Display screen:screens)
+                if(screen.getDisplayId()==android.view.Display.DEFAULT_DISPLAY && screen.isValid()) primary=true;
+            allowed=allowPhoneInstall(desk,host,screens.length,primary);
+            details="desk/DeX="+desk+", host="+(c instanceof Activity?String.valueOf(host):"background")
+                    +", visible displays="+screens.length+", primary="+primary;
+        } catch(RuntimeException unavailable) { allowed=false; }
+        c.getSharedPreferences("next_display_guard",0).edit().putString(stage,
+                (allowed?"phone only":"held")+" ("+details+")").apply();
+        return allowed;
+    }
+
+    static String displayReport(android.content.Context c) {
+        android.content.SharedPreferences p=c.getSharedPreferences("next_display_guard",0);
+        StringBuilder out=new StringBuilder();
+        for(String key:new String[]{"download","commit","approval","return"})
+            if(p.contains(key)) out.append("\nDisplay at ").append(key).append(" · ").append(p.getString(key,""));
+        return out.toString();
+    }
+
+    // Recover only a verified, uncommitted session created by this updater.
+    // Re-read all bytes against the current release before Android approval.
+    private static int retainedSession(PackageInstaller installer,android.content.SharedPreferences prefs,
+                                       long version,long size,String digest,AtomicBoolean cancel) {
+        int id=prefs.getInt("id",-1);
+        if(id<0) return -1;
+        boolean reusable=false;
+        try(PackageInstaller.Session saved=installer.openSession(id)) {
+            if(prefs.getLong("version",0)!=version || !digest.equals(prefs.getString("digest",""))) return -1;
+            MessageDigest sha=MessageDigest.getInstance("SHA-256");
+            try(InputStream in=saved.openRead("base.apk")) {
+                long count=0;
+                byte[] buf=new byte[131072];
+                for(int n;(n=in.read(buf))!=-1;) {
+                    count+=n;
+                    if(cancel.get() || count>size) return -1;
+                    sha.update(buf,0,n);
+                }
+                if(count!=size) return -1;
+            }
+            StringBuilder hex=new StringBuilder("sha256:");
+            for(byte v:sha.digest()) hex.append(String.format(Locale.US,"%02x",v&255));
+            reusable=digest.equals(hex.toString());
+            return reusable?id:-1;
+        } catch(Exception stale) { return -1; }
+        finally {
+            if(!reusable) {
+                prefs.edit().clear().commit();
+                try {installer.abandonSession(id);} catch(RuntimeException expired) {}
+            }
+        }
+    }
+
     public static void updateWithConsent(Activity activity, String downloadUrl,
             long expectedBytes, String expectedDigest, long newVersionCode) {
         if (!PACKAGE.equals(activity.getPackageName()) || activity.isFinishing()
@@ -86,6 +169,8 @@ public final class CharoiteNextInAppInstaller {
             return;
         }
         currentOwner=new WeakReference<>(activity);
+        activity.getSharedPreferences("next_display_guard",0).edit().clear().apply();
+        boolean phoneAtStart=phoneDisplay(activity,"download");
         final AtomicBoolean cancel=new AtomicBoolean(false);
         final LinearLayout panel=new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -103,7 +188,9 @@ public final class CharoiteNextInAppInstaller {
             .setTitle("Updating Charoite Next in app")
             .setMessage("Only the official Next release will be staged. "
                 +"GitHub SHA-256 and APK size must match. Android will ask "
-                +"for confirmation to install over the existing app.")
+                +"for confirmation to install over the existing app. "
+                +(phoneAtStart?"Stay disconnected from external displays until the update finishes."
+                :"Download only. Exit DeX and disconnect external displays before installing."))
             .setView(panel)
             .setNegativeButton("Cancel download",(d,w)->cancel.set(true))
             .create();
@@ -114,10 +201,19 @@ public final class CharoiteNextInAppInstaller {
             PackageInstaller.Session session=null;
             HttpURLConnection connection=null;
             boolean committed=false;
+            boolean held=false;
             int pendingSession=-1;
             try {
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
+                android.content.SharedPreferences saved=activity.getSharedPreferences("next_verified_session",0);
+                int previous=retainedSession(installer,saved,newVersionCode,expectedBytes,expectedDigest,cancel);
+                if(cancel.get())throw new InterruptedException("Download canceled");
+                final int id;
+                if(previous>=0) {
+                    id=previous;
+                    session=installer.openSession(id);
+                } else {
                 PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(PACKAGE);
@@ -125,7 +221,7 @@ public final class CharoiteNextInAppInstaller {
                 if(Build.VERSION.SDK_INT>=31)
                     params.setRequireUserAction(
                             PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
-                int id=installer.createSession(params);
+                id=installer.createSession(params);
                 session=installer.openSession(id);
                 connection=openPinnedGitHubAsset(downloadUrl);
                 int response=connection.getResponseCode();
@@ -165,6 +261,22 @@ public final class CharoiteNextInAppInstaller {
                 if(count!=expectedBytes || !expectedDigest.equals(sha.toString()))
                     throw new SecurityException("APK SHA-256 mismatch — install blocked");
                 if(cancel.get())throw new InterruptedException("Download canceled");
+                }
+                if(cancel.get())throw new InterruptedException("Download canceled");
+                if(!phoneDisplay(activity,"commit") || !phoneAtStart || !ownerAlive(activity)) {
+                    held=saved.edit().putInt("id",id).putLong("version",newVersionCode)
+                            .putString("digest",expectedDigest).commit();
+                    if(!held) throw new IllegalStateException("Cannot retain verified download");
+                    MAIN.post(()->{
+                        if(!ownerAlive(activity)) return;
+                        progress.dismiss();
+                        error(activity,"Download verified. Installation paused. Exit DeX, disconnect external displays, "
+                                +"then select Check for updates → Update in app on the phone. Keep it disconnected "
+                                +"until installation finishes. The saved download will be checked again.");
+                    });
+                    return;
+                }
+                if(previous>=0 && !saved.edit().clear().commit()) throw new IllegalStateException("Session state");
                 Intent statusIntent=new Intent(activity,
                         CharoiteNextInstallStatusReceiver.class);
                 statusIntent.setAction(CharoiteNextInstallStatusReceiver.ACTION);
@@ -201,7 +313,7 @@ public final class CharoiteNextInAppInstaller {
                     CharoiteNextInstallStatusReceiver.failed(activity,pendingSession);
                 if(connection!=null)connection.disconnect();
                 if(session!=null){
-                    if(!committed)try{session.abandon();}catch(Exception ignored){}
+                    if(!committed && !held)try{session.abandon();}catch(Exception ignored){}
                     try{session.close();}catch(Exception ignored){}
                 }
                 BUSY.set(false);
@@ -250,21 +362,33 @@ public final class CharoiteNextInAppInstaller {
         throw new SecurityException("Too many GitHub release redirects");
     }
 
+    private static boolean allowApproval(android.content.Context context,int sessionId) {
+        if(phoneDisplay(context,"approval")) return true;
+        try {context.getPackageManager().getPackageInstaller().abandonSession(sessionId);}
+        catch(RuntimeException unavailable) {}
+        CharoiteNextInstallStatusReceiver.failed(context,sessionId);
+        android.widget.Toast.makeText(context,"Installation paused. Exit DeX and disconnect external displays, "
+                +"then check for updates on your phone.",android.widget.Toast.LENGTH_LONG).show();
+        return false;
+    }
+
     public static void showInstallerConfirmation(android.content.Context context,
-            Intent confirmation){
+            Intent confirmation,int sessionId){
         if(confirmation==null)return;
         Activity owner=currentOwner.get();
         if(owner!=null && !owner.isFinishing() && !owner.isDestroyed()){
             MAIN.post(()->{
-                if(!ownerAlive(owner)) { showFallbackApproval(context,confirmation); return; }
+                if(!ownerAlive(owner)) { showFallbackApproval(context,confirmation,sessionId); return; }
+                if(!allowApproval(owner,sessionId)) return;
                 try {owner.startActivity(confirmation);}
-                catch(Exception ignored){showFallbackApproval(context,confirmation);}
+                catch(Exception ignored){showFallbackApproval(context,confirmation,sessionId);}
             });
-        } else showFallbackApproval(context,confirmation);
+        } else showFallbackApproval(context,confirmation,sessionId);
     }
 
     private static void showFallbackApproval(android.content.Context context,
-            Intent confirmation){
+            Intent confirmation,int sessionId){
+        if(!allowApproval(context,sessionId)) return;
         try {
             confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(confirmation);

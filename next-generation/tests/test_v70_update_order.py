@@ -59,7 +59,11 @@ class Harness {
         String getInstallingPackageName(){return source;}
         String getInstallerPackageName(String n){return "com.charoitx";}
     }
+    static class CharoiteNextInAppInstaller {
+        static boolean phoneDisplay(Context c,String stage){return c.phone;}
+    }
     static class Context {
+        boolean phone=true;
         SharedPreferences prefs=new SharedPreferences();
         PackageManager pm=new PackageManager();
         int launches;
@@ -116,6 +120,12 @@ CHECKS = r"""
     }
     public static void main(String[] args){
         // A backup posted by the previous APK can work without a callback or a launch request.
+        Activity external=approved(); external.phone=false;
+        reopen(external,42,false);
+        check(external.launches==0 && !external.prefs.contains("request_ms"));
+        external.phone=true;
+        reopen(external,-1,true);
+        check(external.launches==0 && external.prefs.getLong("manual_display_return",-1)==2);
         Activity backup=approved();
         Intent direct=returnIntent(backup,2); direct.tap=true;
         bootStarted(backup,direct,false); noteLauncher(backup,direct); portalVisible(backup);

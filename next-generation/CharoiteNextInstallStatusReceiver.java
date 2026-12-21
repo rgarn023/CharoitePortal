@@ -388,6 +388,14 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (!recovery && prefs.getBoolean("tap_recovery",false))
                 trace.putString("assistance","installer callback after notification");
             if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
+            if(!CharoiteNextInAppInstaller.phoneDisplay(context,"return")
+                    || prefs.getLong("manual_display_return",-1)==installed) {
+                boolean posted=postReturn(context,returnIntent(context,installed),false);
+                trace.putLong("manual_display_return",installed).putString("dispatch","manual reopen only")
+                        .putString("notice",posted?"posted":"unavailable").putString("progress","installed")
+                        .putString("assistance","display changed or unavailable").commit();
+                return;
+            }
             sampleTasks(context,trace,"task0");
             // A speculative process-start fallback has no installer callback.
             // On recent Android use a direct tap when available. A real callback
@@ -582,7 +590,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             SharedPreferences prefs=state(activity);
             body="Meteorite Alpha update • build "+build+" • API "+Build.VERSION.SDK_INT
-                    +"\n"+returnReport(activity,build);
+                    +"\n"+returnReport(activity,build)+CharoiteNextInAppInstaller.displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")
@@ -646,8 +654,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             else
                 confirmation=(Intent)intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if(confirmation==null) { failed(context,session); return; }
+            if(state(context).getInt("session",-1)!=session) return;
             prepareReturn(context,session);
-            CharoiteNextInAppInstaller.showInstallerConfirmation(context,confirmation);
+            CharoiteNextInAppInstaller.showInstallerConfirmation(context,confirmation,session);
             return;
         }
         if(status==PackageInstaller.STATUS_SUCCESS) {

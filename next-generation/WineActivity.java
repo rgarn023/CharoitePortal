@@ -111,7 +111,10 @@ public final class WineActivity extends Activity {
     private LinearLayout bar93;
     private TextView status93;
     private boolean dismiss93;
-    private int sampledDialog93;
+    private int sampledDialog93, clientWidth93, clientHeight93;
+    private static boolean readableSize93(int width,int height,int clientWidth,int clientHeight) {
+        return width>=100 && height>=64 && clientWidth>=90 && clientHeight>=40;
+    }
     // Win32App uses WS_OVERLAPPEDWINDOW. Wine can negotiate its minimum
     // tracking size (220 x 110) instead of the requested 640 x 480.
     private static boolean mainCandidate93(int style,int owner,int width,int height) {
@@ -164,7 +167,7 @@ public final class WineActivity extends Activity {
         }
     }
     private static String report93(Activity a,int n) {
-        StringBuilder b=new StringBuilder("\nLaunch "+(n>2?n-2:n)+"\n");
+        StringBuilder b=new StringBuilder("\nLaunch "+((n-1)%2+1)+"\n");
         try {
             org.json.JSONObject row=new org.json.JSONObject(new String(checkpoint93(a,n).readFully(),StandardCharsets.UTF_8));
             b.append(row.toString(1)).append('\n');
@@ -185,23 +188,37 @@ public final class WineActivity extends Activity {
             b.append("JNI exit marker ").append(marker).append('\n');
             boolean verified=ok && marker && "running".equals(row.optString("phase"))
                     && row.has("main frame") && row.has("owned dialog after input") && row.has("dialog closed");
-            b.append(verified ? "Window, dialog and exit checks passed. Confirm About text visually.\n"
-                    : "INCOMPLETE — check frames, input and exit evidence.\n");
+            String seen=a.getSharedPreferences("gui93-reading",MODE_PRIVATE).getString("seen"+n,"not confirmed");
+            b.append("About text readable: ").append(seen).append('\n');
+            b.append(verified && n>=5 && "yes".equals(seen)
+                    ? "PASS — visible text confirmed, dialog dismissed and clean exit.\n"
+                    : "INCOMPLETE — require readable text, dialog frames, dismissal and clean exit.\n");
             if(!verified) b.append(tail.substring(Math.max(0,tail.length()-1800)));
         } catch(Exception e) { b.append("Incomplete checkpoint: ").append(e.getClass().getSimpleName()); }
         return b.toString();
     }
     public static void offer93(Activity a) {
         if(!"com.charoitx".equals(a.getPackageName()) || a.isFinishing() || a.isDestroyed()) return;
-        int n=checkpoint93(a,4).getBaseFile().exists()?5:checkpoint93(a,3).getBaseFile().exists()?4:3;
-        String report="V93 retry · Transmission Zero Win32App · x64 Wine/FEX · API "+Build.VERSION.SDK_INT
-                +"\n"+(n>3?report93(a,3):"")+(n>4?report93(a,4):"");
+        int n=checkpoint93(a,6).getBaseFile().exists()?7:checkpoint93(a,5).getBaseFile().exists()?6:5;
+        android.content.SharedPreferences reading=a.getSharedPreferences("gui93-reading",MODE_PRIVATE);
+        String key="seen"+(n-1);
+        if(n>5 && !reading.contains(key)) {
+            new AlertDialog.Builder(a).setTitle("About text · run "+(n-5))
+                    .setMessage("Could you read Transmission Zero inside the Windows About dialog? The Android instructions do not count.")
+                    .setCancelable(false)
+                    .setPositiveButton("Yes",(d,w)->{ reading.edit().putString(key,"yes").apply(); offer93(a); })
+                    .setNegativeButton("No",(d,w)->{ reading.edit().putString(key,"no").apply(); offer93(a); })
+                    .setNeutralButton("Unsure",(d,w)->{ reading.edit().putString(key,"unsure").apply(); offer93(a); }).show();
+            return;
+        }
+        String report="V93 fonts · Transmission Zero Win32App · x64 Wine/FEX · API "+Build.VERSION.SDK_INT
+                +"\n"+(n>5?report93(a,5):"")+(n>6?report93(a,6):"");
         AlertDialog.Builder d=new AlertDialog.Builder(a).setTitle("V93 · Windows GUI")
-                .setMessage((n<=4?"Tap About, check for Transmission Zero, tap OK, then Exit. Each launch uses a fresh private drive.\n":"")+report)
+                .setMessage((n<=6?"Tap About, check for Transmission Zero, tap OK, then Exit. Each launch uses a fresh private drive.\n":"")+report)
                 .setNegativeButton("Close",null);
-        if(n>3) d.setNeutralButton("Copy report",(dialog,w)->a.getSystemService(android.content.ClipboardManager.class)
+        if(n>5) d.setNeutralButton("Copy report",(dialog,w)->a.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("V93",report)));
-        if(n<=4) d.setPositiveButton(n==3?"Run once":"Run again",(dialog,w)->{
+        if(n<=6) d.setPositiveButton(n==5?"Run once":"Run again",(dialog,w)->{
             if(checkpoint93(a,n).getBaseFile().exists()) return;
             a.getSharedPreferences("gui93-return",MODE_PRIVATE).edit().putBoolean("pending",true).apply();
             a.startActivity(new Intent(a,WineActivity.class).putExtra("gui93",n));
@@ -217,7 +234,7 @@ public final class WineActivity extends Activity {
         LinearLayout loading=new LinearLayout(this);
         loading.setOrientation(LinearLayout.VERTICAL);
         TextView text=new TextView(this);
-        text.setText("Preparing Windows GUI test "+(gui93-2)+" of 2…");
+        text.setText("Preparing Windows GUI test "+(gui93-4)+" of 2…");
         loading.addView(text);
         loading.addView(new android.widget.ProgressBar(this));
         setContentView(loading);
@@ -225,8 +242,11 @@ public final class WineActivity extends Activity {
             String result;
             try {
                 result=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.runGui93(this,gui93,(host,args,env)->{
-                    for(String lib:new String[]{"ntdll.so","win32u.so","wineandroid.so"})
+                    for(String lib:new String[]{"ntdll.so","libfreetype.so","win32u.so","wineandroid.so"}) {
+                        note93("loading",lib);
                         System.load(new File(host,"aarch64-unix/"+lib).getAbsolutePath());
+                    }
+                    note93("loading","font-enabled display loaded");
                     note93("phase","running");
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
                         note93("phase","timeout");
@@ -287,7 +307,7 @@ public final class WineActivity extends Activity {
                 || !v.getGlobalVisibleRect(new android.graphics.Rect())) return;
         boolean main=hwnd==main93;
         if(main?mainFrame93:(!mainFrame93 || dialogFrame93 || !requested93 || owners93.get(hwnd)!=main93)) return;
-        if(!main && hwnd!=dialog93) return;
+        if(!main && (hwnd!=dialog93 || !readableSize93(v.getWidth(),v.getHeight(),clientWidth93,clientHeight93))) return;
         Bitmap b=v.getBitmap(160,120);
         if(b==null) return;
         int dark=0,light=0;
@@ -2208,12 +2228,18 @@ public final class WineActivity extends Activity {
                     guidance93("Tap About. Look for Transmission Zero.");
                 } else if(dialog93==0 && dialogCandidate93(style,owner,main93)) {
                     dialog93=hwnd;
+                    clientWidth93=clientHeight93=-1;
                     dismiss93=false;
                     note93("dialog target",geometry);
                     view.bringToFront();
                     guidance93("Check the About text, then tap OK.");
                 } else if(hwnd!=main93 && hwnd!=dialog93 && !evidence93.has("other window")) {
                     note93("other window",geometry);
+                }
+                if(hwnd==dialog93 && (clientWidth93!=clientRight-clientLeft || clientHeight93!=clientBottom-clientTop)) {
+                    clientWidth93=clientRight-clientLeft;
+                    clientHeight93=clientBottom-clientTop;
+                    note93("About client",clientWidth93+"x"+clientHeight93);
                 }
                 view.post(this::fit93);
                 for(int delay:new int[]{250,800,1800}) view.postDelayed(()->sample93(view,hwnd),delay);
@@ -2568,7 +2594,7 @@ public final class WineActivity extends Activity {
     public static void showSavedReports(Activity portal) {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.savedDiagnostics(portal,reports);
-        for(int n=1;n<=2;n++) {
+        for(int n=1;n<=4;n++) {
             final int prior=n;
             if(checkpoint93(portal,n).getBaseFile().exists())
                 reports.put("V93 · Original report "+n,()->new AlertDialog.Builder(portal)
@@ -5973,7 +5999,7 @@ public final class WineActivity extends Activity {
         super.onCreate(state);
         gui93=getIntent().getIntExtra("gui93",0);
         if(gui93!=0) {
-            if(state!=null || gui93<3 || gui93>4 || !"com.charoitx".equals(getPackageName())
+            if(state!=null || gui93<5 || gui93>6 || !"com.charoitx".equals(getPackageName())
                     || checkpoint93(this,gui93).getBaseFile().exists()) {finish();return;}
             start93();
             return;

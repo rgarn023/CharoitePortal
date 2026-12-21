@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy 1363 handoff simulations 3/3 matched
+
+Phone with DeX active held simulated approval. Host 0, IDs [0, 8], valid primary, multi-window false and both desktop flags false at both ends. Focus true, display event true. The second display and the event each independently block approval. This run does not isolate event type or prove a disconnect. Watch records any display addition/removal or a non-primary display change. No live installation or APK used. Disconnected phone passed and both connected cases held. No further static simulation needed. Keep updates phone-only. Next diagnostic improvement is to distinguish event types and timing without invoking the installer. Blackout cause and safe connected installation remain unresolved.
+
 ## 2026-12-21 — Galaxy 1363 external DeX handoff simulation passed
 
 Approval would be held at host 8, multi-window true, IDs [0, 8] throughout. Both desktop flags false, valid primary, focused true, no display event. Previous external ID was 6. The guard correctly handles changing IDs. No APK or installer session. Next isolated simulation is on the handset with DeX still connected. Host 0 and multi-window false with two IDs would isolate the display count check. Do not install while connected. Blackout cause unresolved.

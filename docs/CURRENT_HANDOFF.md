@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1370](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1370) phone-only launch isolation · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50876727570) at ad4b0ddd5844fe95840dda76cb9e5743fa72bfd5. Retain release flags. APK 17471497225, signed debug AAB 17470139128. Local suite and added shortcut test passed. API 37 and installed build 1370 only. A matching pending update, phone-only check and active update notification matching the existing immutable PendingIntent are required to withhold explicit reopening. Sticky decision across both callbacks and recovery. Last update report shows Launch isolation and hold samples. If inactive, do not assume explicit reopening was suppressed. A notification tap is manual. Other versions retain prior policy. DeX install block remains.
+
+Update from 1369 via in-app updater with DeX off, monitor disconnected, notifications enabled. After installation finishes wait 20 seconds without tapping. If still closed tap Open Portal or use Recent apps if unavailable. System → Last update report → choose actual route → Copy report. This does not establish blackout cause or DeX installation safety.
+
 ## 2026-12-21 — Galaxy 1369 phone-only approval timeline passed · automatic startup observed
 
 All six display checks saw only [0]. Verified APK to Android approval callback 316 ms, callback to launch request 506 ms, request to focus loss 68 ms, focus loss to APK replacement 2741 ms including user wait. Sum 3631 ms matches recorded total. No exact tap timestamp. Replacement exit status 0 at −2 ms. Package replaced +385, request +390, session success +402, background launch warning 7 ms into monitoring, no recorded explicit return delivery. Same-task launcher boot +1320, focus +1472, visible +8423 ms. Owner reported boot started on its own.

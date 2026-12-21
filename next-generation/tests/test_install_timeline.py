@@ -35,15 +35,25 @@ class Timeline(unittest.TestCase):
             check(!p.contains("started") && !p.contains("session"));
             check(p.getLong("verified_at",0)==update-8000);
             String old=installTimeline(p,2,update);
-            check(old.contains("8000 ms") && old.contains("unavailable from previous build"));
+            check(old.contains("8000 ms") && old.contains("no markers recorded"));
             check(installTimeline(p,3,update).isEmpty());
             p.edit().putLong("approval_pending_at",update-7900)
               .putLong("approval_launch_at",update-7399).putLong("approval_loss_at",update-7377)
               .putLong("request_ms",543).putLong("delivery_ms",600).putLong("received",2)
               .putLong("focus_ms",802).putLong("visible_ms",7687).apply();
             String report=installTimeline(p,2,update);
-            for(String t:new String[]{"100 ms","501 ms","22 ms","7399 ms","57 ms","6885 ms"})
+            for(String t:new String[]{"100 ms","501 ms","22 ms","7399 ms","7377 ms","57 ms","6885 ms"})
                 check(report.contains(t));
+            check(report.contains("all markers recorded"));
+            p.edit().remove("approval_loss_at").apply();
+            String partial=installTimeline(p,2,update);
+            check(partial.contains("partial") && partial.contains("7399 ms")
+                  && partial.contains("focus loss · not recorded"));
+            p.edit().putLong("approval_launch_at",update-7950).apply();
+            check(installTimeline(p,2,update).contains("inconsistent timestamps"));
+            p.edit().putLong("approval_launch_at",update-7399).putLong("approval_loss_at",update+10).apply();
+            check(installTimeline(p,2,update).contains("inconsistent timestamps"));
+            p.edit().putLong("approval_loss_at",update-7377).apply();
             p.edit().putBoolean("notice_tap",true).apply();
             check(!installTimeline(p,2,update).contains("Automatic return"));
             expect(a,43,3);
@@ -52,6 +62,22 @@ class Timeline(unittest.TestCase):
             for(String k:new String[]{"verified_at","approval_pending_at","approval_launch_at","approval_loss_at"})
                 check(!p.contains(k));
         }
+        // Build 1368: user saw unattended boot, no matching intent delivery.
+        Activity phone=new Activity();
+        SharedPreferences prefs=phone.prefs;
+        prefs.edit().putLong("target",1368).putLong("opened",1368).putLong("attempted",1368)
+             .putLong("request_ms",485).putLong("boot_ms",802).putLong("focus_ms",938)
+             .putLong("visible_ms",7894).putLong("bal_ms",14).apply();
+        String baseline=returnReport(phone,1368);
+        check(baseline.contains("without confirmed return delivery"));
+        for(int choice=-1;choice<=5;choice++) {
+            String answer=observedStartup(choice);
+            check(answer.contains("Boot started on its own")== (choice==0));
+            check(answer.contains("not provided")== (choice<0 || choice>4));
+            check(!prefs.contains("received") && !prefs.contains("delivery_ms"));
+            check(returnReport(phone,1368).equals(baseline));
+        }
+        check(installTimeline(prefs,1368,10000).contains("6956 ms"));
         check(interval(1,1800002).contains("outside"));
         check(interval(100,99).contains("outside"));
         check(interval(0,99).contains("not recorded"));

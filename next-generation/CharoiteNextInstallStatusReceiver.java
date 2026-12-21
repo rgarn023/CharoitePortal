@@ -696,12 +696,27 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         long launch=p.getLong("approval_launch_at",0);
         long loss=p.getLong("approval_loss_at",0);
         String result="\nVerified APK to replacement · "+interval(verified,replaced);
-        if(pending==0 && launch==0 && loss==0)
-            result+="\nApproval timing unavailable from previous build";
-        else result+="\nVerified to approval callback · "+interval(verified,pending)
+        boolean missing=pending<=0 || launch<=0 || loss<=0 || verified<=0 || replaced<=0;
+        boolean ordered=true;
+        long first=0,previous=0;
+        for(long stamp:new long[]{verified,pending,launch,loss,replaced}) {
+            if(stamp<=0) continue;
+            if(first==0) first=stamp;
+            if(stamp<previous || stamp-first>1800000L) ordered=false;
+            previous=stamp;
+        }
+        if(pending==0 && launch==0 && loss==0) {
+            result+="\nApproval timing · no markers recorded";
+        } else if(!ordered) {
+            result+="\nApproval timing · inconsistent timestamps, intervals withheld";
+        } else {
+            result+="\nApproval timing · "+(missing?"partial":"all markers recorded")
+                    +"\nVerified to approval callback · "+interval(verified,pending)
                     +"\nCallback to approval launch request · "+interval(pending,launch)
                     +"\nApproval request to Portal focus loss · "+interval(launch,loss)
+                    +"\nFocus loss to replacement (includes user wait) · "+interval(loss,replaced)
                     +"\nApproval request to replacement (includes user wait) · "+interval(launch,replaced);
+        }
         long request=p.getLong("request_ms",-1), delivery=p.getLong("delivery_ms",-1);
         if(request>=0 && delivery>=request && !p.getBoolean("notice_tap",false)
                 && p.getLong("received",-1)==build)
@@ -712,7 +727,29 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return result;
     }
 
+    // An observation belongs only to the report being copied. It must never
+    // mark an intent received, change the launch policy or persist to a new build.
+    private static final String[] REOPEN_CHOICES={
+        "Boot started on its own", "I tapped Open Portal", "I used Recent apps",
+        "I tapped the app icon", "Other or unsure"
+    };
+
+    static String observedStartup(int choice) {
+        return "\nStartup (user) · "+(choice>=0 && choice<REOPEN_CHOICES.length
+                ? REOPEN_CHOICES[choice] : "not provided");
+    }
+
     public static void showReport(Activity activity) {
+        if(!"com.charoitx".equals(activity.getPackageName()) || activity.isFinishing() || activity.isDestroyed()) return;
+        new AlertDialog.Builder(activity)
+                .setTitle("How did Portal reopen after the last update?")
+                .setItems(REOPEN_CHOICES,(dialog,choice)->displayReportWithAnswer(activity,choice))
+                .setNegativeButton("Skip",(dialog,which)->displayReportWithAnswer(activity,-1))
+                .show();
+    }
+
+    private static void displayReportWithAnswer(Activity activity,int choice) {
+        if(activity.isFinishing() || activity.isDestroyed()) return;
         if(!"com.charoitx".equals(activity.getPackageName())) return;
         String body;
         try {
@@ -720,7 +757,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             SharedPreferences prefs=state(activity);
             body="Meteorite Alpha update • build "+build+" • API "+Build.VERSION.SDK_INT
-                    +"\n"+returnReport(activity,build)+"\nHandoff: "+handoffSummary(prefs,build)
+                    +observedStartup(choice)+"\n"+returnReport(activity,build)
+                    +"\nRecorded handoff · "+handoffSummary(prefs,build)
                     +installTimeline(prefs,build,info.lastUpdateTime)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
@@ -756,7 +794,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             }
             body+="\nReopen shortcut now: "+notificationState(activity);
             body+="\nPortal exits relative to APK update: "+exitSummary(activity,info.lastUpdateTime);
-        } catch(Exception unavailable) { body="Update history unavailable."; }
+        } catch(Exception unavailable) { body="Update history unavailable."+observedStartup(choice); }
         final String report=body;
         AlertDialog.Builder reportBuilder=new AlertDialog.Builder(activity).setTitle("Last update").setMessage(report)
                 .setNegativeButton("Close",null).setPositiveButton("Copy report",(dialog,which)->

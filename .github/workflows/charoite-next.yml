@@ -1996,10 +1996,10 @@ jobs:
           echo "133189f27de5ae3d99ad8ab6694aa4f99dc616d7e0ec62706bcf03d13fada985  $dest/x64-ddraw-drift-v89.exe" | sha256sum --check
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert not r["ordinary_unresolved"] and r["ordinary_symbol_references"]==4534 and len(r["delay_unresolved"])==23' "$dest/symbols.json"
 
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17405132521/zip" > "$RUNNER_TEMP/retry89.zip"
-          echo "0151ed4a6352511ec1e8437d422681ba15b243ab59b5d146c0cf80149948fb56  $RUNNER_TEMP/retry89.zip" | sha256sum --check
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17408304029/zip" > "$RUNNER_TEMP/retry89.zip"
+          echo "f4be25cd6dab596bc7b20f5f8483e320bf29c422e700dd84acb54fee81cddeb1  $RUNNER_TEMP/retry89.zip" | sha256sum --check
           unzip -p "$RUNNER_TEMP/retry89.zip" x64-ddraw-drift-v89.exe > "$dest/retry.exe"
-          echo "65e2f8c5ba64e08b700c9d8c521ba9c184d4dbe43523232a5600557dc2645ee3  $dest/retry.exe" | sha256sum --check
+          echo "cb43305978eeaee58a7f5caaea51a9edb769dae3195c90d6b24609e4d1c8ce46  $dest/retry.exe" | sha256sum --check
 
       - name: Apply the allocated Android version
         env:
@@ -2365,6 +2365,9 @@ jobs:
           grep -Fq 'driftLibrary89();' upstream/app/src/main/java/com/winlator/TouhouEntryActivity.java
           grep -rFq 'dialog.setPositiveButton("Play Again"' upstream/app/src/main/java
           grep -rFq 'Play Again to keep this Portal session open' upstream/app/src/main/java
+          grep -rFq 'exitButton91=keyLabel("Save & Exit"' upstream/app/src/main/java
+          grep -rFq 'CrystalDrift91.exe' upstream/app/src/main/java
+          echo WINE29_V91_FREE_PLAY_PACKAGED=PASS
           echo WINE29_V89_PINNED_DRIFT_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
@@ -3494,7 +3497,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v89/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • Library → Crystal Drift → Play. V90 · Open Last Play Report after a successful run and choose Play Again without closing Portal. Copy the second report."
+              notes="Meteorite Alpha • Library → Crystal Drift → Play. V91 · Free play. Lift both thumbs and tap Save & Exit after scoring. Open Last Play Report and choose Play Again. Save up to 255 hits per play."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v88/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → V88 resume · Crystal Drift. Requires the verified V87 controls save. Play once, check the V88 report, then restart Meteorite Alpha as prompted and reopen V88."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[wine29-v87-controls]")' "$GITHUB_EVENT_PATH" >/dev/null; then

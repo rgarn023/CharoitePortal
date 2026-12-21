@@ -2905,8 +2905,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
         return hex(MessageDigest.getInstance("SHA-256").digest(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
     private static File audioGame89(Context c) throws Exception {
-        String name="CrystalDrift89b.exe";
-        String hash="65e2f8c5ba64e08b700c9d8c521ba9c184d4dbe43523232a5600557dc2645ee3";
+        String name="CrystalDrift91.exe";
+        String hash="cb43305978eeaee58a7f5caaea51a9edb769dae3195c90d6b24609e4d1c8ce46";
         File game=child(disk86(c),"CrystalDrift/"+name);
         if (!game.exists()) stageV28SetupModule(readStandaloneAsset(c,"wine29-v89/retry.exe",524288),game,hash);
         return installed86(c,name,hash);
@@ -2930,7 +2930,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         if (!loader.isFile() || !server.isFile() || !host.equals(host.getCanonicalFile())) throw new SecurityException();
         File log=child(root,"directdraw-v69-native.log");
         // Rotate only this entry's transient evidence, never its saves or another prefix.
-        for (File f:new File[]{log,child(prefix,"drive_c/surface.ready"),child(prefix,"drive_c/primary.bin"),child(prefix,"drive_c/present.bin")}) {
+        for (File f:new File[]{log,child(prefix,"drive_c/surface.ready"),child(prefix,"drive_c/primary.bin"),child(prefix,"drive_c/present.bin"),child(prefix,"drive_c/exit91.req")}) {
             if (!f.exists()) continue;
             if (!f.isFile() || !f.equals(f.getCanonicalFile())) throw new SecurityException();
             java.nio.file.Files.move(f.toPath(),child(root,"previous-"+f.getName()).toPath(),

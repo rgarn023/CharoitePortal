@@ -42,7 +42,7 @@ static BOOL read_exact(const wchar_t *path,void *buf,DWORD n) {
 }
 static int play(void) {
     if(previous!=atoi(getenv("PRIOR"))) return 10;
-    hits=atoi(getenv("HITS")); return hits?253:231;
+    hits=atoi(getenv("HITS")); return hits==256?231:253;
 }
 ''' + GAME[GAME.index('void entry(void)'):]+'''
 int main(void) { entry(); }
@@ -63,7 +63,8 @@ int main(void) { entry(); }
             save('resume.sav',88,167,53,220)
             save('return.sav',88,220,58,278)
             original={p:p.read_bytes() for p in tmp.glob('*.sav')}
-            self.assertEqual(run(278,0),231)
+            self.assertEqual(run(278,256),231)
+            self.assertEqual(run(278,0),227)
             self.assertFalse((tmp/'lib000001.sav').exists())
             prior=278
             for i in range(1,13):

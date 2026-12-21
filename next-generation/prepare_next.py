@@ -379,7 +379,7 @@ ui = ui.replace(library89_anchor, r"""
         libraryArea.addView(tile);
         spacerIn(libraryArea,12);
         tile.addView(label("✦   Crystal Drift",21,FOREGROUND,true));
-        tile.addView(label("METEORITE ALPHA     •     WINDOWS x64     •     V90",11,SAKURA,true));
+        tile.addView(label("METEORITE ALPHA     •     WINDOWS x64     •     V91",11,SAKURA,true));
         boolean pinned=org.winehq.wine.WineActivity.pinned89(this);
         TextView status=label("Checking saved progress…",15,SECONDARY,false);
         tile.addView(status);
@@ -391,7 +391,7 @@ ui = ui.replace(library89_anchor, r"""
         });
         launch.setEnabled(false);
         tile.addView(launch);
-        tile.addView(label("40 seconds  ·  Hold FIRE and steer. Lift on orange, resume both, then lift on green.",13,SECONDARY,false));
+        tile.addView(label("Free play  ·  Hold FIRE and steer. Lift both thumbs and tap Save & Exit. Save up to 255 hits per play.",13,SECONDARY,false));
         if (pinned) {
             tile.addView(outlinedButton("LAST PLAY REPORT",()->org.winehq.wine.WineActivity.report89(this)));
             tile.addView(label("After a successful play, open Last Play Report and choose Play Again to keep this Portal session open.",13,SECONDARY,false));

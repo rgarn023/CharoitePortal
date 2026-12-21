@@ -517,6 +517,40 @@ public final class WineActivity extends Activity {
     }
 
     private int sampled87, strip87, timer87;
+    private TextView exitButton91;
+    private boolean exitRequested91,manual91;
+    private String exitError91;
+
+    // Extend the unsigned fields from the texture across wraps during free play.
+    static int unwrap91(int prior,int raw,int modulus) {
+        if (raw<0 || raw>=modulus) return -1;
+        int delta=(raw-prior)&(modulus-1);
+        return delta>modulus/2 ? -1 : prior+delta;
+    }
+
+    private void requestExit91(boolean manual) {
+        if (session86!=9 || exitRequested91 || driftDone) return;
+        if (manual && (driftMask!=0 || driftLastEcho!=0 || keysCancelled)) return;
+        try {
+            File signal=new File(retryDrive87(this,9),"exit91.req");
+            if (!signal.equals(signal.getCanonicalFile()) || !signal.createNewFile())
+                throw new IOException("Exit signal unavailable");
+            manual91=manual;
+            exitRequested91=true;
+            exitError91=null;
+        } catch (IOException failure) {
+            exitError91="Exit failed · tap to retry";
+        }
+        updateDrift();
+        saveDrift();
+    }
+
+    static boolean verified91(boolean requested,boolean manual,boolean released,boolean complete,
+            boolean cancelled,int frames,int shots,int hits,int exit) {
+        return requested && manual && released && complete && !cancelled && frames>=2 &&
+                hits>=0 && hits<=255 && shots>=hits && exit==(hits==0 ? 227 : 253);
+    }
+
     private boolean pad87;
     private void sampleDrift(TextureView view, int hwnd) {
         if (keysCancelled || driftDone || !validTapWindow(view,hwnd)
@@ -532,12 +566,20 @@ public final class WineActivity extends Activity {
         if (session86>=6) {
             sampled87++;
             if (data!=0) strip87++;
-            if (seconds>=0 && seconds<=40) timer87++;
+            if (seconds>=0 && (session86==9 || seconds<=40)) timer87++;
             if (keysFrames==0 && (sampled87==10 || sampled87%100==0)) saveDrift();
         }
-        if (seconds<playSeconds || seconds>(shortDrift() ? 40 : 90)) return;
+        if (session86==9) {
+            if (data==0) return;
+            seconds=unwrap91(playSeconds,seconds,128);
+            if (seconds<0) return;
+        } else if (seconds<playSeconds || seconds>(shortDrift() ? 40 : 90)) return;
         int serial=(int)(data>>>6 & 4095), echo=(int)(data>>>18 & 31);
         int shots=(int)(data>>>50 & 1023), hits=(int)(data>>>42 & 255);
+        if (session86==9) {
+            serial=unwrap91(driftSerial,serial,4096);
+            shots=unwrap91(driftShots,shots,1024);
+        }
         if (serial<=driftSerial || shots<driftShots || hits<driftHits || hits>shots) return;
         int x=(int)(data>>>23 & 1023), y=(int)(data>>>33 & 511);
         long now=android.os.SystemClock.uptimeMillis();
@@ -624,6 +666,7 @@ public final class WineActivity extends Activity {
         try {
             org.json.JSONObject row=directDrawV76 ? readV76(this) : directDrawV69 ? readV69(this) : directDrawV67 ? readV67(this) : directDrawV66 ? readV66(this) : readV65(this);
             if (!"fixture".equals(row.getString("phase")) || row.getInt("pid")!=android.os.Process.myPid()) return;
+            if (session86==9) row.put("exit91",exitRequested91).put("manual91",manual91);
             if (session86>=6) row.put("samples87",sampled87).put("strip87",strip87)
                     .put("timer87",timer87).put("pad87",pad87);
             row.put("frames",keysFrames).put("hwnd",keysHwnd).put("sent",keysSent)
@@ -673,7 +716,13 @@ public final class WineActivity extends Activity {
         keysView.setScaleY(scale);
         keysView.setTranslationX((width-640*scale)/2);
         int top=50+Math.round(410*scale);
-        keysPrompt=keyLabel("",width,104,40,top,desktop);
+        int promptWidth=session86==9 ? width*3/5 : width;
+        keysPrompt=keyLabel("",promptWidth,104,40,top,desktop);
+        if (session86==9) {
+            exitButton91=keyLabel("Save & Exit",width-promptWidth-8,104,48+promptWidth,top,desktop);
+            exitButton91.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(38,width/23));
+            exitButton91.setOnClickListener(v->requestExit91(true));
+        }
         keysPrompt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(36,width/23));
         FrameLayout pad=new FrameLayout(this);
         pad.setMotionEventSplittingEnabled(false);
@@ -703,6 +752,18 @@ public final class WineActivity extends Activity {
         for (int i=0;i<9;i++) driftCells[i].setBackgroundColor(DRIFT_PAD[i]==(driftMask&15) ? 0xff7248be : 0xff30204e);
         actionPad.setBackgroundColor((driftMask&16)!=0 ? 0xffb64263 : 0xff582653);
         keysPrompt.setBackgroundColor(driftReady && driftOverlap ? 0xff116349 : 0xff201632);
+        if (session86==9 && exitButton91!=null) {
+            boolean idle=driftMask==0 && driftLastEcho==0;
+            boolean enabled=idle && !keysCancelled && !exitRequested91 && !driftDone;
+            exitButton91.setEnabled(enabled);
+            exitButton91.setBackgroundColor(enabled ? 0xff116349 : 0xff423552);
+            exitButton91.setText(exitRequested91 ? "Closing…" : "Save & Exit");
+            String hint=keysCancelled ? keysReason : exitError91!=null ? exitError91 :
+                    exitRequested91 ? "Finishing…" : !idle ? "Lift to exit" :
+                    driftHits==255 ? "Limit reached" : driftHits==0 ? "FIRE to score" : "Ready to save";
+            keysPrompt.setText(playSeconds+" s  ·  "+driftHits+"/255\n"+hint);
+            return;
+        }
         if (timedDrift()) {
             if (directDrawV76 && cycle.requested>=0 && !cycle.running && !keysCancelled) {
                 keysPrompt.setBackgroundColor(0xff924216);
@@ -726,12 +787,13 @@ public final class WineActivity extends Activity {
         for (int i=0;i<DRIFT_CODES.length;i++) if ((driftMask & (1<<i))!=0)
             wine_keyboard_event(keysHwnd,android.view.KeyEvent.ACTION_UP,DRIFT_CODES[i],0);
         directionId=actionId=-1;
+        if (session86==9) requestExit91(false);
         updateDrift();
         saveDrift();
     }
 
     private boolean handleDrift(android.view.MotionEvent event,int width,int height) {
-        if (keysCancelled || driftDone) return true;
+        if (keysCancelled || driftDone || exitRequested91) return true;
         if (directDrawV76 && cycle.requested>=0 && cycle.releasedAt<0) {
             int eventType=event.getActionMasked();
             if (eventType==android.view.MotionEvent.ACTION_CANCEL) releaseForBackground("touch cancel");
@@ -1131,6 +1193,10 @@ public final class WineActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (session86==9 && keysFrames>0 && !driftDone && !exitRequested91) {
+            releaseDriftKeys();
+            requestExit91(false);
+        }
         if (directDrawV76 && !keysCancelled && !driftDone && keysFrames>0) {
             if (cycle.requested<0 || cycle.pausedAt>=0) cancelDrift("Unexpected pause outside the test transition");
             else {
@@ -3528,6 +3594,7 @@ public final class WineActivity extends Activity {
     }
     private static int verify86(Activity portal,int n,int prior,StringBuilder text) throws Exception {
         org.json.JSONObject r=row86(portal,n);
+        boolean free=n==9 && r.optBoolean("free91");
         int hits=r.optInt("hits");
         text.append("\nSession ").append(n).append(" · Portal PID ").append(r.optInt("portal"))
             .append(" · ").append(r.optString("phase")).append('\n');
@@ -3536,14 +3603,17 @@ public final class WineActivity extends Activity {
             text.append(detail.substring(Math.max(0,detail.length()-1400))).append('\n');
             throw new IOException("Game launch incomplete");
         }
-        if (n==9 && r.optBoolean("audioRetry89")) text.append(r.optBoolean("display89") ? "CrystalDrift89b" : "CrystalDrift89a").append(" · Wine audio registration completed · prior hits ").append(prior).append('\n');
+        if (n==9 && r.optBoolean("audioRetry89")) text.append(free ? "CrystalDrift91" : r.optBoolean("display89") ? "CrystalDrift89b" : "CrystalDrift89a").append(" · Wine audio registration completed · prior hits ").append(prior).append('\n');
         if (n>=6) text.append("Samples / frame strip / timer strip / controls shown: ")
                 .append(r.optInt("samples87")).append(" / ").append(r.optInt("strip87")).append(" / ")
                 .append(r.optInt("timer87")).append(" / ").append(r.optBoolean("pad87")).append('\n');
         text.append(n==9 ? "Library · CrystalDrift89.exe and earlier saves verified\n" : n==8 ? "Original Resume88.exe hash verified · reopened without staging\n" : n==7 ? "Resume88.exe verified · existing game folder\n" : n==6 ? "Reopened installed alignment game · files verified\n" : n==5 ? "Alignment patch exit 89 · installed files verified\n" : n==4 ? "Patch exit 88 · original and patched files verified\n" : n==3 ? "Upgrade exit 87 · selected EXE and resource matched\n" : (n==1 ? "Setup exit 86 · " : "Reopened · ")+"installed EXE and stars matched\n")
             .append("Seconds / frames / shots / hits: ").append(r.optInt("seconds")).append(" / ")
             .append(r.optInt("frames")).append(" / ").append(r.optInt("shots")).append(" / ").append(hits)
-            .append("\nPause / neutral / new fire / movement: ").append(r.optBoolean("pause")).append(" / ")
+            .append('\n');
+        if (free) text.append("Exit requested / manual / released / final frame: ").append(r.optBoolean("exit91")).append(" / ")
+                .append(r.optBoolean("manual91")).append(" / ").append(r.optBoolean("released")).append(" / ").append(r.optBoolean("complete")).append('\n');
+        else text.append("Pause / neutral / new fire / movement: ").append(r.optBoolean("pause")).append(" / ")
             .append(r.optBoolean("neutral")).append(" / ").append(r.optBoolean("freshFire")).append(" / ")
             .append(r.optBoolean("freshMove")).append('\n');
         boolean normal=false;
@@ -3555,7 +3625,7 @@ public final class WineActivity extends Activity {
                         || e.getPid()!=r.getInt("pid") || e.getTimestamp()<r.getLong("timestamp")) continue;
                 text.append("Android reason / exit: ").append(e.getReason()).append(" / ").append(e.getStatus()).append('\n');
                 if (e.getReason()==ApplicationExitInfo.REASON_EXIT_SELF) observed=e.getStatus();
-                normal=observed==253;
+                normal=observed==253 || (free && observed==227 && hits==0);
                 break;
             }
         }
@@ -3603,16 +3673,23 @@ public final class WineActivity extends Activity {
         if (!normal) throw new IOException(observed<0 ? "Normal display exit unavailable" : "Windows exit "+observed+" (expected 253)");
         if (!marker) throw new IOException("Missing JNI exit marker");
         if (!primary) throw new IOException("Missing primary surface evidence");
-        if (r.optBoolean("cancelled") || r.optInt("seconds")!=40 || r.optInt("frames")<3
-                || r.optInt("shots")<3 || hits<=r.optInt("pauseHits") || r.optInt("pauseHits")<=0
-                || (r.optInt("pauseRelease")&16)==0 || r.optLong("response",-1)<0)
-            throw new IOException("Missing gameplay evidence");
-        for (String key:new String[]{"pause","neutral","freshFire","freshMove","overlap","moved","released","complete"})
-            if (!r.optBoolean(key)) throw new IOException("Missing "+key);
+        if (free) {
+            if (!verified91(r.optBoolean("exit91"),r.optBoolean("manual91"),r.optBoolean("released"),
+                    r.optBoolean("complete"),r.optBoolean("cancelled"),r.optInt("frames"),
+                    r.optInt("shots"),hits,observed))
+                throw new IOException("Manual exit unconfirmed. Check the Library score.");
+        } else {
+            if (r.optBoolean("cancelled") || r.optInt("seconds")!=40 || r.optInt("frames")<3
+                    || r.optInt("shots")<3 || hits<=r.optInt("pauseHits") || r.optInt("pauseHits")<=0
+                    || (r.optInt("pauseRelease")&16)==0 || r.optLong("response",-1)<0)
+                throw new IOException("Missing gameplay evidence");
+            for (String key:new String[]{"pause","neutral","freshFire","freshMove","overlap","moved","released","complete"})
+                if (!r.optBoolean(key)) throw new IOException("Missing "+key);
+        }
         int total;
         if (n==9) {
             int[] state=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.libraryState89(portal);
-            if (state[0]!=r.getInt("play") || state[1]!=prior+hits)
+            if (state[0]!=r.getInt("play")-(free && hits==0 ? 1 : 0) || state[1]!=prior+hits)
                 throw new IOException("Library score did not match gameplay");
             total=state[1];
         } else total=n>=7 ? com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.score88(portal,n==8,prior,hits)
@@ -3679,7 +3756,7 @@ public final class WineActivity extends Activity {
             int[] state=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.libraryState89(p);
             AtomicFile f=checkpoint86(p,9);
             org.json.JSONObject row=new org.json.JSONObject().put("phase","reserved")
-                    .put("session90",portal90).put("portal",android.os.Process.myPid()).put("build",build86(p))
+                    .put("free91",true).put("session90",portal90).put("portal",android.os.Process.myPid()).put("build",build86(p))
                     .put("prior",state[1]).put("display89",true).put("audioRetry89",true).put("play",state[0]+1);
             if (verified!=null) {
                 org.json.JSONObject current=row86(p,9);
@@ -3693,7 +3770,7 @@ public final class WineActivity extends Activity {
                     throw new IOException("Last play changed. Open the latest report.");
                 // Keep only one validated predecessor, never a recursive report history.
                 org.json.JSONObject first=new org.json.JSONObject();
-                for (String key:new String[]{"session90","build","portal","pid","play","prior","hits","frames"})
+                for (String key:new String[]{"session90","build","portal","pid","play","prior","hits","frames","seconds"})
                     first.put(key,verified.get(key));
                 row.put("first90",first);
             }
@@ -3709,18 +3786,20 @@ public final class WineActivity extends Activity {
             if (!checkpoint86(p,9).getBaseFile().isFile()) throw new IOException("No Library play recorded yet");
             org.json.JSONObject row=row86(p,9);
             boolean modern=row.has("session90");
-            text.append(modern ? "V90" : "V89").append(" · Crystal Drift · Library · x64 / FEX · CPU\n");
+            text.append(row.optBoolean("free91") ? "V91" : modern ? "V90" : "V89").append(" · Crystal Drift · Library · x64 / FEX · CPU\n");
             text.append("Build ").append(row.getLong("build")).append(" · API ").append(Build.VERSION.SDK_INT)
                 .append(" · Library play ").append(row.getInt("play")).append('\n');
             org.json.JSONObject first=row.optJSONObject("first90");
             if (first!=null) {
-                text.append("Verified play ").append(first.getInt("play")).append(" · frames ").append(first.getInt("frames"))
+                text.append("Verified play ").append(first.getInt("play")).append(first.has("seconds") ? " · "+first.getInt("seconds")+" s" : "").append(" · frames ").append(first.getInt("frames"))
                     .append(" · hits ").append(first.getInt("prior")).append(" + ").append(first.getInt("hits"))
                     .append(" = ").append(first.getInt("prior")+first.getInt("hits")).append('\n')
                     .append("Display PID before / after: ").append(first.getInt("pid")).append(" / ").append(row.optInt("pid")).append('\n');
             }
             int total=verify86(p,9,row.getInt("prior"),text);
-            if (first!=null) {
+            if (row.optBoolean("free91") && row.getInt("hits")==0) {
+                text.append("Exit verified · no new hits. Score unchanged. Start another game from the Library.");
+            } else if (first!=null) {
                 if (!pair90(first.getString("session90"),row.getString("session90"),first.getLong("build"),row.getLong("build"),
                         first.getInt("portal"),row.getInt("portal"),first.getInt("pid"),row.getInt("pid"),
                         first.getInt("play"),row.getInt("play"),first.getInt("prior"),first.getInt("hits"),row.getInt("prior")))
@@ -3728,12 +3807,13 @@ public final class WineActivity extends Activity {
                 text.append("RESULT: PASS — Play Again verified in one Portal process with a fresh Wine display process. Saved hits ")
                     .append(first.getInt("prior")).append(" → ").append(row.getInt("prior")).append(" → ").append(total).append('.');
             } else {
-                text.append("RESULT: PASS — Library launch, controls, pause recovery, waveOut and saved score verified.");
+                text.append(row.optBoolean("free91") ? "RESULT: PASS — manual Save & Exit, waveOut and saved score verified." :
+                        "RESULT: PASS — Library launch, controls, pause recovery, waveOut and saved score verified.");
             }
-            if (modern && portal90.equals(row.optString("session90")) && row.getLong("build")==build86(p)) {
+            if (modern && row.optInt("hits")>0 && portal90.equals(row.optString("session90")) && row.getLong("build")==build86(p)) {
                 if (first==null) text.append("\nSelect Play Again here to check a second launch without closing Portal.");
                 dialog.setPositiveButton("Play Again",(d,w)->launch90(p,row));
-            } else if (modern) text.append("\nOpen Play from the Library to start a new pair.");
+            } else if (modern && row.optInt("hits")>0) text.append("\nOpen Play from the Library to start a new pair.");
         } catch (Exception failure) {
             text.append("RESULT: NOT VERIFIED — ").append(failure instanceof IOException ? failure.getMessage() : failure.getClass().getSimpleName());
         }
@@ -3923,7 +4003,7 @@ public final class WineActivity extends Activity {
             if (previous.getLong("build")!=build86(context)) throw new IOException("Build changed");
             row.put("portal",previous.getInt("portal"));
             if (((WineActivity)context).session86==9)
-                row.put("session90",previous.opt("session90")).put("first90",previous.opt("first90"))
+                row.put("free91",previous.optBoolean("free91")).put("session90",previous.opt("session90")).put("first90",previous.opt("first90"))
                     .put("display89",previous.optBoolean("display89")).put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
         }
         row.put("phase", phase);
@@ -6158,7 +6238,20 @@ public final class WineActivity extends Activity {
         }
         recordV69(this, "fixture", "Starting x64 Crystal Drift waveOut stream, 48 kHz stereo, six buffers, expected status 253.");
         android.os.Handler timeout = new android.os.Handler(android.os.Looper.getMainLooper());
-        Runnable stop = () -> android.os.Process.killProcess(android.os.Process.myPid());
+        // A healthy Library game has no duration limit. Keep the isolated
+        // host watchdog for missing frames, stalled shutdown and legacy tests.
+        Runnable stop = new Runnable() {
+            private int previousFrames;
+            @Override public void run() {
+                if (session86==9 && keysFrames>previousFrames &&
+                        pad87 && !isDestroyed()) {
+                    previousFrames=keysFrames;
+                    timeout.postDelayed(this,30000);
+                    return;
+                }
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        };
         timeout.postDelayed(stop, 135000);
         try { wine_init(command, environment); }
         finally { timeout.removeCallbacks(stop); }

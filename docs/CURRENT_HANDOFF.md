@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1366](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1366) separate activity switch · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50857630403) at 56df3b4bff23741ea12c18ca7c64b6fd1372245b. Keep build flags. Verified APK artifact 17462966627 and signed debug AAB 17461529806. 25 local tests passed including 256 combinations of lifecycle, focus and continuity evidence. Test activity switch starts a private Portal activity in the same task after 1.5 seconds, requests finish 2 seconds after creation and observes for 6 seconds total. Records task/display IDs, pause/resume, test focus, final focus and display callbacks. Last result retained in process. No PackageInstaller access from the test. Original dialog simulation still available.
+
+Update in place only with DeX off and monitor disconnected. After install, reconnect DeX. Use Portal on the phone first, System → Test activity switch → Start check, leave untouched six seconds then Copy. Compare with the external monitor while phone stays awake. Simulation does not establish installation safety. Keep real connected updates disabled. No storage reset, preserve stable Portal and all runtime data. V93 remains passed.
+
 ## 2026-12-21 — Galaxy 1365 focus simulation 2/2 · both connected cases held approval
 
 External host 10, multi-window true, both displays state 2. Show +1501, Portal lost +1546, dialog focused +1563, dismiss +3501 and regain +3529 ms. No callbacks in 5001 ms. Both hosts took 62 ms from show to dialog focus. Regain 28 ms external versus 32 ms handset. Display callbacks 0/0/0 versus 4/6/0. Focus transfer occurred without any display changes on the monitor. A false blocking-event flag does not allow approval with two displays present.

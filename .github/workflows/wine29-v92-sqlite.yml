@@ -1,0 +1,60 @@
+name: Wine29 V92 SQLite Windows x64 import check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wine29-v92-sqlite.yml']
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify official SQLite 3.55.0 Windows x64 shell without executing it
+        run: |
+          set -euo pipefail
+          mkdir out
+          url=https://www.sqlite.org/2026/sqlite-tools-win-x64-3550000.zip
+          curl -fLsS --retry 2 --max-time 120 "$url" -o tools.zip
+          python3 - <<'PY'
+          import hashlib,zipfile,pathlib
+          data=pathlib.Path('tools.zip').read_bytes()
+          assert hashlib.sha3_256(data).hexdigest()=='44f171f4e6a60b71f07863c30047862cf0a0d0dc980e9db2c11bb14ed447d890'
+          with zipfile.ZipFile('tools.zip') as z:
+              exe=z.read('sqlite3.exe')
+              assert 1000000<len(exe)<8388608
+              pathlib.Path('out/sqlite3.exe').write_bytes(exe)
+          PY
+          echo "$url" > out/ORIGIN.txt
+          sha256sum out/sqlite3.exe
+          python3 -m pip install pefile==2024.8.26
+          curl -fLsS --retry 3 --max-time 360 https://github.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc1348/Charoite-Next-Android.apk -o app.apk
+          echo 'b721e43a6b47859e9c810d233a447c46a18792581497f26b8246d5ef537848c5  app.apk' | sha256sum -c -
+          PYTHONPATH=next-generation/wine29-imports python3 - <<'PY'
+          import json,zipfile,pathlib,pefile
+          import directdraw_symbols as sym
+          prefix='assets/charoite-next/wine29-sealed012/modules/pe_arm64ec_'
+          with zipfile.ZipFile('app.apk') as apk:
+              raw={n[len(prefix):-4]:apk.read(n) for n in apk.namelist() if n.startswith(prefix) and n.endswith('.dll.bin')}
+              assert len(raw)==34
+          exe='sqlite3.exe'
+          raw[exe]=pathlib.Path('out',exe).read_bytes()
+          pe=pefile.PE(data=raw[exe])
+          assert pe.FILE_HEADER.Machine==0x8664
+          print('Imports', [m.dll for m in pe.DIRECTORY_ENTRY_IMPORT])
+          images={n:sym.parse_pe(data) for n,data in raw.items()}
+          report=sym.audit_graph(images,[exe],sym.parse_apiset(raw['apisetschema.dll']))
+          print('V92_AUDIT',report['ordinary_symbol_references'],len(report['delay_unresolved']),report['ordinary_unresolved'][:10])
+          assert not report['ordinary_unresolved'] and not report['delay_unresolved']
+          pathlib.Path('out/symbols.json').write_text(json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wine29-v92-SQLite
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

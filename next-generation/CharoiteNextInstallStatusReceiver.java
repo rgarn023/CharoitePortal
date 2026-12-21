@@ -59,6 +59,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
+                .remove("control_build").remove("control_ms").remove("control_reason")
                 .remove("verified_at").remove("approval_pending_at").remove("approval_launch_at")
                 .remove("approval_loss_at").remove("dispatch").remove("backup").remove("v70_session")
                 .remove("process_task").remove("process_task_id").remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
@@ -169,6 +170,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     public static String returnReport(Context context,long build) {
         SharedPreferences prefs=state(context);
         String label="Update return: ";
+        if(prefs.getLong("control_build",-1)==build && prefs.getLong("received",-1)!=build)
+            return label+(prefs.getLong("opened",-1)==build
+                    ? "Portal opened without an explicit launch request" : "waiting for Portal to open");
         if(prefs.getLong("target",-1)==build && prefs.getLong("manual_display_return",-1)==build
                 && prefs.getLong("received",-1)!=build)
             return label+"display guard held automatic return"+(prefs.getLong("opened",-1)==build
@@ -316,6 +320,25 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         } catch(RuntimeException unavailable) { return "unknown"; }
     }
 
+    // Inspect the pre-existing update shortcut without creating or modifying it.
+    private static boolean matchingShortcut(Context context,long build) {
+        try {
+            if(!canNotify(context)) return false;
+            PendingIntent existing=PendingIntent.getActivity(context,NOTICE,
+                    returnIntent(context,build).putExtra(NOTICE_TAP,true),
+                    PendingIntent.FLAG_NO_CREATE|PendingIntent.FLAG_IMMUTABLE);
+            if(existing==null) return false;
+            NotificationManager manager=context.getSystemService(NotificationManager.class);
+            for(android.service.notification.StatusBarNotification item:manager.getActiveNotifications()) {
+                if(item.getId()!=NOTICE || item.getTag()!=null) continue;
+                Notification notification=item.getNotification();
+                return CHANNEL.equals(notification.getChannelId())
+                        && existing.equals(notification.contentIntent);
+            }
+        } catch(RuntimeException unavailable) { return false; }
+        return false;
+    }
+
     private static Notification.Builder updateBuilder(Context context) {
         if(Build.VERSION.SDK_INT<26) return new Notification.Builder(context);
         NotificationManager manager=context.getSystemService(NotificationManager.class);
@@ -376,7 +399,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (prefs.getInt("session",-1)<0 || prefs.getBoolean("tap_recovery",false)) return false;
             PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
             long build=info.getLongVersionCode();
-            if (prefs.getLong("expected",-1)!=build || prefs.getLong("target",-1)!=build) return false;
+            if (prefs.getLong("expected",-1)!=build || prefs.getLong("target",-1)!=build
+                    || prefs.getLong("control_build",-1)==build) return false;
             long delay=System.currentTimeMillis()-info.lastUpdateTime;
             if (!prefs.contains("process_ms")) {
                 SharedPreferences.Editor first=prefs.edit().putLong("process_ms",delay);
@@ -449,6 +473,14 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (!prefs.contains(event)) trace.putLong(event,now-info.lastUpdateTime);
             preserveStart(prefs,trace,installed);
             if (pending>=0) trace.putInt("v70_session",pending);
+            // Both real callbacks and the process-start fallback converge here.
+            // Once enrolled, retain the decision even after a tap, dismissal or restart.
+            if(prefs.getLong("control_build",-1)==installed) {
+                if(!recovery && !prefs.contains("callback"))
+                    trace.putString("callback",replaced ? "package replaced" : "session success");
+                trace.apply();
+                return;
+            }
             if (reason!=null) {
                 if (prefs.getLong("target",-1)==installed) {
                     if (!recovery && !prefs.contains("callback"))
@@ -474,6 +506,24 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 return;
             }
             sampleTasks(context,trace,"task0");
+            // One-build phone-only experiment. Keep expected/session until Portal
+            // opens so a real shortcut tap can be attributed without marking attempted.
+            if(installed==1370 && Build.VERSION.SDK_INT==37 && pending>=0
+                    && prefs.getLong("target",-1)==installed) {
+                boolean posted="posted".equals(prefs.getString("backup",""))
+                        || prefs.getBoolean("tap_recovery",false);
+                if(posted && matchingShortcut(context,installed)) {
+                    if(!trace.putLong("control_build",installed)
+                            .putLong("control_ms",System.currentTimeMillis()-info.lastUpdateTime)
+                            .putString("control_reason",recovery?"process fallback":"installer callback")
+                            .putString("dispatch","withheld for one-build test")
+                            .putString("notice","active, matching Open Portal shortcut")
+                            .putString("progress","installed").commit()) return;
+                    watchReturn(context,installed);
+                    return;
+                }
+                trace.putString("control_reason","not enrolled, active shortcut unconfirmed");
+            }
             // A speculative process-start fallback has no installer callback.
             // On recent Android use a direct tap when available. A real callback
             // can still arrive later and run the normal deduplicated return.
@@ -522,7 +572,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     static boolean checkReturn(Context context,long build,boolean last) {
         SharedPreferences prefs=state(context);
         String key=last ? "check15" : "check4";
-        if (prefs.getLong("target",-1)!=build || prefs.getLong("attempted",-1)!=build
+        if (prefs.getLong("target",-1)!=build
+                || (prefs.getLong("attempted",-1)!=build && prefs.getLong("control_build",-1)!=build)
                 || prefs.contains(key)) return false;
         boolean visible=prefs.getLong("opened",-1)==build;
         boolean focused=prefs.contains("focus_ms");
@@ -672,6 +723,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(prefs.getLong("target",-1)!=build) return "No matching in-app update";
         if(prefs.getLong("received",-1)==build)
             return prefs.getBoolean("notice_tap",false) ? "Open Portal notification received" : "Automatic return intent received";
+        if(prefs.getLong("control_build",-1)==build) return "No launch requested, reopen shortcut verified";
         if(prefs.getLong("manual_display_return",-1)==build) return "Automatic return held for display change";
         if(prefs.contains("request_ms")) return "Return requested, delivery unconfirmed";
         if(prefs.contains("skip")) return "Launch skipped, "+prefs.getString("skip","");
@@ -761,13 +813,16 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nRecorded handoff · "+handoffSummary(prefs,build)
                     +installTimeline(prefs,build,info.lastUpdateTime)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
+                boolean control=prefs.getLong("control_build",-1)==build;
+                if(build==1370) body+="\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                        +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")
                     +"\nReturn callback: "+prefs.getString("callback","not recorded")
                     +"\nLaunch: "+prefs.getString("dispatch","not recorded")
                     +"\nReturn delivery: "+prefs.getString("delivery_route","not observed")
                     +(prefs.getLong("received",-1)==build ? (prefs.getBoolean("notice_tap",false) ? " (notification)" : " (automatic intent)") : "")
-                    +"\nAfter request at 4s / 15s: "+prefs.getString("check4","not sampled")+" / "+prefs.getString("check15","not sampled")
+                    +(control?"\nAfter hold at 4s / 15s: ":"\nAfter request at 4s / 15s: ")+prefs.getString("check4","not sampled")+" / "+prefs.getString("check15","not sampled")
                     +"\nRecovery: "+prefs.getString("assistance","none recorded")
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
                     +" / "+prefs.getString("notice","unknown")

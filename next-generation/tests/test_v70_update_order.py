@@ -10,6 +10,68 @@ SOURCE = (ROOT / "CharoiteNextInstallStatusReceiver.java").read_text()
 
 
 class ReturnOrder(unittest.TestCase):
+    def test_match_existing_notification(self):
+        start=SOURCE.index('    private static boolean matchingShortcut(')
+        method=SOURCE[start:SOURCE.index('    private static Notification.Builder updateBuilder',start)]
+        src=r"""
+class Shortcut {
+    static final String CHANNEL="next_update_complete",NOTICE_TAP="tap";
+    static final int NOTICE=27412;
+    static boolean enabled=true;
+    static boolean canNotify(Context c){return enabled;}
+    static class Intent {Intent putExtra(String name,boolean value){return this;}}
+    static Intent returnIntent(Context c,long b){return new Intent();}
+    static class PendingIntent {
+        static final int FLAG_NO_CREATE=1,FLAG_IMMUTABLE=2;
+        static PendingIntent getActivity(Context c,int id,Intent i,int flags){
+            if(id!=NOTICE || flags!=3)throw new AssertionError();
+            return c.existing;
+        }
+    }
+    static class Context {
+        PendingIntent existing=new PendingIntent();
+        NotificationManager manager=new NotificationManager();
+        NotificationManager getSystemService(Class<?> c){return manager;}
+    }
+    static class Notification {
+        String channel=CHANNEL;
+        PendingIntent contentIntent;
+        String getChannelId(){return channel;}
+    }
+    static class Item {
+        int id=NOTICE; String tag;
+        Notification n=new Notification();
+        int getId(){return id;}
+        String getTag(){return tag;}
+        Notification getNotification(){return n;}
+    }
+    static class NotificationManager {
+        Item item=new Item();
+        Item[] getActiveNotifications(){return new Item[]{item};}
+    }
+""" + method.replace("android.service.notification.StatusBarNotification","Item") + """
+    public static void main(String[] args){
+        for(int i=0;i<8;i++){
+            Context c=new Context();
+            Item item=c.manager.item;
+            item.n.contentIntent=c.existing;
+            enabled=i!=1;
+            if(i==2)c.existing=null;
+            if(i==3)item.id=27413;
+            if(i==4)item.tag="unrelated";
+            if(i==5)item.n.channel="different";
+            if(i==6)item.n.contentIntent=new PendingIntent();
+            if(i==7)c.manager=null;
+            if(matchingShortcut(c,1370)!=(i==0))throw new AssertionError(i);
+        }
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/'Shortcut.java'
+            source.write_text(src)
+            subprocess.run(['java','-XX:-UsePerfData',str(source)],check=True,timeout=45)
+
     @unittest.skipUnless(shutil.which("java"),"Java source launcher unavailable")
     def test_callbacks(self):
         def part(start,end):
@@ -86,7 +148,8 @@ class Harness {
         String getAction(){return action;}
         boolean tap;
         boolean hasExtra(String k){return true;}
-        long getLongExtra(String k,long d){return 2L;}
+        long version=2;
+        long getLongExtra(String k,long d){return version;}
         boolean getBooleanExtra(String k,boolean d){return tap;}
     }
     static class Build {static class VERSION {static int SDK_INT=37;}}
@@ -98,6 +161,7 @@ class Harness {
     static String shortcut="absent";
     static String activeNotice(Context c,int id){check(id==NOTICE);return shortcut;}
     static void cancelNotice(Context c){}
+    static boolean matchingShortcut(Context c,long build){return notifyAvailable && "active".equals(shortcut);}
     static boolean notifyAvailable;
     static int posted;
     static boolean postReturn(Context c,Intent i,boolean b){if(notifyAvailable) posted++; return notifyAvailable;}
@@ -107,7 +171,7 @@ class Harness {
         e.putString(key,"retained").putInt(key+"_id",8);
     }
     static Intent returnIntent(Context c,long b){
-        Intent i=new Intent();i.action="com.charoitx.action.RETURN_AFTER_UPDATE";return i;
+        Intent i=new Intent();i.version=b;i.action="com.charoitx.action.RETURN_AFTER_UPDATE";return i;
     }
 """
 
@@ -119,7 +183,54 @@ CHECKS = r"""
         a.prefs.edit().putString("progress","Android approval requested").commit();
         return a;
     }
+    static Activity controlPhone(){
+        Activity a=approved();
+        a.pm.info.version=1370;
+        a.prefs.edit().putLong("expected",1370).putLong("target",1370).putString("backup","posted").apply();
+        return a;
+    }
+    static void isolationTests(){
+        notifyAvailable=true;
+        for(int route=0;route<3;route++){
+            shortcut="active";
+            Activity a=controlPhone();
+            if(route==0)reopen(a,42,false);
+            else if(route==1)reopen(a,-1,true);
+            else recoverPending(a);
+            check(a.prefs.getLong("control_build",-1)==1370 && !armRecovery(a));
+            check(!checkReturn(a,1370,false) && a.prefs.contains("check4"));
+            shortcut="absent";
+            recoverPending(a);reopen(a,-1,true);reopen(a,42,false);
+            check(a.launches==0 && !a.prefs.contains("request_ms") && !a.prefs.contains("attempted"));
+            check(a.prefs.contains("success_ms") && a.prefs.contains("package_ms"));
+            check(handoffSummary(a.prefs,1370).contains("No launch requested"));
+            Intent entry=route==0?returnIntent(a,1370):new Intent();
+            entry.tap=route==0;
+            bootStarted(a,entry,false);noteLauncher(a,entry);portalVisible(a);
+            check(a.prefs.contains("delivery_ms")==entry.tap);
+            check(returnReport(a,1370).contains(entry.tap?"notification tap":"without an explicit"));
+            check(!checkReturn(a,1370,true) && a.prefs.contains("check15"));
+            reopen(a,-1,true);check(a.launches==0);
+            expect(a,43,1371);
+            check(!a.prefs.contains("control_build") && !a.prefs.contains("control_ms") && !a.prefs.contains("control_reason"));
+        }
+        shortcut="active";
+        Activity ext=controlPhone();ext.phone=false;reopen(ext,42,false);
+        check(ext.launches==0 && !ext.prefs.contains("control_build"));
+        for(int i=0;i<5;i++) {
+            Activity a=controlPhone();
+            shortcut=i==0?"absent":i==1?"unknown":"active";
+            notifyAvailable=i!=2;
+            if(i==3)a.prefs.edit().remove("backup").apply();
+            if(i==4)Build.VERSION.SDK_INT=36;
+            reopen(a,42,false);reopen(a,-1,true);
+            check(a.launches==1 && !a.prefs.contains("control_build"));
+        }
+        Build.VERSION.SDK_INT=37;
+        shortcut="absent";notifyAvailable=false;posted=0;
+    }
     public static void main(String[] args){
+        isolationTests();
         // A backup posted by the previous APK can work without a callback or a launch request.
         Activity external=approved(); external.phone=false;
         reopen(external,42,false);

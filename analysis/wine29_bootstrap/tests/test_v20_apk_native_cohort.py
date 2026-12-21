@@ -35,7 +35,15 @@ class V28NativeCohortContract(unittest.TestCase):
                 self.assertIn(expected, self.stage)
 
     def test_archive_and_native_binary_gates_remain_strict(self):
-        self.assertEqual(self.stage.count("sha256sum -c -"), 4)
+        # Keep all four provider hashes mandatory independently of V93.
+        native, gui = self.stage.split("      - name: Build pinned Transmission Zero Win32App twice for V93")
+        self.assertEqual(native.count("sha256sum -c -"), 4)
+        gui = gui.split("      - name: Stage verified upstream SQLite shell for V92")[0]
+        self.assertEqual(gui.count("sha256sum -c -"), 2)
+        self.assertIn('actions/artifacts/17441051411/zip', gui)
+        self.assertIn('a7946de545e83756b996542ff4008ffddc4e9ca6c6286e1cd08e1219e918a04e  $RUNNER_TEMP/ft93.zip" | sha256sum -c -', gui)
+        self.assertIn('ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  upstream/app/src/main/assets/wine29-v93/Win32App.exe', gui)
+        self.assertIn('(cd "$dest" && sha256sum -c SHA256SUMS)', gui)
         self.assertIn("(cd \"$assets\" && sha256sum -c SHA256SUMS)", self.stage)
         self.assertIn("(cd \"$assets\" && sha256sum -c explorer.sha256)", self.stage)
         self.assertIn('unzip -p \"$display\" \"$file\" | cmp - \"$assets/$file\"', self.stage)

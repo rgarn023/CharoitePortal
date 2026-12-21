@@ -329,7 +329,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     // Same notification slot, distinct tap token from the pre-install shortcut.
-    private static final int FRESH_OPEN=27417;
+    private static final int FRESH_OPEN=27418;
     private static String shortcutStatus(Context context,long build) {
         String permission=notificationState(context);
         if(!"available".equals(permission)) return permission;
@@ -497,7 +497,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
-            if(verify && (pending<0 || pending!=session || installed!=1374)) return;
+            if(verify && (pending<0 || pending!=session || installed!=1375)) return;
             if (recovery) {
                 if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
@@ -568,7 +568,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             sampleTasks(context,trace,"task0");
             // One-build phone-only experiment. Keep expected/session until Portal
             // opens so a real shortcut tap can be attributed without marking attempted.
-            if(installed==1374 && Build.VERSION.SDK_INT==37 && pending>=0
+            if(installed==1375 && Build.VERSION.SDK_INT==37 && pending>=0
                     && prefs.getLong("target",-1)==installed) {
                 String outcome;
                 if(!verify) {
@@ -782,9 +782,24 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 +(approval<0 || bootTask<0?"unknown":approval==bootTask?"same":"different");
     }
 
+    private static String taskChain(SharedPreferences p) {
+        int approval=p.getInt("approval_task",-1), first=p.getInt("process_task_id",-1);
+        int bootTask=p.getInt("boot_task",-1);
+        if(approval<0 || first<0 || bootTask<0) return "incomplete";
+        if(approval==first && first==bootTask) return "same throughout";
+        if(first==bootTask) return "changed before first process sample";
+        if(approval==first) return "changed between first process sample and boot";
+        return approval==bootTask?"boot matches approval only":"all different";
+    }
+
     // Only inspect startup history when opening the report. Do not collect
     // intents, extras or caller identities. Ignore later launches in this PID.
     private static final class StartHistory {
+        private static String distance(long nanos) {
+            if(nanos<1000000L) return "<1 ms";
+            if(nanos>120000000000L) return ">120 s";
+            return nanos/1000000L+" ms";
+        }
         static String read(Context c,SharedPreferences p) {
             try {
                 int pid=p.getInt("boot_pid",-1);
@@ -793,16 +808,40 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 if(pid!=android.os.Process.myPid()) return "boot process changed";
                 ActivityManager am=c.getSystemService(ActivityManager.class);
                 ApplicationStartInfo match=null;
-                long gap=0;
+                long gap=0, window=age*1000000L;
+                int total=0,samePid=0,main=0,missing=0,early=0,late=0,hits=0;
+                long nearestEarly=Long.MAX_VALUE,nearestLate=Long.MAX_VALUE;
                 for(ApplicationStartInfo row:am.getHistoricalProcessStartReasons(32)) {
-                    if(row.getPid()!=pid || !c.getPackageName().equals(row.getProcessName())) continue;
-                    Long launch=row.getStartupTimestamps().get(ApplicationStartInfo.START_TIMESTAMP_LAUNCH);
-                    if(launch==null || launch<=0 || launch>anchor || anchor-launch>age*1000000L) continue;
-                    if(match!=null) return "multiple matching starts";
+                    total++;
+                    if(row==null || row.getPid()!=pid) continue;
+                    samePid++;
+                    if(!c.getPackageName().equals(row.getProcessName())) continue;
+                    main++;
+                    java.util.Map<Integer,Long> times=row.getStartupTimestamps();
+                    Long launch=times==null?null:times.get(ApplicationStartInfo.START_TIMESTAMP_LAUNCH);
+                    if(launch==null || launch<=0) { missing++; continue; }
+                    if(launch>anchor) {
+                        late++;
+                        nearestLate=Math.min(nearestLate,launch-anchor);
+                        continue;
+                    }
+                    if(anchor-launch>window) {
+                        early++;
+                        nearestEarly=Math.min(nearestEarly,anchor-launch-window);
+                        continue;
+                    }
+                    hits++;
                     match=row;
                     gap=(anchor-launch)/1000000L;
                 }
-                if(match==null) return "no matching start";
+                String counts="\nStart records (total / same PID / main process / in window) · "
+                        +total+" / "+samePid+" / "+main+" / "+hits
+                        +"\nMain process timestamps (missing / before window / after boot) · "
+                        +missing+" / "+early+" / "+late;
+                if(early>0) counts+="\nClosest early record · "+distance(nearestEarly)+" before window";
+                if(late>0) counts+="\nClosest late record · "+distance(nearestLate)+" after boot";
+                if(hits>1) return "multiple matching starts"+counts;
+                if(match==null) return "no matching start"+counts;
                 String reason;
                 switch(match.getReason()) {
                     case ApplicationStartInfo.START_REASON_LAUNCHER: reason="launcher"; break;
@@ -821,7 +860,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     case ApplicationStartInfo.START_TYPE_HOT: type="hot"; break;
                     default: type="unknown";
                 }
-                return reason+" / "+type+" / "+gap+" ms before boot";
+                return reason+" / "+type+" / "+gap+" ms before boot"+counts;
             } catch(RuntimeException | LinkageError unavailable) { return "unavailable"; }
         }
     }
@@ -961,9 +1000,10 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 boolean control=prefs.getLong("control_build",-1)==build;
                 body+="\nReceiver entry (package / success) · "+timing(prefs,"entry_package")+" / "+timing(prefs,"entry_success")
                         +"\nAt first boot · "+prefs.getString("boot_stage","not sampled");
-                body+="\nAndroid start · "+(Build.VERSION.SDK_INT>=35?StartHistory.read(activity,prefs):"requires API 35")
+                body+="\nApproval → first process → boot task · "+taskChain(prefs)
+                        +"\nAndroid start · "+(Build.VERSION.SDK_INT>=35?StartHistory.read(activity,prefs):"requires API 35")
                         +"\n"+taskEvidence(prefs);
-                if(build==1374) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                if(build==1375) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
                         +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

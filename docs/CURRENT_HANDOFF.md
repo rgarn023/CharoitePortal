@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1367 App info returns 2/2 passed
+
+Owner confirmed Android App info opened on external monitor from Portal host 13. Task 17342 and display 13 preserved. Paused +1009, stopped +1752, resumed +9054, focused +9092 ms (38 ms after resume). Zero callbacks over 10292 ms. Handset run regained focus in 43 ms with four change callbacks. Both returned on the original display. Neither exercised PackageInstaller or APK replacement. No further App info runs needed.
+
+Keep live installation blocked while connected. Blackout cause unresolved. Next prioritize actual update-path evidence from the disconnected phone (approval, replacement, return and process exit timing) and compare with any existing historical evidence without reproducing the blackout.
+
 ## 2026-12-21 — Galaxy 1367 Android App info return on handset passed with DeX connected
 
 Owner confirmed App info opened on phone. Portal task 17342, host 0, IDs [0, 13]. Portal paused +1008, stopped +1968, resumed +20794, focused +20837 ms (43 ms after resume). Both displays reported changes at +1984 and +20835 ms, 16 ms after stop and 2 ms before focus respectively. No display additions/removals. No installer invoked. Timing does not establish the reason for the callbacks or the original blackout.

@@ -76,17 +76,8 @@ public final class CharoiteNextInAppInstaller {
             details="desk/DeX="+desk+", host="+(c instanceof Activity?String.valueOf(host):"background")
                     +", visible displays="+screens.length+", primary="+primary;
         } catch(RuntimeException unavailable) { allowed=false; }
-        c.getSharedPreferences("next_display_guard",0).edit().putString(stage,
-                (allowed?"phone only":"held")+" ("+details+")").apply();
+        CharoiteNextInstallStatusReceiver.recordDisplay(c,stage,allowed,details);
         return allowed;
-    }
-
-    static String displayReport(android.content.Context c) {
-        android.content.SharedPreferences p=c.getSharedPreferences("next_display_guard",0);
-        StringBuilder out=new StringBuilder();
-        for(String key:new String[]{"download","commit","approval","return"})
-            if(p.contains(key)) out.append("\nDisplay at ").append(key).append(" · ").append(p.getString(key,""));
-        return out.toString();
     }
 
     // Recover only a verified, uncommitted session created by this updater.
@@ -169,7 +160,7 @@ public final class CharoiteNextInAppInstaller {
             return;
         }
         currentOwner=new WeakReference<>(activity);
-        activity.getSharedPreferences("next_display_guard",0).edit().clear().apply();
+        CharoiteNextInstallStatusReceiver.beginDisplayLog(activity);
         boolean phoneAtStart=phoneDisplay(activity,"download");
         final AtomicBoolean cancel=new AtomicBoolean(false);
         final LinearLayout panel=new LinearLayout(activity);
@@ -206,7 +197,7 @@ public final class CharoiteNextInAppInstaller {
             try {
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
-                android.content.SharedPreferences saved=activity.getSharedPreferences("next_verified_session",0);
+                android.content.SharedPreferences saved=CharoiteNextInstallStatusReceiver.verifiedSession(activity);
                 int previous=retainedSession(installer,saved,newVersionCode,expectedBytes,expectedDigest,cancel);
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 final int id;

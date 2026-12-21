@@ -28,6 +28,28 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return context.getSharedPreferences("next_update_return", Context.MODE_PRIVATE);
     }
 
+    static android.content.SharedPreferences verifiedSession(Context c) {
+        return c.getSharedPreferences("next_verified_session",Context.MODE_PRIVATE);
+    }
+
+    static void beginDisplayLog(Context c) {
+        c.getSharedPreferences("next_display_guard",Context.MODE_PRIVATE).edit().clear().apply();
+    }
+
+    static void recordDisplay(Context c,String stage,boolean allowed,String details) {
+        c.getSharedPreferences("next_display_guard",0).edit().putString(stage,
+                (allowed?"phone only":"held")+" ("+details+")").apply();
+
+    }
+
+    static String displayReport(android.content.Context c) {
+        android.content.SharedPreferences p=c.getSharedPreferences("next_display_guard",0);
+        StringBuilder out=new StringBuilder();
+        for(String key:new String[]{"download","commit","approval","return"})
+            if(p.contains(key)) out.append("\nDisplay at ").append(key).append(" · ").append(p.getString(key,""));
+        return out.toString();
+    }
+
     static void expect(Context context, int session, long version) {
         if(!state(context).edit().putInt("session",session).putLong("expected",version)
                 .putLong("started",System.currentTimeMillis()).putLong("target",version)
@@ -590,7 +612,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             SharedPreferences prefs=state(activity);
             body="Meteorite Alpha update • build "+build+" • API "+Build.VERSION.SDK_INT
-                    +"\n"+returnReport(activity,build)+CharoiteNextInAppInstaller.displayReport(activity);
+                    +"\n"+returnReport(activity,build)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

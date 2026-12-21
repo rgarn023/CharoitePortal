@@ -29,9 +29,12 @@ class InAppUpdater(unittest.TestCase):
         ):self.assertIn(s,I)
         for s in (
             "STATUS_PENDING_USER_ACTION",
-            "showInstallerConfirmation(context,confirmation)",
+            "showInstallerConfirmation(context,confirmation,session)",
             "Intent.EXTRA_INTENT", 'String ACTION="com.charoitx.action.NEXT_APK_INSTALL_STATUS"'
         ):self.assertIn(s,R)
+        self.assertIn('if(state(context).getInt("session",-1)!=session) return;',R)
+        self.assertIn('!allowApproval(owner,sessionId)',I)
+        self.assertIn('!allowApproval(context,sessionId)',I)
         self.assertNotIn("USER_ACTION_NOT_REQUIRED",I)
         self.assertNotIn("UPDATE_PACKAGES_WITHOUT_USER_ACTION",I)
 
@@ -106,7 +109,7 @@ class InAppUpdater(unittest.TestCase):
 
     def test_update_fallback_and_exit_history(self):
         self.assertIn('if(!state(context).edit()',R)
-        self.assertLess(R.index('prepareReturn(context,session);'),R.index('showInstallerConfirmation(context,confirmation)'))
+        self.assertLess(R.index('prepareReturn(context,session);'),R.index('showInstallerConfirmation(context,confirmation,session)'))
         self.assertIn('prefs.getInt("session",-1)!=session',R)
         self.assertIn('if(prefs.getLong("expected",-1)>installed) return;',R)
         self.assertIn('!name.equals(exit.getProcessName())',R)

@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1353](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1353) published, Galaxy confirmation pending
+
+Owner confirmed selecting Recent apps on 1352. The 16.188 s process timestamp may reflect that action. No evidence that a longer timeout would restore automatic return. Build 1353 samples the shortcut at first boot before Portal clears it, labels exit 10 and adds Open Portal to the pre-install notice, preserving it on early taps. The installing version posts this notice, so 1352 → 1353 can test the notification body and new report. The new pre-install button applies from 1353 onward. If left at Home after approval, try the notification first, otherwise Recent apps. Record route and System → Last update report. No gameplay rerun required.
+
+Commit 35228e42ab4d2208774830d8706bed2a1efa2558, workflow 50745679994 passed, V91, V92 and trim checks passed, 70 local tests passed. Keep 760 hits, trimmed build flags, prior SQLite pass and separate stable package intact.
+
 ## 2026-12-21 — Galaxy API 37 build 1352 installed, task history return only
 
 No recorded callbacks or launch request. First recorded process at +16188 ms fell outside the 15000 ms recovery window. Boot from history began at +16202 ms in the same task and Portal appeared at +23292 ms. Pre-install notice posted, post-install state unknown. New notification route untested. Exits at +1 ms package replacement and +199 ms Android REASON_USER_REQUESTED (10), both status 0. No Java/native crash or ANR recorded. The report cannot establish the exact action or a notification tap. Increasing the timer alone cannot start an absent process. Preserve 760 hits and the V92 pass.

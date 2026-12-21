@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1370 automatic startup observed, isolation inactive
+
+Phone only. All markers 302 + 504 + 81 + 249182 = 250069 ms. Last interval includes time waiting for approval. Exact tap time unknown. Android replaced APK status 0. Package replaced +422, launch requested +428, session success +450, process warning 18 ms into monitoring. Launcher boot +1400, focus +1566, Portal visible +8511 ms. Owner saw automatic boot. No explicit delivery recorded.
+
+The control did not run because shortcut validation failed. The normal path posts a fresh notification after requesting launch, so an active notice at boot cannot validate the earlier shortcut. No way to distinguish missing token, inactive notification, mismatch or query failure from this report. Next proposal is to refresh and verify the new build's own notification before deciding, log each check, keep duplicate callbacks deduplicated and fall back if unconfirmed. No repeat on 1370. Keep DeX disconnected for all real updates.
+
 ## 2026-12-21 — [Meteorite Alpha 1370](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1370) phone-only launch isolation · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50876727570) at ad4b0ddd5844fe95840dda76cb9e5743fa72bfd5. Retain release flags. APK 17471497225, signed debug AAB 17470139128. Local suite and added shortcut test passed. API 37 and installed build 1370 only. A matching pending update, phone-only check and active update notification matching the existing immutable PendingIntent are required to withhold explicit reopening. Sticky decision across both callbacks and recovery. Last update report shows Launch isolation and hold samples. If inactive, do not assume explicit reopening was suppressed. A notification tap is manual. Other versions retain prior policy. DeX install block remains.

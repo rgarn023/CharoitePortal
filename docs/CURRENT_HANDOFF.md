@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1367 Android App info return on handset passed with DeX connected
+
+Owner confirmed App info opened on phone. Portal task 17342, host 0, IDs [0, 13]. Portal paused +1008, stopped +1968, resumed +20794, focused +20837 ms (43 ms after resume). Both displays reported changes at +1984 and +20835 ms, 16 ms after stop and 2 ms before focus respectively. No display additions/removals. No installer invoked. Timing does not establish the reason for the callbacks or the original blackout.
+
+Next compare System → Test App info return from the external monitor with phone awake. Leave settings untouched, use Back and report actual App info location even if different from Portal. No real updates while DeX is connected.
+
 ## 2026-12-21 — [Meteorite Alpha 1367](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1367) Android App info return · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50865223714) at 5ad54235fa35cb78871fbbb725a0d83318c1a2fc. Retain release flags. APK artifact 17464729929, signed debug AAB 17467011391. 27 local tests passed including 128 lifecycle, task and display combinations. System → Test App info return opens only com.charoitx Android App info. It observes Portal's own pause/resume, focus and task/display samples. Settings location is user-confirmed. A focus-only return without a pause can be informative in multi-window and remains incomplete. Report persists only in memory. No installation invoked by the check.

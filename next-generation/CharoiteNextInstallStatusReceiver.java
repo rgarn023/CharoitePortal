@@ -279,7 +279,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 return;
             }
             Notification test=updateBuilder(activity).setTimeoutAfter(60000L)
-                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setSmallIcon(com.winlator.R.drawable.ic_charoite_status)
                     .setContentTitle("Meteorite Alpha notification test")
                     .setContentText("Test only. No update was installed. Swipe to dismiss.")
                     .setOnlyAlertOnce(true).build();
@@ -306,7 +306,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if(Build.VERSION.SDK_INT>=26) builder.setTimeoutAfter(pending ? 1800000L : 600000L);
             builder.addAction(new Notification.Action.Builder(
                     android.R.drawable.ic_menu_view,"Open Portal",open).build());
-            notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
+            notifications.notify(NOTICE,builder.setSmallIcon(com.winlator.R.drawable.ic_charoite_status)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
                     .setOnlyAlertOnce(pending || state(context).contains("request_ms"))
                     .setContentText(pending ? "After installation, tap Open Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")

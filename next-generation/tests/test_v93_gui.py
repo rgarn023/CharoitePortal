@@ -41,11 +41,11 @@ class GuiTest {
                 throw new AssertionError();
             calls++;
         };
-        for(int invalid:new int[]{-1,0,1,2,3,4,5,6,9}) {
+        for(int invalid:new int[]{-1,0,1,2,3,4,5,6,7,8,11}) {
             try {runGui93(c,invalid,target);throw new AssertionError();}
             catch(IllegalArgumentException expected){}
         }
-        for(int n=7;n<=8;n++){
+        for(int n=9;n<=10;n++){
             File host=new File(args[0],"host"+n);
             Gui93 launcher=new Gui93(c,n,target);
             String[] cmd={"loader","old"}, env={"test"};
@@ -127,6 +127,6 @@ class GuiTest {
             path = Path(directory) / "Selection.java"
             path.write_text(src)
             subprocess.run(["java", "-XX:-UsePerfData", str(path)], check=True)
-        self.assertIn("gui93<7 || gui93>8", HOST)
-        self.assertIn("n>7?report93(a,7)", HOST)
-        self.assertIn("n>8?report93(a,8)", HOST)
+        self.assertIn("gui93<9 || gui93>10", HOST)
+        self.assertIn("n>9?report93(a,9)", HOST)
+        self.assertIn("n>10?report93(a,10)", HOST)

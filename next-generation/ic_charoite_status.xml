@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome crystal C with a four-point glint. Android supplies the tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M3,6.5 L11.8,1 L20.5,5.7 L16.6,8.4 L11.9,6 L7.4,8.8 Z
+                          M2.4,7.8 L6.8,10.1 L6.8,14 L2.4,16.3 Z
+                          M3,17.6 L7.4,15.2 L11.9,18 L16.6,15.5 L20.5,18.3 L11.8,23 Z
+                          M17,8.5 L18.4,10.7 L22,12 L18.4,13.3 L17,15.5 L15.7,13.3 L12.2,12 L15.7,10.7 Z"/>
+</vector>

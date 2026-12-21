@@ -311,6 +311,10 @@ boot_art.write_bytes(image_bytes)
 next_launcher_icon = app / "res/drawable-nodpi/charoite_portal_icon.jpg"
 assert next_launcher_icon.exists()
 next_launcher_icon.write_bytes(image_bytes)
+# Status bar artwork is an alpha mask, separate from the launcher.
+status_icon = app / "res/drawable/ic_charoite_status.xml"
+status_icon.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(source_dir / status_icon.name, status_icon)
 # The launcher icon stays byte-for-byte identical to the supplied master.
 # Only the *boot presentation* gets a transparent, no-black-corners copy
 # and a blurred edge-to-edge violet background of the same artwork.

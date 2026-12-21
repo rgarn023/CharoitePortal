@@ -2019,6 +2019,24 @@ jobs:
           echo "V93 only. Android display provider source 3be01173bd57ad4e0901342d8230776701a9e89b. See wine29-v93-fonts.yml." >> "$dest/NOTICE.txt"
           echo "ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  upstream/app/src/main/assets/wine29-v93/Win32App.exe" | sha256sum -c -
 
+      - name: Verify and stage V93 theme and font resources
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v93]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dest=upstream/app/src/main/assets/wine29-v93-theme
+          mkdir "$dest"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17443922226/zip" > "$RUNNER_TEMP/theme.zip"
+          echo "6d67e55553b8d6cd3f37df22c5033e252eca0a1ebb125a10c6335932d2d89df0  $RUNNER_TEMP/theme.zip" | sha256sum --check -
+          unzip -q "$RUNNER_TEMP/theme.zip" uxtheme.dll msimg32.dll tahoma.ttf tahomabd.ttf marlett.ttf WINE-LICENSE.txt ORIGIN.txt SHA256SUMS -d "$dest"
+          cp next-generation/v93-fonts/{OFL.txt,LiberationSans-Regular.ttf,LiberationSans-Bold.ttf} "$dest/"
+          echo "bade59d822652f76e6941aa87b40a87c13d1cc70db98ededb5011127efafd1d3  LiberationSans-Regular.ttf" >> "$dest/SHA256SUMS"
+          echo "1b5f2da6f4cadce4c05b9ecebe3a6fcd374eb95ae443605e799f4c3287978939  LiberationSans-Bold.ttf" >> "$dest/SHA256SUMS"
+          (cd "$dest" && sha256sum --check SHA256SUMS)
+          "$RUNNER_TEMP/charoite-legacy-pe-readobj/bin/llvm-readobj" --coff-exports "$dest/uxtheme.dll" > "$RUNNER_TEMP/v93-theme-exports"
+          grep -Fq 'Name: GetWindowTheme' "$RUNNER_TEMP/v93-theme-exports"
+
       - name: Stage verified upstream SQLite shell for V92
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v92]')
         env:
@@ -2416,6 +2434,12 @@ jobs:
             unzip -p "$apk" "assets/wine29-v93-font/${file##*/}" | cmp - "$file"
           done
           grep -Fq 'phoneDisplay(activity,"commit")' upstream/app/src/main/java/com/charoitegames/core/CharoiteNextInAppInstaller.java
+          for file in upstream/app/src/main/assets/wine29-v93-theme/*; do
+            unzip -p "$apk" "assets/wine29-v93-theme/${file##*/}" | cmp - "$file"
+          done
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/v93-apk-list"
+          grep -Eq '^res/drawable[^/]*/ic_charoite_status.xml$' "$RUNNER_TEMP/v93-apk-list"
+          echo WINE29_V93_THEME_AND_NOTIFICATION_ICON=PASS
           echo WINE29_V93_GUI_PACKAGED=PASS
 
       - name: Verify packaged V92 Windows SQLite and System control
@@ -3417,7 +3441,9 @@ jobs:
           cp next-generation/charoite-wine/fixtures/{setup-v87r,x64-ddraw-drift-v87r}.c .github/workflows/wine29-v87r-stream.yml legal-bundle/
           if test -d upstream/app/src/main/assets/wine29-v93; then
             mkdir legal-bundle/v93
-            mkdir legal-bundle/v93/fonts
+            mkdir legal-bundle/v93/fonts legal-bundle/v93/theme
+            cp .github/workflows/wine29-v93-theme.yml upstream/app/src/main/assets/wine29-v93-theme/{OFL.txt,ORIGIN.txt,WINE-LICENSE.txt,SHA256SUMS} legal-bundle/v93/theme/
+            cp next-generation/ic_charoite_status.xml legal-bundle/v93/
             cp .github/workflows/wine29-v93-fonts.yml upstream/app/src/main/assets/wine29-v93-font/{FTL.TXT,NOTICE.txt,SHA256SUMS} legal-bundle/v93/fonts/
             cp next-generation/build-v93.sh upstream/app/src/main/assets/wine29-v93/{License.txt,ORIGIN.txt,SHA256SUMS} legal-bundle/v93/
           fi
@@ -3577,7 +3603,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v93/Win32App.exe' >/dev/null; then
-              notes="Meteorite Alpha • Disconnect DeX before installing. System → V93. Tap About and check the enlarged Windows dialog, then OK and Exit."
+              notes="Meteorite Alpha • Disconnect DeX before installing. System → V93 tests Wine theme support and fonts. Check the crystal C via Update reopen shortcut → Send test."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[trim-tests]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • Smaller test menu and updated reopen notification. If the installer returns to Home, tap Open Portal. Previous results are under System → Saved test reports."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v92/sqlite3.exe' >/dev/null; then

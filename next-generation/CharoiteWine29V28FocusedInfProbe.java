@@ -913,10 +913,10 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 throw new SecurityException("Unexpected window runtime NLS table");
             java.nio.file.Files.copy(table.toPath(), child(hostNls, table.getName()).toPath());
         }
+        boolean controls93=scratch.getName().equals("charoite-next-gui-v93-9")
+                || scratch.getName().equals("charoite-next-gui-v93-10");
         for (String name : new String[] {"ntdll.dll", "ntdll.so", "wineandroid.drv",
                                          "wineandroid.so", "win32u.dll", "win32u.so"}) {
-            boolean controls93=scratch.getName().equals("charoite-next-gui-v93-7")
-                    || scratch.getName().equals("charoite-next-gui-v93-8");
             if(controls93 && "wineandroid.so".equals(name)) continue;
             if(controls93 && "win32u.so".equals(name)) {
                 String fonts="wine29-v93-font/";
@@ -951,6 +951,27 @@ public final class CharoiteWine29V28FocusedInfProbe {
         File system32 = child(prefix, "drive_c/windows/system32");
         if (!system32.isDirectory() || !system32.getCanonicalFile().equals(system32.getAbsoluteFile()))
             throw new SecurityException("Unexpected window System32 path");
+        if(controls93) {
+            String dir="wine29-v93-theme/";
+            String sums=new String(readStandaloneAsset(context,dir+"SHA256SUMS",2048),
+                    java.nio.charset.StandardCharsets.US_ASCII);
+            for(String dll:new String[]{"uxtheme.dll","msimg32.dll"}) {
+                byte[] image=readStandaloneAsset(context,dir+dll,16*1024*1024);
+                String digest=verifyX64Asset(sums,dll,image);
+                stageV28SetupModule(image,child(host,"aarch64-windows/"+dll),digest);
+                File dest=child(system32,dll);
+                if(!dest.exists()) stageV28SetupModule(image,dest,digest);
+                else if(!dest.isFile() || !dest.getAbsoluteFile().equals(dest.getCanonicalFile())
+                        || !digest.equals(digest78(dest)))
+                    throw new SecurityException("Conflicting private V93 provider: "+dll);
+            }
+            for(String font:new String[]{"tahoma.ttf","tahomabd.ttf","marlett.ttf",
+                    "LiberationSans-Regular.ttf","LiberationSans-Bold.ttf"}) {
+                byte[] image=readStandaloneAsset(context,dir+font,2*1024*1024);
+                stageV28SetupModule(image,child(prefix,"drive_c/windows/fonts/"+font),
+                        verifyX64Asset(sums,font,image));
+            }
+        }
         for (String name : new String[] {"explorer.exe", "wineandroid.drv", "ntoskrnl.exe", "hal.dll"}) {
             File destination = child(system32, name);
             if (!destination.getCanonicalFile().equals(destination.getAbsoluteFile()))
@@ -1423,7 +1444,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
     public static String runGui93(Context c,int n,WindowLauncher target) {
-        if(n!=7 && n!=8) throw new IllegalArgumentException();
+        if(n!=9 && n!=10) throw new IllegalArgumentException();
         return runX64Window(c,new Gui93(c,n,target));
     }
 
@@ -3955,7 +3976,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
                             // Only this isolated JNI host opts in. The native loader consumes the flag.
                             env.put("CHAROITE_WINE29_ISOLATED_JNI_EXIT", "1");
                             if (launcher instanceof Gui93)
-                                env.put("WINEDEBUG","-all,err+all,warn+font,warn+module,warn+android");
+                                env.put("WINEDEBUG","-all,err+all,warn+font,warn+module,warn+android,+loaddll");
                             if (wave || stream) {
                                 stageWaveOut(context,scratch,prefix,host,nativeDir,loader,server,lib,stream,recovery);
                                 env.put("WINEDEBUG",stream ? "-all,err+all,warn+mmdevapi,warn+winmm,warn+directaudio" : "-all,err+all,warn+module,+mmdevapi,+winmm,+directaudio");

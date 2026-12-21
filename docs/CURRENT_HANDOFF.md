@@ -1,3 +1,9 @@
+## 2026-12-20 — Galaxy API 37 build 1346 Library play 3 passed, 430 hits
+
+Portal PID 2224, CrystalDrift89b. 40 seconds, 877 frames, 223 shots, 45 hits. Controls, pause recovery, waveOut and normal exit 253 with JNI marker verified. Primary created in 8 ms. Frame 1 presented on the first attempt, no hidden waits, HRESULT 0. No presentation retry observed. Score 385 → 430. Audible sound on 1346 remains unconfirmed.
+
+Next close and reopen Portal on the same build 1346. Verify 430 hits and play 4 from the same Library card. Copy Last Play Report before any retry and confirm sound before and after pause. Consecutive launches on this build remain pending.
+
 ## 2026-12-20 — [Meteorite Alpha 1346](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1346) V89 display recovery awaiting Galaxy
 
 [Build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50723792281) passed including packaged EXE byte check. APK SHA256 2cd93b1b0f298bcefb3e04ae857a249a3dbb3c81a65c686da1d8271355414d4c. 62 local tests passed including mock presentation recovery and Java trace decoder. Static checks and all six Wine validation jobs passed. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50723595255) 4534 ordinary references resolved, 23 delay-loaded unresolved.

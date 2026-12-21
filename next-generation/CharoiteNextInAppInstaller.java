@@ -109,6 +109,32 @@ public final class CharoiteNextInAppInstaller {
         String last="";
         int added,removed,updated;
         Timeline(long start) {this.start=start;}
+        long opening=-1, lost=-1, gained=-1, closing=-1, back=-1;
+        int beforeOpen, beforeClose;
+        int count(){return added+removed+updated;}
+        void open(long now){opening=now-start;beforeOpen=count();}
+        void ownerFocus(long now,boolean focused) {
+            if(opening<0) return;
+            if(!focused && closing<0 && lost<0) lost=now-start;
+            if(focused && closing>=0 && back<0) back=now-start;
+        }
+        void dialogFocus(long now) {
+            if(opening>=0 && closing<0 && gained<0) gained=now-start;
+        }
+        void dismiss(long now){closing=now-start;beforeClose=count();}
+        boolean completed(boolean focused) {
+            return focused && lost>=opening && gained>=opening && opening>=0
+                    && closing>=lost && closing>=gained && back>=closing;
+        }
+        String stamp(long t){return t<0?"unseen":"+"+t+" ms";}
+        String focusSummary(boolean focused) {
+            if(opening<0) return "Focus test skipped, Portal was unavailable or unfocused";
+            return (completed(focused)?"Focus returned":"Focus path incomplete")
+                    +"\nShow / Portal lost / dialog focused · "+stamp(opening)+" / "+stamp(lost)+" / "+stamp(gained)
+                    +"\nDismiss / Portal regained · "+stamp(closing)+" / "+stamp(back)
+                    +(closing<0?"":"\nDisplay callbacks before / during / after dialog · "
+                    +beforeOpen+" / "+(beforeClose-beforeOpen)+" / "+(count()-beforeClose));
+        }
         void record(long now,String type,int id,boolean blocks,String details) {
             if("added".equals(type)) added++;
             else if("removed".equals(type)) removed++;
@@ -183,6 +209,49 @@ public final class CharoiteNextInAppInstaller {
                 }).show();
     }
 
+    // Focus changes here belong to Portal windows only. Never call the OS installer.
+    private static final class FocusProbe {
+        final Activity owner;
+        final Timeline trace;
+        final android.view.ViewTreeObserver.OnWindowFocusChangeListener portalListener;
+        final android.view.ViewTreeObserver.OnWindowFocusChangeListener dialogListener;
+        android.view.ViewTreeObserver portalTree,dialogTree;
+        AlertDialog window;
+        FocusProbe(Activity activity,Timeline timeline) {
+            owner=activity;
+            trace=timeline;
+            portalListener=focused->trace.ownerFocus(now(),focused);
+            dialogListener=focused->{if(focused) trace.dialogFocus(now());};
+        }
+        long now(){return android.os.SystemClock.elapsedRealtime();}
+        void open() {
+            if(!ownerAlive(owner) || !owner.hasWindowFocus()) return;
+            try {
+                portalTree=owner.getWindow().getDecorView().getViewTreeObserver();
+                portalTree.addOnWindowFocusChangeListener(portalListener);
+                window=new AlertDialog.Builder(owner).setTitle("Portal focus test")
+                        .setMessage("This window will close automatically. No installation is taking place.")
+                        .setCancelable(false).create();
+                trace.open(now());
+                window.show();
+                dialogTree=window.getWindow().getDecorView().getViewTreeObserver();
+                dialogTree.addOnWindowFocusChangeListener(dialogListener);
+                if(window.getWindow().getDecorView().hasWindowFocus()) trace.dialogFocus(now());
+            } catch(RuntimeException unavailable) { dismiss(); }
+        }
+        void dismiss() {
+            if(window==null) return;
+            if(dialogTree!=null && dialogTree.isAlive()) dialogTree.removeOnWindowFocusChangeListener(dialogListener);
+            trace.dismiss(now());
+            try {if(window.isShowing()) window.dismiss();} catch(RuntimeException detached) {}
+            window=null;
+        }
+        void finish() {
+            dismiss();
+            if(portalTree!=null && portalTree.isAlive()) portalTree.removeOnWindowFocusChangeListener(portalListener);
+        }
+    }
+
     // A separate monitor and synthetic session. Never touch the active install or trace.
     public static void testHandoff(Activity owner) {
         if(!ownerAlive(owner) || !PACKAGE.equals(owner.getPackageName())) return;
@@ -192,7 +261,7 @@ public final class CharoiteNextInAppInstaller {
         }
         AlertDialog.Builder prompt=new AlertDialog.Builder(owner)
                 .setTitle("Test update handoff")
-                .setMessage("Watch display events for 5 seconds. Keep Portal in front. No download or installation. If Portal changes screens, return here and tap Last result.")
+                .setMessage("Keep Portal in front for 5 seconds. A test window will open and close automatically. No download or installation. If Portal changes screens, return here and tap Last result.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Start check",(d,w)->{
                     if(BUSY.get() || simulating || !ownerAlive(owner)) return;
@@ -205,7 +274,11 @@ public final class CharoiteNextInAppInstaller {
                     boolean initial=inspect(owner,null,before);
                     String startModes=probe.snapshot();
                     probe.session=1;
+                    FocusProbe focus=new FocusProbe(owner,probe.trace);
+                    MAIN.postDelayed(focus::open,1500);
+                    MAIN.postDelayed(focus::dismiss,3500);
                     MAIN.postDelayed(()->{
+                        focus.finish();
                         boolean alive=ownerAlive(owner);
                         boolean focused=alive && owner.hasWindowFocus();
                         StringBuilder after=new StringBuilder();
@@ -216,7 +289,8 @@ public final class CharoiteNextInAppInstaller {
                         probe.close();
                         simulating=false;
                         lastSimulation="Meteorite Alpha · handoff simulation · API "+Build.VERSION.SDK_INT
-                                +"\n"+(ready?"Phone checks passed":"Approval would be held")
+                                +"\n"+(ready?"Phone display checks passed":"Approval would be held")
+                                +"\n"+probe.trace.focusSummary(focused)
                                 +"\nStart · "+before+"\n"+startModes
                                 +"\n"+timeline+"\nEnd · "+(alive?after.toString():"original window closed")
                                 +"\n"+probe.snapshot()

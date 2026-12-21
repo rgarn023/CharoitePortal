@@ -82,9 +82,44 @@ class TraceTest {
             path.write_text(src)
             subprocess.run(["java","-XX:-UsePerfData",str(path)],check=True)
 
+    def test_focus_sequence_and_callback_windows(self):
+        timeline=INSTALLER[INSTALLER.index("    private static final class Timeline"):INSTALLER.index("    // Keep even a brief")]
+        src="class FocusTest {"+timeline+"""
+    static void check(boolean ok){if(!ok) throw new AssertionError();}
+    public static void main(String[] args) {
+        for(int mask=0;mask<16;mask++) {
+            Timeline t=new Timeline(500);
+            t.ownerFocus(510,true);
+            check(!t.completed(true) && t.focusSummary(true).contains("skipped"));
+            t.record(550,"changed",0,false,"");
+            t.open(2000);
+            if((mask&1)==0)t.ownerFocus(2010,false);
+            if((mask&2)==0)t.dialogFocus(2020);
+            t.record(2200,"changed",9,true,"");
+            t.record(2300,"changed",0,false,"");
+            t.ownerFocus(3500,true);
+            check(!t.completed(true));
+            t.dismiss(4000);
+            t.dialogFocus(4001);
+            if((mask&4)==0)t.ownerFocus(4010,true);
+            boolean focused=(mask&8)==0;
+            check(t.completed(focused)==(mask==0));
+            check(t.focusSummary(focused).contains("1 / 2 / 0"));
+            if(mask==0)check(t.focusSummary(true).contains("+3500 ms / +3510 ms"));
+        }
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"FocusTest.java"
+            path.write_text(src)
+            subprocess.run(["java","-XX:-UsePerfData",str(path)],check=True)
+
     def test_handoff_simulation_has_no_installer_side_effects(self):
-        simulation=INSTALLER.split('public static void testHandoff',1)[1].split('// Recover only',1)[0]
-        for required in ['new Watch(owner)','probe.close()', 'inspect(owner,null,before)',
+        simulation=INSTALLER.split('private static final class FocusProbe',1)[1].split('// Recover only',1)[0]
+        for required in ['focus::open,1500','focus::dismiss,3500','focus.finish()',
+                         'removeOnWindowFocusChangeListener(portalListener)',
+                         'removeOnWindowFocusChangeListener(dialogListener)','new Watch(owner)','probe.close()', 'inspect(owner,null,before)',
                          'inspect(owner,null,after)', 'readyForApproval(', 'owner.hasWindowFocus()']:
             self.assertIn(required,simulation)
         for forbidden in ['activeWatch','currentOwner','PackageInstaller','startActivity','openPinned',

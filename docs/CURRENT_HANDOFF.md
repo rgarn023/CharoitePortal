@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1365 phone with DeX active · focus returned, simulated approval held
+
+API 37 host 0, IDs [0, 10], focused, both screens state 2. Show +1503, Portal lost +1548, dialog focused +1565, dismissal +3502, Portal regained +3534 ms (32 ms after dismissal). 4/6/0 display changes before/during/after the dialog, zero added or removed. The +1546/1547 pair preceded recorded Portal focus loss by 2/1 ms. Ten changes total as on 1364 without this dialog. Timing alone cannot attribute the changes or original blackout to focus loss. No live installation.
+
+Next comparison is the same 1365 simulation on the external monitor with the phone screen awake. Record focus and callback counts. Do not update with DeX connected.
+
 ## 2026-12-21 — [Meteorite Alpha 1365](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1365) focus transition simulation · Galaxy pending
 
 [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50850383746) at 2b53809f822b1074087e77926ee651ee39966cf1. Keep release flags. APK artifact 17459422771 and signed debug AAB 17459588005. 23 local tests including 16 focus sequences passed. Within five seconds the simulation requests its own dialog at 1500 ms and dismisses it at 3500 ms. Records Portal focus loss, dialog focus, Portal focus return and counts before/during/after. A Portal dialog cannot reproduce Android package replacement. No installer session or changes to real install guard. Blackout cause unknown.

@@ -1,6 +1,6 @@
 ## 2026-12-20 — Galaxy API 37 build 1343 V88 resume passed
 
-Owner report verified all three original saves at 167 hits. Session 7 PID 23995, 40 seconds, 928 decoded frames, 267 shots, 53 hits, total 220. Session 8 PID 25396 reopened the same hash-verified Resume88.exe without staging. 40 seconds, 891 decoded frames, 267 shots, 58 hits, total 278. Both showed controls, passed pause, neutral and renewed input checks, created the primary on the first attempt (11 and 0 ms), recorded JNI markers and exited normally with 253. Both waveOut runs completed. Audible playback for V88 awaits owner confirmation. No gameplay replay needed.
+Owner report verified all three original saves at 167 hits. Session 7 PID 23995, 40 seconds, 928 decoded frames, 267 shots, 53 hits, total 220. Session 8 PID 25396 reopened the same hash-verified Resume88.exe without staging. 40 seconds, 891 decoded frames, 267 shots, 58 hits, total 278. Both showed controls, passed pause, neutral and renewed input checks, created the primary on the first attempt (11 and 0 ms), recorded JNI markers and exited normally with 253. Both waveOut runs completed. Owner confirmed music and sound effects worked correctly during both V88 sessions. No gameplay replay needed.
 
 Preserve all five save files and the existing installed game. CPU DirectDraw x64/FEX fixture only. Keep progress bars and separate runtime engineering estimates from Beta and 1.0.
 

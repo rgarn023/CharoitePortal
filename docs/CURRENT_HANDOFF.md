@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1365](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1365) focus transition simulation · Galaxy pending
+
+[Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50850383746) at 2b53809f822b1074087e77926ee651ee39966cf1. Keep release flags. APK artifact 17459422771 and signed debug AAB 17459588005. 23 local tests including 16 focus sequences passed. Within five seconds the simulation requests its own dialog at 1500 ms and dismisses it at 3500 ms. Records Portal focus loss, dialog focus, Portal focus return and counts before/during/after. A Portal dialog cannot reproduce Android package replacement. No installer session or changes to real install guard. Blackout cause unknown.
+
+Update com.charoitx with DeX off and monitor disconnected. Once installed, run System → Test update handoff → Start check on the phone with DeX active, leave untouched for five seconds, Copy. If needed use Last result. Expect Approval would be held and Focus returned. Compare callbacks with host 9 with both screens awake. No live installation in DeX. Preserve V93, V92, 760 hits and all existing data.
+
 ## 2026-12-21 — Galaxy 1364 monitor control with both screens on · approval held, zero changes
 
 Host 9, focused, multi-window true, display IDs [0, 9], both state 2 at start/end. No added, removed or changed callbacks in 5004 ms. Monitor-hosted trials recorded zero changes with either phone screen state. Phone-hosted trial recorded ten changes with both screens on. Waking the handset alone did not reproduce this effect. Host and window mode varied together, and no trial invoked the system installer. No causal link to blackout established. Static tests complete. Preserve the connected-display block. Next diagnostic priority is comparison of property changes around focus transitions without an APK session, not further identical static runs.

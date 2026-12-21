@@ -648,8 +648,10 @@ public final class CharoiteNextInAppInstaller {
                 pauseApproval(context,sessionId,"same session="+same+", focused="+focused+", display changed or expired="+changed);
                 return;
             }
+            long launchAt=System.currentTimeMillis();
             try {owner.startActivity(confirmation);}
-            catch(RuntimeException unavailable){pauseApproval(context,sessionId,"approval unavailable");}
+            catch(RuntimeException unavailable){pauseApproval(context,sessionId,"approval unavailable");return;}
+            CharoiteNextInstallStatusReceiver.observeConfirmation(owner,sessionId,launchAt);
         },500);
     }
 

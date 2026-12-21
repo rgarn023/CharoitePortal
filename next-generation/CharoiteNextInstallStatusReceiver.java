@@ -59,10 +59,25 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
-                .remove("dispatch").remove("backup").remove("v70_session")
+                .remove("verified_at").remove("approval_pending_at").remove("approval_launch_at")
+                .remove("approval_loss_at").remove("dispatch").remove("backup").remove("v70_session")
                 .remove("process_task").remove("process_task_id").remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
                 .remove("package_ms").remove("success_ms").remove("skip").commit())
             throw new IllegalStateException("Could not save update session");
+    }
+
+    // Preserve the previous build's existing start marker, including upgrades
+    // from 1367. These diagnostic fields never authorize a launch or session.
+    private static void preserveStart(SharedPreferences p,SharedPreferences.Editor edit,long installed) {
+        if(p.getLong("expected",-1)==installed && p.getLong("target",-1)==installed
+                && p.getInt("session",-1)>=0 && p.contains("started") && !p.contains("verified_at"))
+            edit.putLong("verified_at",p.getLong("started",0));
+    }
+
+    private static boolean matchesAttempt(SharedPreferences p,int session,long started) {
+        return session>=0 && started>0 && p.getInt("session",-1)==session
+                && p.getLong("started",-1)==started && p.getLong("expected",-1)>0
+                && p.getLong("expected",-1)==p.getLong("target",-1);
     }
 
     static void failed(Context context, int session) {
@@ -210,6 +225,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 if(prefs.getLong("target",-1)==installed)
                     edit.putLong("visible_ms",System.currentTimeMillis()-
                             context.getPackageManager().getPackageInfo(context.getPackageName(),0).lastUpdateTime);
+                preserveStart(prefs,edit,installed);
                 if(prefs.getLong("expected",-1)==installed)
                     edit.putInt("v70_session",prefs.getInt("session",-1)).remove("session").remove("expected").remove("started")
                             .putString("progress",prefs.contains("callback") ? "Portal visible" : "Installed, Portal visible without a recorded callback");
@@ -230,12 +246,45 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         SharedPreferences prefs=state(context);
         long target=prefs.getLong("expected",-1);
         if(target<1 || prefs.getInt("session",-1)!=session) return;
+        long callbackAt=System.currentTimeMillis();
         Intent backup=returnIntent(context,target);
         // An early tap during approval should not clear the active Portal.
         backup.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         boolean posted=postReturn(context,backup,true);
-        prefs.edit().putString("progress","Android approval requested")
+        prefs.edit().putLong("approval_pending_at",prefs.getLong("approval_pending_at",callbackAt))
+                .putString("progress","Android approval requested")
                 .putString("backup",posted ? "posted" : "unavailable").commit();
+    }
+
+    // Android owns the confirmation window. Record the request and our own
+    // first focus loss only, never infer an approval tap from either signal.
+    static void observeConfirmation(Activity owner,int session,long launchAt) {
+        try {
+            SharedPreferences p=state(owner);
+            long started=p.getLong("started",-1);
+            if(!matchesAttempt(p,session,started) || p.contains("approval_launch_at")) return;
+            p.edit().putLong("approval_launch_at",launchAt).apply();
+            android.view.ViewTreeObserver tree=owner.getWindow().getDecorView().getViewTreeObserver();
+            if(!tree.isAlive()) return;
+            class Loss implements android.view.ViewTreeObserver.OnWindowFocusChangeListener,Runnable {
+                boolean closed;
+                public void run() {
+                    if(closed) return;
+                    closed=true;
+                    if(tree.isAlive()) tree.removeOnWindowFocusChangeListener(this);
+                }
+                public void onWindowFocusChanged(boolean focused) {
+                    if(focused || closed) return;
+                    run();
+                    if(matchesAttempt(p,session,started) && p.getLong("approval_launch_at",0)==launchAt)
+                        p.edit().putLong("approval_loss_at",System.currentTimeMillis()).apply();
+                }
+            }
+            Loss loss=new Loss();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(loss,30000);
+            tree.addOnWindowFocusChangeListener(loss);
+            if(!owner.hasWindowFocus()) loss.onWindowFocusChanged(false);
+        } catch(RuntimeException ignored) { /* Observation cannot fail installation. */ }
     }
 
     public static String notificationState(Context context) {
@@ -398,6 +447,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     prefs.getLong("received",-1)==installed,attempted,starting);
             SharedPreferences.Editor trace=prefs.edit();
             if (!prefs.contains(event)) trace.putLong(event,now-info.lastUpdateTime);
+            preserveStart(prefs,trace,installed);
             if (pending>=0) trace.putInt("v70_session",pending);
             if (reason!=null) {
                 if (prefs.getLong("target",-1)==installed) {
@@ -633,6 +683,35 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return "Installer callback recorded";
     }
 
+    private static String interval(long from,long to) {
+        if(from<=0 || to<=0) return "not recorded";
+        if(to<from || to-from>1800000L) return "outside timing window";
+        return (to-from)+" ms";
+    }
+
+    static String installTimeline(SharedPreferences p,long build,long replaced) {
+        if(build<=0 || p.getLong("target",-1)!=build) return "";
+        long verified=p.getLong("verified_at",p.getLong("started",0));
+        long pending=p.getLong("approval_pending_at",0);
+        long launch=p.getLong("approval_launch_at",0);
+        long loss=p.getLong("approval_loss_at",0);
+        String result="\nVerified APK to replacement · "+interval(verified,replaced);
+        if(pending==0 && launch==0 && loss==0)
+            result+="\nApproval timing unavailable from previous build";
+        else result+="\nVerified to approval callback · "+interval(verified,pending)
+                    +"\nCallback to approval launch request · "+interval(pending,launch)
+                    +"\nApproval request to Portal focus loss · "+interval(launch,loss)
+                    +"\nApproval request to replacement (includes user wait) · "+interval(launch,replaced);
+        long request=p.getLong("request_ms",-1), delivery=p.getLong("delivery_ms",-1);
+        if(request>=0 && delivery>=request && !p.getBoolean("notice_tap",false)
+                && p.getLong("received",-1)==build)
+            result+="\nAutomatic return request to delivery · "+(delivery-request)+" ms";
+        long focus=p.getLong("focus_ms",-1), visible=p.getLong("visible_ms",-1);
+        if(focus>=0 && visible>=focus)
+            result+="\nBoot focus to Portal visible · "+(visible-focus)+" ms";
+        return result;
+    }
+
     public static void showReport(Activity activity) {
         if(!"com.charoitx".equals(activity.getPackageName())) return;
         String body;
@@ -641,7 +720,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             SharedPreferences prefs=state(activity);
             body="Meteorite Alpha update • build "+build+" • API "+Build.VERSION.SDK_INT
-                    +"\n"+returnReport(activity,build)+"\nHandoff: "+handoffSummary(prefs,build)+displayReport(activity);
+                    +"\n"+returnReport(activity,build)+"\nHandoff: "+handoffSummary(prefs,build)
+                    +installTimeline(prefs,build,info.lastUpdateTime)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

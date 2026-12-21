@@ -1,4 +1,18 @@
-## 2026-12-21 — [Meteorite Alpha 1353](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1353) published, Galaxy confirmation pending
+## 2026-12-21 — Meteorite Alpha 1353 automatic return confirmed on Galaxy S26 Ultra, API 37
+
+The owner confirmed the boot animation started automatically without any tap. First process +315 ms, boot +396 ms, focus +638 ms, Portal visible +7509 ms after APK replacement. Same running task, launcher intent without the history flag. No callback, launch request or direct delivery was recorded. Android reported system termination (13), status 0 at +188 ms. No Java crash, native crash or ANR was recorded.
+
+**Update recovery remains under observation.** Build 1352 required Recent apps. This time the pre-install notification was posted and absent at first boot. Its disappearance is unexplained. The new Open Portal button can first be tested when updating FROM 1353. If left at Home after installation, try the notification, then Recent apps if necessary. Capture the actual route and System → Last update report. No need to repeat prior gameplay tests.
+
+### Continue with V93 — proposed external Windows x64 GUI test
+
+Choose an independently developed, redistributable Windows x64 GUI application. Verify provenance, license and hash before packaging. Use an isolated test directory and the existing Wine/FEX CPU path. Verify a visible application window on Android, a user interaction that changes visible content, clean exit and repeat launch. Report the result separately from GPU support and external game compatibility. No V93 build has been published in this handoff.
+
+- Work only on experimental `com.charoitx`. Leave stable `com.charoite`, existing games, saves, prefixes and rootfs untouched. No uninstall or storage reset.
+- Preserve V91 Crystal Drift's 760 hits, confirmed sound, manual exit and repeat play. V92 official Windows SQLite 3.55.0 passed both create and reopen checks with two rows totaling 42.
+- Retain the trimmed test packaging and working release flags from the 1353 build commit below. Keep visible progress bars. Runtime engineering is estimated at about 92%. Beta and 1.0 readiness are separate and have no updated percentage here.
+
+## 2026-12-21 — [Meteorite Alpha 1353](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1353) publication and test record
 
 Owner confirmed selecting Recent apps on 1352. The 16.188 s process timestamp may reflect that action. No evidence that a longer timeout would restore automatic return. Build 1353 samples the shortcut at first boot before Portal clears it, labels exit 10 and adds Open Portal to the pre-install notice, preserving it on early taps. The installing version posts this notice, so 1352 → 1353 can test the notification body and new report. The new pre-install button applies from 1353 onward. If left at Home after approval, try the notification first, otherwise Recent apps. Record route and System → Last update report. No gameplay rerun required.
 

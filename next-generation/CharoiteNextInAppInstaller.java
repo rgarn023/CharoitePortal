@@ -120,6 +120,49 @@ public final class CharoiteNextInAppInstaller {
     }
     private static volatile Watch activeWatch;
 
+    // A separate monitor and synthetic session. Never touch the active install or trace.
+    public static void testHandoff(Activity owner) {
+        if(!ownerAlive(owner) || !PACKAGE.equals(owner.getPackageName())) return;
+        if(BUSY.get()) {
+            error(owner,"Finish the current download before testing.");
+            return;
+        }
+        new AlertDialog.Builder(owner)
+                .setTitle("Test update handoff")
+                .setMessage("This checks whether Portal would allow Android approval. No download or installation. Keep Portal in front for 3 seconds.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Start check",(d,w)->{
+                    final Watch probe;
+                    try {probe=new Watch(owner);}
+                    catch(RuntimeException unavailable) {error(owner,"Display monitor unavailable.");return;}
+                    StringBuilder before=new StringBuilder();
+                    boolean initial=inspect(owner,null,before);
+                    probe.session=1;
+                    MAIN.postDelayed(()->{
+                        boolean alive=ownerAlive(owner);
+                        boolean focused=alive && owner.hasWindowFocus();
+                        StringBuilder after=new StringBuilder();
+                        boolean phone=alive && inspect(owner,null,after);
+                        boolean changed=probe.changed;
+                        boolean ready=readyForApproval(probe.session==1,alive,focused,changed,initial && phone);
+                        probe.close();
+                        if(!alive) return;
+                        String report="Meteorite Alpha · handoff simulation · API "+Build.VERSION.SDK_INT
+                                +"\n"+(ready?"Phone checks passed":"Approval would be held")
+                                +"\nStart · "+before+"\nEnd · "+after
+                                +"\nFocused="+focused+", display event="+changed
+                                +"\nNo APK or installer session used. Keep DeX off for real updates.";
+                        new AlertDialog.Builder(owner).setTitle("Handoff result").setMessage(report)
+                                .setPositiveButton("Close",null)
+                                .setNeutralButton("Copy",(dialog,which)->{
+                                    android.content.ClipboardManager clip=owner.getSystemService(android.content.ClipboardManager.class);
+                                    if(clip!=null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Portal handoff",report));
+                                }).show();
+                    },3000);
+                }).show();
+    }
+
+
     // Recover only a verified, uncommitted session created by this updater.
     // Re-read all bytes against the current release before Android approval.
     private static int retainedSession(PackageInstaller installer,android.content.SharedPreferences prefs,

@@ -27,6 +27,15 @@ class DisplayGuard(unittest.TestCase):
         for event in ['Added','Removed']:
             self.assertIn('onDisplay'+event+'(int id) { changed=true; }', INSTALLER)
 
+    def test_handoff_simulation_has_no_installer_side_effects(self):
+        simulation=INSTALLER.split('public static void testHandoff',1)[1].split('// Recover only',1)[0]
+        for required in ['new Watch(owner)','probe.close()', 'inspect(owner,null,before)',
+                         'inspect(owner,null,after)', 'readyForApproval(', 'owner.hasWindowFocus()']:
+            self.assertIn(required,simulation)
+        for forbidden in ['activeWatch','currentOwner','PackageInstaller','startActivity','openPinned',
+                          'updateWithConsent','phoneDisplay(', 'recordDisplay','InstallStatusReceiver']:
+            self.assertNotIn(forbidden,simulation)
+
     def test_read_only_check(self):
         checker=(ROOT/'CharoiteNextUpdateChecker.java').read_text()
         screen=checker.split('private static String displaySnapshot',1)[1].split('static void openNotificationSettings',1)[0]

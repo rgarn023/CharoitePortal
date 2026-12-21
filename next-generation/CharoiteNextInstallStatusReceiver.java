@@ -154,6 +154,10 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     public static String returnReport(Context context,long build) {
         SharedPreferences prefs=state(context);
         String label="Update return: ";
+        if(prefs.getLong("target",-1)==build && prefs.getLong("manual_display_return",-1)==build
+                && prefs.getLong("received",-1)!=build)
+            return label+"display guard held automatic return"+(prefs.getLong("opened",-1)==build
+                    ? ", Portal opened separately" : ", open Portal manually");
         if (prefs.getLong("target",-1)==build && prefs.getLong("opened",-1)==build
                 && prefs.getLong("received",-1)!=build && prefs.getBoolean("history_boot",false))
             return label+"Portal opened from task history, direct delivery unconfirmed";
@@ -330,7 +334,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 sampleTasks(context,first,"process_task");
                 first.commit();
             }
-            return delay>=0 && delay<=15000 && !prefs.contains("boot_ms")
+            // A late process start may restore the shortcut but must not launch UI.
+            return delay>=0 && delay<=60000 && !prefs.contains("boot_ms")
                     && prefs.getLong("attempted",-1)!=build;
         } catch(Exception unavailable) { return false; }
     }
@@ -362,7 +367,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
             if (recovery) {
-                if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>20000
+                if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
                         || prefs.getLong("received",-1)==installed) return;
                 String source=Build.VERSION.SDK_INT>=30
@@ -422,14 +427,22 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             // A speculative process-start fallback has no installer callback.
             // On recent Android use a direct tap when available. A real callback
             // can still arrive later and run the normal deduplicated return.
-            if (recovery && Build.VERSION.SDK_INT>=36 && pending>=0) {
+            boolean lateRecovery=recovery && (now-info.lastUpdateTime>20000
+                    || prefs.getLong("process_ms",0)>15000);
+            if (recovery && (Build.VERSION.SDK_INT>=36 || lateRecovery) && pending>=0) {
                 if (prefs.getBoolean("tap_recovery",false)) return;
                 if (postReturn(context,returnIntent(context,installed),false)) {
                     trace.putBoolean("tap_recovery",true).putString("dispatch","waiting for Open Portal tap")
                             .putString("notice","posted").putString("progress","installed")
-                            .putString("assistance","Open Portal notification").commit();
+                            .putString("assistance",lateRecovery ? "late start, Open Portal notification" : "Open Portal notification").commit();
                     return;
                 }
+            }
+            if (lateRecovery) {
+                trace.putString("dispatch","late start, manual reopen only")
+                        .putString("assistance","shortcut unavailable, use Recent apps")
+                        .putString("notice","unavailable").commit();
+                return;
             }
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
             if(!trace.putLong("attempted",installed).putLong("target",installed)
@@ -604,6 +617,22 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         return prefs.contains(key) ? prefs.getLong(key,0)+" ms" : "not observed";
     }
 
+    // Report the last observed boundary only. A request does not prove delivery.
+    static String handoffSummary(SharedPreferences prefs,long build) {
+        if(prefs.getLong("target",-1)!=build) return "No matching in-app update";
+        if(prefs.getLong("received",-1)==build)
+            return prefs.getBoolean("notice_tap",false) ? "Open Portal notification received" : "Automatic return intent received";
+        if(prefs.getLong("manual_display_return",-1)==build) return "Automatic return held for display change";
+        if(prefs.contains("request_ms")) return "Return requested, delivery unconfirmed";
+        if(prefs.contains("skip")) return "Launch skipped, "+prefs.getString("skip","");
+        if(prefs.getBoolean("tap_recovery",false)) return "No callback, reopen shortcut offered";
+        if(prefs.contains("recovery_ms")) return "Recovery checked, no automatic launch";
+        if(!prefs.contains("callback") && prefs.getLong("process_ms",0)>60000)
+            return "No callback, first process outside recovery window";
+        if(!prefs.contains("callback")) return "Installed, no installer callback recorded";
+        return "Installer callback recorded";
+    }
+
     public static void showReport(Activity activity) {
         if(!"com.charoitx".equals(activity.getPackageName())) return;
         String body;
@@ -612,7 +641,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             long build=info.getLongVersionCode();
             SharedPreferences prefs=state(activity);
             body="Meteorite Alpha update • build "+build+" • API "+Build.VERSION.SDK_INT
-                    +"\n"+returnReport(activity,build)+displayReport(activity);
+                    +"\n"+returnReport(activity,build)+"\nHandoff: "+handoffSummary(prefs,build)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

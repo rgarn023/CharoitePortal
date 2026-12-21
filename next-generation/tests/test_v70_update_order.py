@@ -18,6 +18,7 @@ class ReturnOrder(unittest.TestCase):
                  + part("    private static final String RETURN_BUILD", "    private static void cancelNotice")
                  + part("    public static void portalVisible", "    private static Intent returnIntent")
                  + part("    static boolean armRecovery(", "    private static void watchReturn(")
+                 + part("    static String handoffSummary(", "    public static void showReport(")
                  + part("    private static void recordLaunchWarning(", "    private static void watchLaunchPolicy("))
         with tempfile.TemporaryDirectory() as tmp:
             source=Path(tmp)/"Harness.java"
@@ -126,6 +127,8 @@ CHECKS = r"""
         external.phone=true;
         reopen(external,-1,true);
         check(external.launches==0 && external.prefs.getLong("manual_display_return",-1)==2);
+        check(returnReport(external,2).contains("display guard"));
+        check(handoffSummary(external.prefs,2).contains("display change"));
         Activity backup=approved();
         Intent direct=returnIntent(backup,2); direct.tap=true;
         bootStarted(backup,direct,false); noteLauncher(backup,direct); portalVisible(backup);
@@ -229,6 +232,21 @@ CHECKS = r"""
         expect(fallback,43,3); check(!fallback.prefs.contains("tap_recovery"));
         Activity late=approved(); recoverPending(late); reopen(late,42,false); reopen(late,-1,true);
         check(late.launches==1 && late.prefs.contains("request_ms"));
+        notifyAvailable=false;
+        // Galaxy 1356 process arrived 19.578 s after replacement. No late background launch.
+        for(boolean available:new boolean[]{false,true}) {
+            notifyAvailable=available;
+            Activity slow=approved(); slow.pm.info.lastUpdateTime-=19578;
+            check(armRecovery(slow)); recoverPending(slow); recoverPending(slow);
+            check(slow.launches==0 && !slow.prefs.contains("request_ms"));
+            check(slow.prefs.getBoolean("tap_recovery",false)==available);
+            check(handoffSummary(slow.prefs,2).contains(available?"shortcut offered":"Recovery checked"));
+            reopen(slow,42,false); reopen(slow,-1,true);
+            check(slow.launches==1 && handoffSummary(slow.prefs,2).contains("delivery unconfirmed"));
+        }
+        Activity expired=approved(); expired.pm.info.lastUpdateTime-=70000;
+        check(!armRecovery(expired)); recoverPending(expired);
+        check(expired.launches==0 && handoffSummary(expired.prefs,2).contains("outside recovery window"));
         notifyAvailable=false;
         Activity retry=approved();
         check(armRecovery(retry)); recoverPending(retry); recoverPending(retry);

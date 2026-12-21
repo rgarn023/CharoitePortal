@@ -4400,6 +4400,12 @@ ui = ui.replace(anchor, anchor + """
         nextDisplayCheck.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextUpdateChecker.showDisplayCheck(this));
         nextUpdatesAction.addView(nextDisplayCheck);
+        android.widget.Button nextHandoffCheck = new android.widget.Button(this);
+        nextHandoffCheck.setText("Test update handoff");
+        nextHandoffCheck.setAllCaps(false);
+        nextHandoffCheck.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextInAppInstaller.testHandoff(this));
+        nextUpdatesAction.addView(nextHandoffCheck);
         android.widget.Button nextCheckUpdates = new android.widget.Button(this);
         nextCheckUpdates.setText("Check for updates");
         nextCheckUpdates.setAllCaps(false);

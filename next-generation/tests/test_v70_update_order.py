@@ -10,21 +10,21 @@ SOURCE = (ROOT / "CharoiteNextInstallStatusReceiver.java").read_text()
 
 
 class ReturnOrder(unittest.TestCase):
-    def test_match_existing_notification(self):
-        start=SOURCE.index('    private static boolean matchingShortcut(')
-        method=SOURCE[start:SOURCE.index('    private static Notification.Builder updateBuilder',start)]
+    def test_match_fresh_notification(self):
+        start=SOURCE.index('    private static final int FRESH_OPEN=')
+        method=SOURCE[start:SOURCE.index('    private static boolean scheduleVerification',start)]
         src=r"""
 class Shortcut {
     static final String CHANNEL="next_update_complete",NOTICE_TAP="tap";
     static final int NOTICE=27412;
     static boolean enabled=true;
-    static boolean canNotify(Context c){return enabled;}
+    static String notificationState(Context c){return enabled?"available":"notifications disabled";}
     static class Intent {Intent putExtra(String name,boolean value){return this;}}
     static Intent returnIntent(Context c,long b){return new Intent();}
     static class PendingIntent {
         static final int FLAG_NO_CREATE=1,FLAG_IMMUTABLE=2;
         static PendingIntent getActivity(Context c,int id,Intent i,int flags){
-            if(id!=NOTICE || flags!=3)throw new AssertionError();
+            if(id!=27414 || flags!=3)throw new AssertionError();
             return c.existing;
         }
     }
@@ -51,7 +51,10 @@ class Shortcut {
     }
 """ + method.replace("android.service.notification.StatusBarNotification","Item") + """
     public static void main(String[] args){
-        for(int i=0;i<8;i++){
+        String[] expected={"verified","notifications disabled","fresh tap token missing",
+            "notification not active","notification not active","channel mismatch","tap token mismatch",
+            "active notification query failed","tap action missing"};
+        for(int i=0;i<expected.length;i++){
             Context c=new Context();
             Item item=c.manager.item;
             item.n.contentIntent=c.existing;
@@ -62,7 +65,8 @@ class Shortcut {
             if(i==5)item.n.channel="different";
             if(i==6)item.n.contentIntent=new PendingIntent();
             if(i==7)c.manager=null;
-            if(matchingShortcut(c,1370)!=(i==0))throw new AssertionError(i);
+            if(i==8)item.n.contentIntent=null;
+            if(!expected[i].equals(shortcutStatus(c,1371)))throw new AssertionError(i);
         }
     }
 }
@@ -126,6 +130,7 @@ class Harness {
         static boolean phoneDisplay(Context c,String stage){return c.phone;}
     }
     static class Context {
+        Context getApplicationContext(){return this;}
         boolean phone=true;
         SharedPreferences prefs=new SharedPreferences();
         PackageManager pm=new PackageManager();
@@ -161,7 +166,17 @@ class Harness {
     static String shortcut="absent";
     static String activeNotice(Context c,int id){check(id==NOTICE);return shortcut;}
     static void cancelNotice(Context c){}
-    static boolean matchingShortcut(Context c,long build){return notifyAvailable && "active".equals(shortcut);}
+    static Runnable queued;
+    static int published;
+    static boolean queueOK=true;
+    static boolean scheduleVerification(Context c,Runnable r){if(queueOK) queued=r;return queueOK;}
+    static String publishShortcut(Context c,Intent launch,boolean pending,boolean fresh){
+        check(fresh && !pending && launch.version==1371);
+        published++;
+        return notifyAvailable?"posted":"disabled";
+    }
+    static String shortcutStatus(Context c,long build){return "active".equals(shortcut)?"verified":shortcut;}
+    static void verifyNow(){Runnable r=queued;queued=null;if(r!=null)r.run();}
     static boolean notifyAvailable;
     static int posted;
     static boolean postReturn(Context c,Intent i,boolean b){if(notifyAvailable) posted++; return notifyAvailable;}
@@ -185,8 +200,8 @@ CHECKS = r"""
     }
     static Activity controlPhone(){
         Activity a=approved();
-        a.pm.info.version=1370;
-        a.prefs.edit().putLong("expected",1370).putLong("target",1370).putString("backup","posted").apply();
+        a.pm.info.version=1371;
+        a.prefs.edit().putLong("expected",1371).putLong("target",1371).putString("backup","posted").apply();
         return a;
     }
     static void isolationTests(){
@@ -194,36 +209,55 @@ CHECKS = r"""
         for(int route=0;route<3;route++){
             shortcut="active";
             Activity a=controlPhone();
+            a.prefs.edit().remove("backup").apply();
+            published=0;
             if(route==0)reopen(a,42,false);
             else if(route==1)reopen(a,-1,true);
             else recoverPending(a);
-            check(a.prefs.getLong("control_build",-1)==1370 && !armRecovery(a));
-            check(!checkReturn(a,1370,false) && a.prefs.contains("check4"));
+            check(queued!=null && published==1 && a.launches==0);
+            reopen(a,-1,true);reopen(a,42,false);recoverPending(a);
+            check(published==1 && a.launches==0);
+            verifyNow();
+            check("verified".equals(a.prefs.getString("fresh_check","")));
+            check(a.prefs.getLong("control_build",-1)==1371 && !armRecovery(a));
+            check(!checkReturn(a,1371,false) && a.prefs.contains("check4"));
             shortcut="absent";
             recoverPending(a);reopen(a,-1,true);reopen(a,42,false);
             check(a.launches==0 && !a.prefs.contains("request_ms") && !a.prefs.contains("attempted"));
             check(a.prefs.contains("success_ms") && a.prefs.contains("package_ms"));
-            check(handoffSummary(a.prefs,1370).contains("No launch requested"));
-            Intent entry=route==0?returnIntent(a,1370):new Intent();
+            check(handoffSummary(a.prefs,1371).contains("No launch requested"));
+            Intent entry=route==0?returnIntent(a,1371):new Intent();
             entry.tap=route==0;
             bootStarted(a,entry,false);noteLauncher(a,entry);portalVisible(a);
             check(a.prefs.contains("delivery_ms")==entry.tap);
-            check(returnReport(a,1370).contains(entry.tap?"notification tap":"without an explicit"));
-            check(!checkReturn(a,1370,true) && a.prefs.contains("check15"));
+            check(returnReport(a,1371).contains(entry.tap?"notification tap":"without an explicit"));
+            check(!checkReturn(a,1371,true) && a.prefs.contains("check15"));
             reopen(a,-1,true);check(a.launches==0);
-            expect(a,43,1371);
+            expect(a,43,1372);
             check(!a.prefs.contains("control_build") && !a.prefs.contains("control_ms") && !a.prefs.contains("control_reason"));
         }
         shortcut="active";
         Activity ext=controlPhone();ext.phone=false;reopen(ext,42,false);
         check(ext.launches==0 && !ext.prefs.contains("control_build"));
+        for(int scenario=0;scenario<4;scenario++){
+            Activity change=controlPhone();reopen(change,42,false);
+            check(queued!=null);
+            if(scenario==0)change.phone=false;
+            if(scenario==1)bootStarted(change,new Intent(),false);
+            if(scenario==2)expect(change,43,1372);
+            if(scenario==3)portalVisible(change);
+            verifyNow();
+            check(change.launches==0 && !change.prefs.contains("control_build"));
+            if(scenario==0)check(change.prefs.contains("manual_display_return"));
+        }
         for(int i=0;i<5;i++) {
             Activity a=controlPhone();
             shortcut=i==0?"absent":i==1?"unknown":"active";
             notifyAvailable=i!=2;
-            if(i==3)a.prefs.edit().remove("backup").apply();
+            queueOK=i!=3;
             if(i==4)Build.VERSION.SDK_INT=36;
-            reopen(a,42,false);reopen(a,-1,true);
+            reopen(a,42,false);verifyNow();reopen(a,-1,true);
+            if(i<4)check(a.prefs.contains("fresh_check"));
             check(a.launches==1 && !a.prefs.contains("control_build"));
         }
         Build.VERSION.SDK_INT=37;

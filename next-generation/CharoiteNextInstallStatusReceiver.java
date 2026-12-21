@@ -59,7 +59,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
-                .remove("control_build").remove("control_ms").remove("control_reason")
+                .remove("fresh_post").remove("fresh_check").remove("control_build").remove("control_ms").remove("control_reason")
                 .remove("verified_at").remove("approval_pending_at").remove("approval_launch_at")
                 .remove("approval_loss_at").remove("dispatch").remove("backup").remove("v70_session")
                 .remove("process_task").remove("process_task_id").remove("process_ms").remove("recovery_ms").remove("boot_route").remove("boot_ms").remove("visible_ms")
@@ -320,23 +320,32 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         } catch(RuntimeException unavailable) { return "unknown"; }
     }
 
-    // Inspect the pre-existing update shortcut without creating or modifying it.
-    private static boolean matchingShortcut(Context context,long build) {
+    // Same notification slot, distinct tap token from the pre-install shortcut.
+    private static final int FRESH_OPEN=27414;
+    private static String shortcutStatus(Context context,long build) {
+        String permission=notificationState(context);
+        if(!"available".equals(permission)) return permission;
+        String stage="token lookup";
         try {
-            if(!canNotify(context)) return false;
-            PendingIntent existing=PendingIntent.getActivity(context,NOTICE,
+            PendingIntent existing=PendingIntent.getActivity(context,FRESH_OPEN,
                     returnIntent(context,build).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_NO_CREATE|PendingIntent.FLAG_IMMUTABLE);
-            if(existing==null) return false;
+            if(existing==null) return "fresh tap token missing";
+            stage="active notification query";
             NotificationManager manager=context.getSystemService(NotificationManager.class);
             for(android.service.notification.StatusBarNotification item:manager.getActiveNotifications()) {
                 if(item.getId()!=NOTICE || item.getTag()!=null) continue;
                 Notification notification=item.getNotification();
-                return CHANNEL.equals(notification.getChannelId())
-                        && existing.equals(notification.contentIntent);
+                if(!CHANNEL.equals(notification.getChannelId())) return "channel mismatch";
+                if(notification.contentIntent==null) return "tap action missing";
+                return existing.equals(notification.contentIntent) ? "verified" : "tap token mismatch";
             }
-        } catch(RuntimeException unavailable) { return false; }
-        return false;
+            return "notification not active";
+        } catch(RuntimeException unavailable) {return stage+" failed";}
+    }
+
+    private static boolean scheduleVerification(Context context,Runnable verify) {
+        return new android.os.Handler(context.getMainLooper()).postDelayed(verify,250);
     }
 
     private static Notification.Builder updateBuilder(Context context) {
@@ -372,23 +381,33 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     }
 
     private static boolean postReturn(Context context, Intent launch, boolean pending) {
+        return "posted".equals(publishShortcut(context,launch,pending,false));
+    }
+
+    private static String publishShortcut(Context context,Intent launch,boolean pending,boolean fresh) {
+        String stage="notification setup";
         try {
             NotificationManager notifications=context.getSystemService(NotificationManager.class);
-            if(!canNotify(context))return false;
+            String permission=notificationState(context);
+            if(!"available".equals(permission)) return permission;
             Notification.Builder builder=updateBuilder(context);
-            if(!canNotify(context)) return false;
-            PendingIntent open=PendingIntent.getActivity(context,NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
+            permission=notificationState(context);
+            if(!"available".equals(permission)) return permission;
+            stage="tap token creation";
+            PendingIntent open=PendingIntent.getActivity(context,fresh?FRESH_OPEN:NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            if(open==null) return "tap token unavailable";
+            stage="notification post";
             if(Build.VERSION.SDK_INT>=26) builder.setTimeoutAfter(pending ? 1800000L : 600000L);
             builder.addAction(new Notification.Action.Builder(
                     android.R.drawable.ic_menu_view,"Open Portal",open).build());
             notifications.notify(NOTICE,builder.setSmallIcon(com.winlator.R.drawable.ic_charoite_status)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
-                    .setOnlyAlertOnce(pending || state(context).contains("request_ms"))
+                    .setOnlyAlertOnce(fresh || pending || state(context).contains("request_ms"))
                     .setContentText(pending ? "After installation, tap Open Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")
                     .setContentIntent(open).setAutoCancel(!pending).build());
-            return true;
-        } catch(Exception unavailable) { return false; }
+            return "posted";
+        } catch(Exception unavailable) { return stage+" failed"; }
     }
 
     // The package and session broadcasts sometimes leave no record. Give both
@@ -429,7 +448,13 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         reopen(context,session,replaced,false);
     }
 
+    // Receiver and recovery callbacks are serialized on the main thread.
+    private static int checkingSession=-1;
     private static void reopen(Context context, int session, boolean replaced, boolean recovery) {
+        reopen(context,session,replaced,recovery,false);
+    }
+
+    private static void reopen(Context context, int session, boolean replaced, boolean recovery,boolean verify) {
         try {
             String name=context.getPackageName();
             PackageManager manager=context.getPackageManager();
@@ -439,6 +464,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             SharedPreferences prefs=state(context);
             if(now-info.lastUpdateTime<0 || now-info.lastUpdateTime>120000) return;
             int pending=prefs.getInt("session",-1);
+            if(verify && (pending<0 || pending!=session || installed!=1371)) return;
             if (recovery) {
                 if (pending<0 || prefs.getLong("target",-1)!=installed || now-info.lastUpdateTime>65000
                         || prefs.getLong("attempted",-1)==installed || prefs.getLong("opened",-1)==installed
@@ -475,12 +501,13 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             if (pending>=0) trace.putInt("v70_session",pending);
             // Both real callbacks and the process-start fallback converge here.
             // Once enrolled, retain the decision even after a tap, dismissal or restart.
-            if(prefs.getLong("control_build",-1)==installed) {
+            if(prefs.getLong("control_build",-1)==installed || (pending>=0 && checkingSession==pending)) {
                 if(!recovery && !prefs.contains("callback"))
                     trace.putString("callback",replaced ? "package replaced" : "session success");
                 trace.apply();
                 return;
             }
+            if(verify) trace.putString("fresh_check","superseded before verification");
             if (reason!=null) {
                 if (prefs.getLong("target",-1)==installed) {
                     if (!recovery && !prefs.contains("callback"))
@@ -496,7 +523,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             }
             if (!recovery && prefs.getBoolean("tap_recovery",false))
                 trace.putString("assistance","installer callback after notification");
-            if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
+            if (!recovery && !prefs.contains("callback")) trace.putString("callback",replaced ? "package replaced" : "session success");
             if(!CharoiteNextInAppInstaller.phoneDisplay(context,"return")
                     || prefs.getLong("manual_display_return",-1)==installed) {
                 boolean posted=postReturn(context,returnIntent(context,installed),false);
@@ -508,11 +535,36 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             sampleTasks(context,trace,"task0");
             // One-build phone-only experiment. Keep expected/session until Portal
             // opens so a real shortcut tap can be attributed without marking attempted.
-            if(installed==1370 && Build.VERSION.SDK_INT==37 && pending>=0
+            if(installed==1371 && Build.VERSION.SDK_INT==37 && pending>=0
                     && prefs.getLong("target",-1)==installed) {
-                boolean posted="posted".equals(prefs.getString("backup",""))
-                        || prefs.getBoolean("tap_recovery",false);
-                if(posted && matchingShortcut(context,installed)) {
+                String outcome;
+                if(!verify) {
+                    String posted=publishShortcut(context,returnIntent(context,installed),false,true);
+                    trace.putString("fresh_post",posted);
+                    if("posted".equals(posted)) {
+                        // Allow Android to publish the notification. Re-enter all original
+                        // session, visibility, source, and display checks before deciding.
+                        Context app=context.getApplicationContext();
+                        checkingSession=pending;
+                        boolean queued=false;
+                        try {
+                            queued=scheduleVerification(app,()->{
+                                if(checkingSession!=pending) return;
+                                checkingSession=-1;
+                                reopen(app,pending,replaced,recovery,true);
+                            });
+                        } catch(RuntimeException ignored) { }
+                        if(queued) {
+                            trace.putString("fresh_check","waiting for verification")
+                                    .putString("notice","posted").apply();
+                            return;
+                        }
+                        checkingSession=-1;
+                        outcome="verification scheduling failed";
+                    } else outcome="post failed, "+posted;
+                } else outcome=shortcutStatus(context,installed);
+                trace.putString("fresh_check",outcome);
+                if("verified".equals(outcome)) {
                     if(!trace.putLong("control_build",installed)
                             .putLong("control_ms",System.currentTimeMillis()-info.lastUpdateTime)
                             .putString("control_reason",recovery?"process fallback":"installer callback")
@@ -522,7 +574,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     watchReturn(context,installed);
                     return;
                 }
-                trace.putString("control_reason","not enrolled, active shortcut unconfirmed");
+                trace.putString("control_reason","not enrolled, "+outcome);
             }
             // A speculative process-start fallback has no installer callback.
             // On recent Android use a direct tap when available. A real callback
@@ -814,7 +866,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +installTimeline(prefs,build,info.lastUpdateTime)+displayReport(activity);
             if(prefs.getLong("target",-1)==build) {
                 boolean control=prefs.getLong("control_build",-1)==build;
-                if(build==1370) body+="\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
+                if(build==1371) body+="\nFresh shortcut post / check · "+prefs.getString("fresh_post","not attempted")+" / "+prefs.getString("fresh_check","not checked")+"\nLaunch isolation · "+(control?"active at +"+timing(prefs,"control_ms"):"not active")
                         +" · "+prefs.getString("control_reason","no eligible decision");
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
                     +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")

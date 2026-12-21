@@ -184,7 +184,25 @@ static BOOL completed(unsigned index, unsigned timeout)
 
 static int open_audio(void)
 {
-    if (!waveOutGetNumDevs() || waveOutOpen(&output,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL)) return 241;
+    // A restarted private Wine server may need time to expose its default endpoint.
+    for (unsigned attempt=0;attempt<5;attempt++) {
+        if (attempt) Sleep(100u<<(attempt-1));
+        if (!waveOutGetNumDevs()) {
+            if (attempt==4) return 240;
+            continue;
+        }
+        HWAVEOUT candidate=NULL;
+        MMRESULT status=waveOutOpen(&candidate,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL);
+        if (!status && candidate) {
+            output=candidate;
+            break;
+        }
+        if (attempt==4 || status==WAVERR_BADFORMAT || status==MMSYSERR_INVALPARAM) {
+            if (status==WAVERR_BADFORMAT) return 219;
+            if (status>=1 && status<=18) return 200+(int)status;
+            return 220;
+        }
+    }
     for (;prepared<SLOTS;prepared++) {
         WAVEHDR *h=&headers[prepared];
         h->lpData=(LPSTR)pcm[prepared];

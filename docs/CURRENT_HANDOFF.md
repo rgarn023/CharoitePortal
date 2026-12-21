@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy API 37 build 1363 · phone update and handoff simulation passed
+
+All six display checks saw only [0] from preflight through return. Relative to replacement, process 535 ms, package callback 540 ms, request 543 ms, first launcher boot 557 ms, automatic intent delivered to existing boot 600 ms, session success 601 ms, focus 802 ms, Portal visible 7687 ms. Same task throughout. Replacement exit status 0. No recovery needed. Automatic delivery confirmed for this run. The launcher boot preceded intent delivery, so the first boot trigger is unconfirmed. Late notification recovery remains untested on device.
+
+Phone handoff simulation passed with host 0, IDs [0], focused true and display event false. Next run only System → Test update handoff on the external DeX monitor. Expect Approval would be held. No real installation while connected. Blackout cause unresolved.
+
 ## 2026-12-21 — [Meteorite Alpha 1363](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1363) published · Galaxy handoff test pending
 
 [Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50840788355) at c7d27359a47c465c0bf045e2f8a3357b5066f8b6. Retain that commit's flags. 21 local tests passed, including simulated 1356 delayed process at 19578 ms with and without notifications. For matching self-updates without a callback, a process starting within 60 seconds can schedule recovery. Late fallback only offers a notification or records manual recovery, with no new automatic launch. Actual installer callbacks keep the existing deduplicated return. System → Last update report now includes a Handoff summary.

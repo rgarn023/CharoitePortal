@@ -1,3 +1,9 @@
+## 2026-12-20 — [Meteorite Alpha 1347](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1347) V90 Play Again awaiting Galaxy
+
+[Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50729499130) passed including packaged V89b bytes, generated Library and dialog checks. 64 local tests and static verification passed. Signed APK SHA256 61e2eff03f337dffba648139c9520b27f8b19e2d5883f800264206e29049eba7. Unchanged CrystalDrift89b x64 CPU fixture. V90 checks a single Portal session with distinct display processes and adjacent, verified scores. A combined report retains one verified predecessor.
+
+Update in place. Library → Crystal Drift → confirm 489 hits → Play. After 40 seconds open Last Play Report. If passed, select Play Again in that dialog without closing Portal. Complete the second session and send Last Play Report. Check audible playback before and after pause in each run. If either fails or the button is missing, copy the current report before another launch. Regular Play starts a new pair. Keep stable Portal and existing game data untouched.
+
 ## 2026-12-20 — Galaxy API 37 build 1346 consecutive Library launches passed, 489 hits
 
 Library play 4 PID 8053 followed play 3 PID 2224 on the same build and CrystalDrift89b. Restored 430 hits and added 59 from 267 shots in 40 seconds with 880 frames. Controls, pause recovery, waveOut and exit 253 with JNI marker verified. Primary created in 10 ms, first frame presented on attempt 1 with HRESULT 0. Two consecutive passes across Portal processes, 385 → 430 → 489. Neither run exercised display retries. Owner confirmed audible sound before and after the pause on build 1346. V89 consecutive Library launch and listening checks passed. CPU fixture only.

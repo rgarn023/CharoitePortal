@@ -379,7 +379,7 @@ ui = ui.replace(library89_anchor, r"""
         libraryArea.addView(tile);
         spacerIn(libraryArea,12);
         tile.addView(label("✦   Crystal Drift",21,FOREGROUND,true));
-        tile.addView(label("METEORITE ALPHA     •     WINDOWS x64     •     V89",11,SAKURA,true));
+        tile.addView(label("METEORITE ALPHA     •     WINDOWS x64     •     V90",11,SAKURA,true));
         boolean pinned=org.winehq.wine.WineActivity.pinned89(this);
         TextView status=label("Checking saved progress…",15,SECONDARY,false);
         tile.addView(status);
@@ -394,6 +394,7 @@ ui = ui.replace(library89_anchor, r"""
         tile.addView(label("40 seconds  ·  Hold FIRE and steer. Lift on orange, resume both, then lift on green.",13,SECONDARY,false));
         if (pinned) {
             tile.addView(outlinedButton("LAST PLAY REPORT",()->org.winehq.wine.WineActivity.report89(this)));
+            tile.addView(label("After a successful play, open Last Play Report and choose Play Again to keep this Portal session open.",13,SECONDARY,false));
             tile.addView(outlinedButton("REMOVE SHORTCUT",()->{
                 if (busy) return;
                 new androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Remove Crystal Drift shortcut?")

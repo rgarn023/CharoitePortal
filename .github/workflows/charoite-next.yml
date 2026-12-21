@@ -2363,6 +2363,8 @@ jobs:
           done
           grep -rFq 'WineActivity.play89(this)' upstream/app/src/main/java
           grep -Fq 'driftLibrary89();' upstream/app/src/main/java/com/winlator/TouhouEntryActivity.java
+          grep -rFq 'dialog.setPositiveButton("Play Again"' upstream/app/src/main/java
+          grep -rFq 'Play Again to keep this Portal session open' upstream/app/src/main/java
           echo WINE29_V89_PINNED_DRIFT_PACKAGED=PASS
 
       - name: Verify packaged x64 candidate assets
@@ -3492,7 +3494,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v89/symbols.json' >/dev/null; then
-              notes="Meteorite Alpha • Library → Crystal Drift → Play. V89 display recovery preserves existing scores. Listen before and after pause, then copy Last Play Report."
+              notes="Meteorite Alpha • Library → Crystal Drift → Play. V90 · Open Last Play Report after a successful run and choose Play Again without closing Portal. Copy the second report."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v88/symbols.json' >/dev/null; then
               notes="Meteorite Alpha • System → V88 resume · Crystal Drift. Requires the verified V87 controls save. Play once, check the V88 report, then restart Meteorite Alpha as prompted and reopen V88."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[wine29-v87-controls]")' "$GITHUB_EVENT_PATH" >/dev/null; then

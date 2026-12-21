@@ -3655,7 +3655,22 @@ public final class WineActivity extends Activity {
                 }).show();
     }
     private static long lastLaunch89;
-    public static void play89(Activity p) {
+    // Generated in the Portal VM. The isolated display process only forwards this value.
+    private static final String portal90=java.util.UUID.randomUUID().toString();
+
+    static boolean pair90(String firstSession,String nextSession,long firstBuild,long nextBuild,
+            int portal,int nextPortal,int display,int nextDisplay,int play,int nextPlay,
+            int start,int gained,int prior) {
+        return !firstSession.isEmpty() && firstSession.equals(nextSession) && firstBuild==nextBuild
+                && portal>0 && portal==nextPortal && display>0 && nextDisplay>0
+                && display!=nextDisplay && display!=portal && nextDisplay!=portal
+                && play>0 && (long)play+1==nextPlay && start>=0 && gained>0
+                && (long)start+gained==prior;
+    }
+
+    public static void play89(Activity p) { launch90(p,null); }
+
+    private static void launch90(Activity p,org.json.JSONObject verified) {
         if (!pinned89(p)) return;
         long now=android.os.SystemClock.elapsedRealtime();
         if (lastLaunch89!=0 && now-lastLaunch89<2500) return;
@@ -3664,28 +3679,67 @@ public final class WineActivity extends Activity {
             int[] state=com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.libraryState89(p);
             AtomicFile f=checkpoint86(p,9);
             org.json.JSONObject row=new org.json.JSONObject().put("phase","reserved")
-                    .put("portal",android.os.Process.myPid()).put("build",build86(p))
+                    .put("session90",portal90).put("portal",android.os.Process.myPid()).put("build",build86(p))
                     .put("prior",state[1]).put("display89",true).put("audioRetry89",true).put("play",state[0]+1);
+            if (verified!=null) {
+                org.json.JSONObject current=row86(p,9);
+                if (!portal90.equals(verified.getString("session90")) ||
+                        verified.getLong("build")!=row.getLong("build") ||
+                        verified.getInt("portal")!=row.getInt("portal") ||
+                        verified.getInt("play")!=state[0] ||
+                        verified.getInt("prior")+verified.getInt("hits")!=state[1] ||
+                        current.getLong("timestamp")!=verified.getLong("timestamp") ||
+                        current.optInt("pid")!=verified.getInt("pid"))
+                    throw new IOException("Last play changed. Open the latest report.");
+                // Keep only one validated predecessor, never a recursive report history.
+                org.json.JSONObject first=new org.json.JSONObject();
+                for (String key:new String[]{"session90","build","portal","pid","play","prior","hits","frames"})
+                    first.put(key,verified.get(key));
+                row.put("first90",first);
+            }
             writeStreamRow(f,row);
             p.startActivity(new Intent(p,WineActivity.class).putExtra("installed86",9));
         } catch (Exception failure) { failed89(p,failure); }
     }
     public static void report89(Activity p) {
         if (!pinned89(p)) return;
-        StringBuilder text=new StringBuilder("V89 · Crystal Drift · Library · x64 / FEX · CPU\n");
+        StringBuilder text=new StringBuilder();
+        AlertDialog.Builder dialog=new AlertDialog.Builder(p).setTitle("Crystal Drift · Last play");
         try {
             if (!checkpoint86(p,9).getBaseFile().isFile()) throw new IOException("No Library play recorded yet");
             org.json.JSONObject row=row86(p,9);
+            boolean modern=row.has("session90");
+            text.append(modern ? "V90" : "V89").append(" · Crystal Drift · Library · x64 / FEX · CPU\n");
             text.append("Build ").append(row.getLong("build")).append(" · API ").append(Build.VERSION.SDK_INT)
                 .append(" · Library play ").append(row.getInt("play")).append('\n');
-            verify86(p,9,row.getInt("prior"),text);
-            text.append("RESULT: PASS — Library launch, controls, pause recovery, waveOut and saved score verified. Confirm sound by ear.");
+            org.json.JSONObject first=row.optJSONObject("first90");
+            if (first!=null) {
+                text.append("Verified play ").append(first.getInt("play")).append(" · frames ").append(first.getInt("frames"))
+                    .append(" · hits ").append(first.getInt("prior")).append(" + ").append(first.getInt("hits"))
+                    .append(" = ").append(first.getInt("prior")+first.getInt("hits")).append('\n')
+                    .append("Display PID before / after: ").append(first.getInt("pid")).append(" / ").append(row.optInt("pid")).append('\n');
+            }
+            int total=verify86(p,9,row.getInt("prior"),text);
+            if (first!=null) {
+                if (!pair90(first.getString("session90"),row.getString("session90"),first.getLong("build"),row.getLong("build"),
+                        first.getInt("portal"),row.getInt("portal"),first.getInt("pid"),row.getInt("pid"),
+                        first.getInt("play"),row.getInt("play"),first.getInt("prior"),first.getInt("hits"),row.getInt("prior")))
+                    throw new IOException("Replay process or score continuity unverified");
+                text.append("RESULT: PASS — Play Again verified in one Portal process with a fresh Wine display process. Saved hits ")
+                    .append(first.getInt("prior")).append(" → ").append(row.getInt("prior")).append(" → ").append(total).append('.');
+            } else {
+                text.append("RESULT: PASS — Library launch, controls, pause recovery, waveOut and saved score verified.");
+            }
+            if (modern && portal90.equals(row.optString("session90")) && row.getLong("build")==build86(p)) {
+                if (first==null) text.append("\nSelect Play Again here to check a second launch without closing Portal.");
+                dialog.setPositiveButton("Play Again",(d,w)->launch90(p,row));
+            } else if (modern) text.append("\nOpen Play from the Library to start a new pair.");
         } catch (Exception failure) {
             text.append("RESULT: NOT VERIFIED — ").append(failure instanceof IOException ? failure.getMessage() : failure.getClass().getSimpleName());
         }
         String body=text.toString();
-        new AlertDialog.Builder(p).setTitle("Crystal Drift · Last play").setMessage(body)
-                .setNeutralButton("Copy report",(d,w)->copyReportText(p,"V89",body)).setPositiveButton("Close",null).show();
+        dialog.setMessage(body).setNeutralButton("Copy report",(d,w)->copyReportText(p,"Crystal Drift",body))
+                .setNegativeButton("Close",null).show();
     }
 
     public static void openResume88(Activity portal) {
@@ -3869,7 +3923,8 @@ public final class WineActivity extends Activity {
             if (previous.getLong("build")!=build86(context)) throw new IOException("Build changed");
             row.put("portal",previous.getInt("portal"));
             if (((WineActivity)context).session86==9)
-                row.put("display89",previous.optBoolean("display89")).put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
+                row.put("session90",previous.opt("session90")).put("first90",previous.opt("first90"))
+                    .put("display89",previous.optBoolean("display89")).put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
         }
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());

@@ -1,3 +1,11 @@
+## 2026-12-21 — [Meteorite Alpha 1361](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1361) V93 About credit · Galaxy check pending
+
+1360 API 37 PID 8441 screenshots confirm title, menus, About, Win32 Example Application and OK rendered. The credit was blank. All three samples 458/0, dialog 221×131 client 215×106, uxtheme loaded, dialog dismissed, Android reason/status 1/0 + JNI marker. Visual answer NO. No second run needed on 1360. Status icon unconfirmed.
+
+[Resource audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50819748428) reproduced 1360 Win32App.exe ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855. DIALOGEX STATIC at 34,17,86,8 compiled empty because windres used UTF-8 for the Windows-1252 source containing byte A9. Changed resource code page to 1252 without changing the upstream source. [1361 build](https://github.com/rgarn023/CharoitePortal/actions/runs/50820113248) at 079f703f03b64dcba3a21fad43d34b418341ff13 (retain build flags) verified both dialog labels in the compiled and APK-extracted executable 2502cee59a39384d9093b34a6eae3ef63fc5fa0368dead0492b63388efcc5a1c. 22 local tests and static checks passed. Fresh slots 11/12. No device pass yet.
+
+Disconnect external display and keep DeX off. Update in place. System → V93 → Run once → About. Look for ©2017 Transmission Zero beneath Win32 Example Application. Screenshot after 3 seconds, OK → Exit, answer visually, copy report. Repeat if readable, otherwise save second run. Preserve 760 hits, SQLite result, stable Portal, games, saves, prefixes and rootfs. No uninstall or storage reset.
+
 ## 2026-12-21 — [Meteorite Alpha 1360](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1360) V93 theme and status icon · Galaxy check pending
 
 User screenshots for 1359 API 37 PID 16766 show just “32” where both the title and first label should read Win32 Example Application. The dialog and icon are present but the credit and OK are missing. About 221×147 client 215×122, 36/0 edges in all three samples, OK and Exit forwarded, Android self-exit 0 + JNI marker. Visual answer NO. Repeated missing uxtheme.dll c0000135 and GetWindowTheme delay-load failures. Do not count a pass or assume the theme failure alone explains the numeric glyphs.

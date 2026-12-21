@@ -1,3 +1,9 @@
+## 2026-12-20 — Build 1345 Galaxy API 37 Library play 2 passed, sound confirmed
+
+PID 10206. CrystalDrift89a completed audio registration and recovered 331 hits. Primary created in 8 ms. 40 seconds, 883 frames, 267 shots, 54 hits, controls and pause recovery verified. Normal exit 253 with JNI marker. Saved 385 hits. waveOut passed and owner confirmed audible sound. This resolves the observed 1344 play 2 failure on this run. The report does not isolate which audio change helped.
+
+Two Library plays have now succeeded across builds. Next close and reopen Meteorite Alpha on 1345, verify 385 hits and play 3 from the same card to check a second launch of CrystalDrift89a without an intervening update. Copy Last Play Report before any further play. Keep all saves and the installed app.
+
 ## 2026-12-20 — [Meteorite Alpha 1345](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1345) V89 Library audio retry awaiting Galaxy
 
 Build 1344 Library play 2 PID 19198 verified earlier saves, primary in 9 ms and JNI marker, then exited 241 before frames or controls. No new save. Last verified 331 hits. Audible V89 sound unconfirmed. The original code combined zero devices and waveOutOpen failure. First launch registered directaudio and the MMDevice enumerator, reopen skipped registration. Cause remains unconfirmed.

@@ -4242,6 +4242,13 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
+        try (java.io.InputStream proof = getAssets().open("wine29-v92/sqlite3.exe")) {
+            android.widget.Button sqlite92 = new android.widget.Button(this);
+            sqlite92.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label92(this));
+            sqlite92.setAllCaps(false);
+            sqlite92.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV92(this,sqlite92));
+            nextCoreCard.addView(sqlite92);
+        } catch (java.io.IOException absentSQLite) { }
         try (java.io.InputStream proof = getAssets().open("wine29-v88/x64-ddraw-drift-v88.exe")) {
             android.widget.Button play88 = new android.widget.Button(this);
             play88.setText("V88 resume · Crystal Drift · Play / report");

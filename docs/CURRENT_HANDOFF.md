@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy 1364 monitor control with both screens on · approval held, zero changes
+
+Host 9, focused, multi-window true, display IDs [0, 9], both state 2 at start/end. No added, removed or changed callbacks in 5004 ms. Monitor-hosted trials recorded zero changes with either phone screen state. Phone-hosted trial recorded ten changes with both screens on. Waking the handset alone did not reproduce this effect. Host and window mode varied together, and no trial invoked the system installer. No causal link to blackout established. Static tests complete. Preserve the connected-display block. Next diagnostic priority is comparison of property changes around focus transitions without an APK session, not further identical static runs.
+
 ## 2026-12-21 — Galaxy 1364 connected handset held · 10 change callbacks, no display additions or removals
 
 Host 0, focused, multi-window false, IDs [0, 9], both desktop flags false. Over 5002 ms all 10 callbacks were changes. Visible #9/#0 pairs at +31, +211/212, +1794 and +1800 ms, one omitted callback then #0 at +1810 ms. Sampled dimensions, rounded refresh, rotation and state stayed the same in the displayed rows. Guard independently held for two displays and #9 change callbacks. No installer invoked. No blackout cause established.

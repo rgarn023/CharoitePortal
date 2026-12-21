@@ -1,3 +1,9 @@
+## 2026-12-21 — Meteorite Alpha 1361 · V93 PASS on Galaxy S26 Ultra, API 37 (2/2)
+
+Owner confirmed readable About text on both launches of Transmission Zero Win32App x64 under Wine/FEX. Separate PIDs 27487 and 29354. Both showed the 220×110 main window and the owned 221×131 About dialog with 215×106 client. All six label samples measured 458/331 versus 458/0 on 1360. Both loaded uxtheme, forwarded About, OK and Exit keys, closed the dialog and exited with Android reason/status 1/0 and JNI marker. V93 complete. No repeat required.
+
+This verifies repeat launch and keyboard-driven interaction for this independent Windows GUI application on the CPU path. Direct touch inside the Windows menus, GPU support and external games remain unverified by this test. Suggested next interaction check is direct taps on Help → About, OK and File → Exit with scaled coordinates. Status icon still unconfirmed via System → Update reopen shortcut → Send test. Keep DeX off and external displays disconnected for updates. Preserve V92, 760 hits, stable Portal, games, saves, prefixes and rootfs.
+
 ## 2026-12-21 — [Meteorite Alpha 1361](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1361) V93 About credit · Galaxy check pending
 
 1360 API 37 PID 8441 screenshots confirm title, menus, About, Win32 Example Application and OK rendered. The credit was blank. All three samples 458/0, dialog 221×131 client 215×106, uxtheme loaded, dialog dismissed, Android reason/status 1/0 + JNI marker. Visual answer NO. No second run needed on 1360. Status icon unconfirmed.

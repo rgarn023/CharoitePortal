@@ -83,11 +83,28 @@ jobs:
           import textwrap
           source=Path('.github/workflows/wine29-first-provider-crossbuild.yml').read_text()
           block=source.split('      - name: Build matching Android display driver and win32u\n',1)[1].split('      - name:',1)[0]
-          print(textwrap.dedent(block.split('run: |\n',1)[1]))
+          script=textwrap.dedent(block.split('run: |\n',1)[1])
+          # Repaint child HWNDs on the existing bounded Android refresh and
+          # rearm paths after surface creation. Do not change normal input.
+          anchor='cd "$build"'
+          assert script.count(anchor)==1
+          repaint="""python3 - "$build/../dlls/wineandroid.drv/window.c" <<'REPAINT'
+          import sys
+          from pathlib import Path
+          path=Path(sys.argv[1])
+          before=path.read_text()
+          old="NtUserRedrawWindow( hwnd, NULL, 0, RDW_INVALIDATE | RDW_UPDATENOW )"
+          new="NtUserRedrawWindow( hwnd, NULL, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW )"
+          if before.count(old)!=2: raise SystemExit('unexpected V46 redraw sites')
+          path.write_text(before.replace(old,new))
+          print("V93 Android parent and child redraw sites: 2")
+          REPAINT
+          """
+          print(script.replace(anchor,repaint+anchor))
           PY
           bash "$RUNNER_TEMP/display.sh"
           mkdir font-host
-          cp wine29-android-display-candidate/win32u.so font-host/
+          cp wine29-android-display-candidate/{win32u.so,wineandroid.so} font-host/
           cp "$lib" font-host/libfreetype.so
           cp "$RUNNER_TEMP/ft/docs/FTL.TXT" font-host/
           cd font-host
@@ -97,7 +114,7 @@ jobs:
           readelf -Ws libfreetype.so > symbols.txt
           grep -Fq 'FT_Init_FreeType' symbols.txt
           rm symbols.txt
-          sha256sum win32u.so libfreetype.so FTL.TXT | tee SHA256SUMS
+          sha256sum win32u.so wineandroid.so libfreetype.so FTL.TXT | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: wine29-v93-font-host

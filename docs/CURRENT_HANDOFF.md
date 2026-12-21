@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy API 37 build 1347 V90 Play Again passed with sound confirmed
+
+Library plays 5 and 6 shared Portal PID 821 with separate Wine display PIDs 1602 and 1994. Play 5 recorded 884 frames and 61 hits. Play 6 recorded 880 frames, 267 shots and 65 hits with controls, pause recovery, first-attempt presentation, exit 253 and JNI marker verified. Score 489 → 550 → 615. Owner confirmed good sound. Two of two plays passed. This establishes same-session replay for the CrystalDrift89b x64/FEX CPU fixture. Preserve 615 hits as the next baseline.
+
 ## 2026-12-20 — [Meteorite Alpha 1347](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1347) V90 Play Again awaiting Galaxy
 
 [Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50729499130) passed including packaged V89b bytes, generated Library and dialog checks. 64 local tests and static verification passed. Signed APK SHA256 61e2eff03f337dffba648139c9520b27f8b19e2d5883f800264206e29049eba7. Unchanged CrystalDrift89b x64 CPU fixture. V90 checks a single Portal session with distinct display processes and adjacent, verified scores. A combined report retains one verified predecessor.

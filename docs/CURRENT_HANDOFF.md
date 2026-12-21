@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1366 handset activity switch passed with DeX connected
+
+Task 17342, host 0 throughout, IDs [0, 12]. All ten change callbacks preceded launch (last +1295 ms, launch +1501 ms). Zero added or removed. Portal paused +1506, test focused +1564, Portal stopped +2040, test paused +3525, Portal restarted/resumed +3538 and focused +3582 ms. No callbacks while away or after return. Compared with 1365 phone dialog counts 4/6/0, this run shows the ten changes can occur before the activity switch. No causal conclusion about APK replacement.
+
+Next compare System → Test activity switch on external monitor with phone awake. No real updates while connected. Blackout unresolved.
+
 ## 2026-12-21 — [Meteorite Alpha 1366](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1366) separate activity switch · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50857630403) at 56df3b4bff23741ea12c18ca7c64b6fd1372245b. Keep build flags. Verified APK artifact 17462966627 and signed debug AAB 17461529806. 25 local tests passed including 256 combinations of lifecycle, focus and continuity evidence. Test activity switch starts a private Portal activity in the same task after 1.5 seconds, requests finish 2 seconds after creation and observes for 6 seconds total. Records task/display IDs, pause/resume, test focus, final focus and display callbacks. Last result retained in process. No PackageInstaller access from the test. Original dialog simulation still available.

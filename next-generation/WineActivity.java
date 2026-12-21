@@ -3520,6 +3520,7 @@ public final class WineActivity extends Activity {
             text.append(detail.substring(Math.max(0,detail.length()-1400))).append('\n');
             throw new IOException("Game launch incomplete");
         }
+        if (n==9 && r.optBoolean("audioRetry89")) text.append("CrystalDrift89a · Wine audio registration completed · prior hits ").append(prior).append('\n');
         if (n>=6) text.append("Samples / frame strip / timer strip / controls shown: ")
                 .append(r.optInt("samples87")).append(" / ").append(r.optInt("strip87")).append(" / ")
                 .append(r.optInt("timer87")).append(" / ").append(r.optBoolean("pad87")).append('\n');
@@ -3551,6 +3552,14 @@ public final class WineActivity extends Activity {
                     "unexpected client dimensions","window moved after blit","window lost after primary creation",
                     "window lost while waiting for texture","window lost during gameplay"};
             throw new IOException("Exit "+observed+" · "+reason[observed-115]);
+        }
+        if (n==9) {
+            if (observed==240) throw new IOException("No waveOut device on final check after 5 attempts (240)");
+            if (observed>=201 && observed<=218)
+                throw new IOException("waveOutOpen failed · MMRESULT "+(observed-200)+" · exit "+observed);
+            if (observed==219) throw new IOException("waveOutOpen rejected 48 kHz stereo PCM (WAVERR_BADFORMAT)");
+            if (observed==220) throw new IOException("waveOutOpen failed · other driver error or missing handle");
+            if (observed==241) throw new IOException("Original V89 audio device enumeration or open failed (241)");
         }
         if (n==9 && observed>=125 && observed<=128) throw new IOException("Library save chain error "+observed);
         if (n>=7 && observed>=123 && observed<=126) {
@@ -3625,7 +3634,7 @@ public final class WineActivity extends Activity {
             AtomicFile f=checkpoint86(p,9);
             org.json.JSONObject row=new org.json.JSONObject().put("phase","reserved")
                     .put("portal",android.os.Process.myPid()).put("build",build86(p))
-                    .put("prior",state[1]).put("play",state[0]+1);
+                    .put("prior",state[1]).put("audioRetry89",true).put("play",state[0]+1);
             writeStreamRow(f,row);
             p.startActivity(new Intent(p,WineActivity.class).putExtra("installed86",9));
         } catch (Exception failure) { failed89(p,failure); }
@@ -3829,7 +3838,7 @@ public final class WineActivity extends Activity {
             if (previous.getLong("build")!=build86(context)) throw new IOException("Build changed");
             row.put("portal",previous.getInt("portal"));
             if (((WineActivity)context).session86==9)
-                row.put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
+                row.put("audioRetry89",previous.optBoolean("audioRetry89")).put("prior",previous.getInt("prior")).put("play",previous.getInt("play"));
         }
         row.put("phase", phase);
         row.put("pid", android.os.Process.myPid());

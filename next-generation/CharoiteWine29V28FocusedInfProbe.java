@@ -1497,15 +1497,25 @@ public final class CharoiteWine29V28FocusedInfProbe {
             }
         }
         // SetupAPI uses the same private server after Wineboot and the RPCSS check.
+        registerWave89(nativeDir,loader,server,scratch,prefix,lib,false);
+    }
+
+    private static void registerWave89(File nativeDir,File loader,File server,File scratch,
+            File prefix,File lib,boolean reuse) throws Exception {
         String key = "Software\\Classes\\CLSID\\{BCDE0395-E52F-467C-8E3D-C4579291692E}\\InprocServer32";
         String inf = "[Version]\r\nSignature=\"$Chicago$\"\r\n[DefaultInstall]\r\nAddReg=AudioSettings\r\n"
                 + "[AudioSettings]\r\nHKCU,Software\\Wine\\Drivers,Audio,0,directaudio\r\n"
                 + "HKLM," + key + ",,0,mmdevapi.dll\r\n"
                 + "HKLM," + key + ",ThreadingModel,0,Both\r\n";
-        java.nio.file.Files.write(child(prefix,"drive_c/v68.inf").toPath(),
-                inf.getBytes(java.nio.charset.StandardCharsets.US_ASCII),java.nio.file.StandardOpenOption.CREATE_NEW);
+        File settings=child(prefix,"drive_c/v68.inf");
+        byte[] expected=inf.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        if (reuse) {
+            if (!exact84(settings,expected)) throw new SecurityException("Library audio settings changed");
+        } else java.nio.file.Files.write(settings.toPath(),expected,java.nio.file.StandardOpenOption.CREATE_NEW);
+        File log=child(scratch,"v68-setup.log");
+        if (!log.equals(log.getCanonicalFile())) throw new SecurityException("Unsafe audio log");
         int status = runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,child(lib,"rundll32.exe"),
-                child(scratch,"v68-setup.log"),"setupapi,InstallHinfSection","DefaultInstall","128","C:\\v68.inf");
+                log,"setupapi,InstallHinfSection","DefaultInstall","128","C:\\v68.inf");
         if (status != 0) throw new java.io.IOException("v68 audio registration helper exit " + status);
     }
 
@@ -2894,16 +2904,26 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
         return hex(MessageDigest.getInstance("SHA-256").digest(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
+    private static File audioGame89(Context c) throws Exception {
+        String name="CrystalDrift89a.exe";
+        String hash="f35d967ae5451823abb3097d007ff167f705761e6bd9aa53f6d3ed61d9bc6367";
+        File game=child(disk86(c),"CrystalDrift/"+name);
+        if (!game.exists()) stageV28SetupModule(readStandaloneAsset(c,"wine29-v89/retry.exe",524288),game,hash);
+        return installed86(c,name,hash);
+    }
     private static File firstLibrary89(Context c,File root,File prefix) throws Exception {
-        File exe=launchFile89(c,root,prefix);
+        launchFile89(c,root,prefix);
+        File exe=audioGame89(c);
         java.nio.file.Files.write(child(root,"runtime89.sha256").toPath(),
                 identity89(root).getBytes(java.nio.charset.StandardCharsets.US_ASCII),java.nio.file.StandardOpenOption.CREATE_NEW);
         return exe;
     }
     private static String reopenLibrary89(Context c,File root,WindowLauncher launcher) throws Exception {
-        File prefix=child(root,"prefix"),exe=launchFile89(c,root,prefix);
+        File prefix=child(root,"prefix");
+        launchFile89(c,root,prefix);
         if (!exact84(child(root,"runtime89.sha256"),identity89(root).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))
             return "Library runtime verification failed. Game saves retained.";
+        File exe=audioGame89(c);
         File nativeDir=new File(c.getApplicationInfo().nativeLibraryDir).getCanonicalFile();
         File loader=child(nativeDir,NATIVE_LOADER),server=child(nativeDir,NATIVE_SERVER);
         File lib=child(root,"runtime/lib/wine/aarch64-windows"),host=child(root,"display-host/lib/wine");
@@ -2941,6 +2961,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 while (!live.waitFor(120,TimeUnit.MILLISECONDS) && System.nanoTime()<until) {
                     boolean[] ready=socketAndLock(prefix);
                     if (ready[0] && ready[1] && live.isAlive()) {
+                        registerWave89(nativeDir,loader,server,root,prefix,lib,true);
+                        if (!live.isAlive()) return "Library server exited during audio registration";
                         launcher.launch(host,new String[]{loader.getCanonicalPath(),exe.getCanonicalPath()},environment);
                         return "Library game returned without isolated exit";
                     }

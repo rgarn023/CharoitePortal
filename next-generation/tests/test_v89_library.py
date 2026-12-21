@@ -113,3 +113,44 @@ class Score {
             path.write_text(src)
             subprocess.run(['java',str(path)],check=True)
 
+
+    def test_endpoint_retry(self):
+        body=GAME[GAME.index("static int open_audio(void)"):GAME.index("    for (;prepared<SLOTS;prepared++)")]
+        src="""#include <assert.h>
+#include <stddef.h>
+typedef unsigned MMRESULT;
+typedef void *HWAVEOUT;
+#define WAVE_MAPPER 0
+#define CALLBACK_NULL 0
+#define MMSYSERR_INVALPARAM 11
+#define WAVERR_BADFORMAT 32
+static HWAVEOUT output;
+static int fmt,count,opens,waited,absent,error,failures;
+static void Sleep(unsigned ms){waited+=ms;}
+static int waveOutGetNumDevs(void){return ++count>absent;}
+static unsigned waveOutOpen(HWAVEOUT *p,int a,int*b,int c,int d,int e){
+    if(++opens<=failures)return error;
+    *p=&fmt;return 0;
+}
+""" + body + """
+    return output ? 0 : 1;
+}
+static void check(int missing,int failed,int code,int result,int calls,int delay){
+    output=NULL;count=opens=waited=0;absent=missing;failures=failed;error=code;
+    assert(open_audio()==result && opens==calls && waited==delay);
+    assert((output!=NULL)==(result==0));
+}
+int main(void){
+    check(0,0,0,0,1,0);
+    check(5,0,0,240,0,1500);
+    check(2,2,4,0,3,1500);
+    check(0,5,6,206,5,1500);
+    check(0,5,32,219,1,0);
+    check(0,5,11,211,1,0);
+    check(0,5,99,220,5,1500);
+}
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder)/'audio.c').write_text(src)
+            subprocess.run(['cc','-std=c11','audio.c','-o','audio'],cwd=folder,check=True)
+            subprocess.run(['./audio'],cwd=folder,check=True)

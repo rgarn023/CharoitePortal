@@ -282,6 +282,7 @@ for filename in ("CharoiteWine27Stage.java", "CharoiteWine27NativeGate.java",
                    "CharoiteWine29V27MappedInfProbe.java",
                    "CharoiteWine29V28FocusedInfProbe.java",
                    "CharoiteWine29V28ReportShare.java",
+                   "CharoiteNextAppInfoCheck.java",
                    "CharoiteNextTransitionActivity.java",
                    "CharoiteNextUpdateChecker.java",
                    "CharoiteWine29V28PreservedReadOnly.java",
@@ -4418,6 +4419,12 @@ ui = ui.replace(anchor, anchor + """
         nextSwitchCheck.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextTransitionActivity.prompt(this));
         nextUpdatesAction.addView(nextSwitchCheck);
+        android.widget.Button nextInfoCheck = new android.widget.Button(this);
+        nextInfoCheck.setText("Test App info return");
+        nextInfoCheck.setAllCaps(false);
+        nextInfoCheck.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextAppInfoCheck.prompt(this));
+        nextUpdatesAction.addView(nextInfoCheck);
         android.widget.Button nextCheckUpdates = new android.widget.Button(this);
         nextCheckUpdates.setText("Check for updates");
         nextCheckUpdates.setAllCaps(false);

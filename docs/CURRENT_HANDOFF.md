@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1350](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1350) V92 SQLite for Windows awaiting Galaxy
+
+[Build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50736060336) passed packaging, System wiring and signing. SHA256 5cd1607a98d39fc0ec7aa4b157e98eac72f52297b7fe63d5b7000c83f2d6d192. 69 local tests passed, including the Java SQL executed on separate host SQLite connections. [Upstream Windows x64 CLI audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50735479116) verified the SQLite 3.55.0 archive SHA3-256, checked x64 and resolved 1489 ordinary references without unresolved imports. Windows execution on API 37 remains unverified.
+
+Update in place. System → Run v92 · SQLite for Windows → Run once. Stay on screen until the report opens. Copy the report even on failure. The official sqlite3.exe runs twice in a fresh private prefix. The first transaction stores a random tag and 17 and 25. A new process reopens the database to aggregate and store its version. Android checks integrity and expected data read-only after both exits. No external GUI or game compatibility claim. Retain 1348 as verified Crystal Drift baseline with 760 hits. No stable changes or storage reset.
+
 ## 2026-12-21 — Galaxy API 37 build 1348 V91 free play and Save & Exit passed
 
 Library plays 8 and 9 shared Portal PID 23140 with distinct Wine display PIDs 23790 and 24014. Play 8 ended at 23 seconds with 457 frames, 662 + 30 = 692 hits. Play 9 restored 692, continued past the former 40-second limit to 46 seconds, and added 68 hits from 294 shots across 905 frames. Manual exit, released input, final frame, exit 253 and JNI marker verified. Primary created in 6 ms and the first transfer succeeded. Owner confirmed good sound. Two of two manual plays passed. The combined report starts at 662 and does not cover play 7. Crystal Drift x64/FEX CPU baseline is now 760 saved hits.

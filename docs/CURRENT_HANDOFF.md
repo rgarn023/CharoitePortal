@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1363](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1363) published · Galaxy handoff test pending
+
+[Android CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50840788355) at c7d27359a47c465c0bf045e2f8a3357b5066f8b6. Retain that commit's flags. 21 local tests passed, including simulated 1356 delayed process at 19578 ms with and without notifications. For matching self-updates without a callback, a process starting within 60 seconds can schedule recovery. Late fallback only offers a notification or records manual recovery, with no new automatic launch. Actual installer callbacks keep the existing deduplicated return. System → Last update report now includes a Handoff summary.
+
+Update from 1362 in place on the full-screen phone with external displays disconnected and DeX off. Record whether boot starts automatically, via Open Portal or via Recents. Copy Last update report. System → Test update handoff → Start check → keep in front 3 seconds → Copy. Expect Phone checks passed. Only after installation has finished, repeat that simulation on DeX, expecting Approval would be held. It uses a separate display listener, simulated session and shared approval predicate. No APK download or installer invocation. This cannot establish that installing with DeX connected is safe. Keep DeX installations blocked. Original blackout unresolved. V93 passed, preserve V92, 760 hits and all existing data.
+
 ## 2026-12-21 — Meteorite Alpha 1362 · Galaxy S26 Ultra API 37 read-only checks 4/4 matched
 
 Disconnected phone reported Phone display detected (host 0, multi-window false, IDs [0]). Portal on the external DeX monitor reported Updates paused (host 6, multi-window true, IDs [0, 6]). Primary valid and both Desk mode and Samsung DeX false in both samples. Each of the three differing signals independently blocks this configuration. Do not rely on the vendor flag or hardcode ID 6.

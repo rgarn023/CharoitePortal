@@ -1,3 +1,9 @@
+## 2026-12-21 — [Meteorite Alpha 1367](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1367) Android App info return · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50865223714) at 5ad54235fa35cb78871fbbb725a0d83318c1a2fc. Retain release flags. APK artifact 17464729929, signed debug AAB 17467011391. 27 local tests passed including 128 lifecycle, task and display combinations. System → Test App info return opens only com.charoitx Android App info. It observes Portal's own pause/resume, focus and task/display samples. Settings location is user-confirmed. A focus-only return without a pause can be informative in multi-window and remains incomplete. Report persists only in memory. No installation invoked by the check.
+
+Update in place on disconnected full-screen phone with DeX off. After installation reconnect DeX, use Portal on phone first, Test App info return → Open App info. Note which screen shows App info. Leave all settings untouched, wait three seconds and press Back once. Select observed location and Copy. If needed reopen the check for Last result. Compare external monitor afterward. Keep real updates phone-only. Blackout unresolved. No data reset.
+
 ## 2026-12-21 — Galaxy 1366 activity switch 2/2 passed · no installer involved
 
 External host 12, task 17342 throughout, display IDs [0, 12], multi-window true. Launch +1502, test focused +1563, Portal stopped +2035, test paused +3524, Portal restarted/resumed +3534, focused +3581 ms. Zero display callbacks over 6003 ms. Both trials regained focus 57 ms after test pause, with zero display events while away and after return. Phone had ten changes before launch. Same-app switching verified only. No evidence of the cause of the original dual-screen blackout.

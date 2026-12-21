@@ -38,7 +38,7 @@ class SQLite92(unittest.TestCase):
             check.close()
 
     def test_isolation(self):
-        body=PROBE[PROBE.index('    private static final String V92_ROOT'):PROBE.index('    private static final String V82_ROOT')]
+        body=PROBE[PROBE.index('    private static final String V92_ROOT'):PROBE.index('    private static final String V81_ROOT')]
         self.assertIn('if (sqlite92) scratchName=V92_ROOT;',PROBE)
         self.assertIn('if (sqlite92) return check92(',PROBE)
         for key in ('OPEN_READONLY','SHA92.equals(digest78(exe))','C:/test92.db','runBoundedPe','verify92(db,token,n==1)','3.55.0','exit!=0','!live.isAlive()'):

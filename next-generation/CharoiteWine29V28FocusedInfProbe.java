@@ -1901,141 +1901,6 @@ public final class CharoiteWine29V28FocusedInfProbe {
         } catch(Exception e) { return trace+"RESULT: BLOCKED — "+e.getClass().getSimpleName(); }
     }
 
-    private static final String V92_ROOT="charoite-next-wine29-sqlite-v92";
-    private static final String SHA92="12fcfacba589ec810d824688074c7b5065e0f117378fc5a50a3816a9dc158b18";
-
-    static String write92(String token) {
-        if (!token.matches("[0-9a-f]{32}")) throw new IllegalArgumentException();
-        return "BEGIN; CREATE TABLE sample(tag TEXT, points INTEGER); INSERT INTO sample VALUES('"
-                +token+"',17),('"+token+"',25); COMMIT;";
-    }
-    // This second invocation receives neither the token nor the expected result.
-    static String reopen92() {
-        return "BEGIN; CREATE TABLE receipt AS SELECT tag,count(*) AS n,sum(points) AS total,"
-                +"sqlite_version() AS engine FROM sample GROUP BY tag; COMMIT;";
-    }
-
-    private static boolean verify92(File file,String token,boolean reopened) throws Exception {
-        if (!file.isFile() || !file.equals(file.getCanonicalFile()) || file.length()<512 || file.length()>1048576)
-            return false;
-        try (android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(
-                file.getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READONLY
-                        | android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS);
-             android.database.Cursor integrity=db.rawQuery("PRAGMA quick_check",null);
-             android.database.Cursor rows=db.rawQuery(reopened
-                     ? "SELECT tag,n,total,engine FROM receipt"
-                     : "SELECT tag,count(*),sum(points),0 FROM sample GROUP BY tag",null)) {
-            return integrity.moveToFirst() && "ok".equals(integrity.getString(0)) && !integrity.moveToNext()
-                    && rows.moveToFirst() && token.equals(rows.getString(0)) && rows.getInt(1)==2
-                    && rows.getInt(2)==42 && (!reopened || "3.55.0".equals(rows.getString(3))) && !rows.moveToNext();
-        }
-    }
-
-    private static String check92(Context c,File nativeDir,File loader,File server,Process live,
-                                  File scratch,File prefix,File lib) {
-        StringBuilder out=new StringBuilder("V92 SQLite · official Windows x64 CLI · FEX\n");
-        String step="private drive";
-        try {
-            if (!scratch.equals(child(c.getNoBackupFilesDir(),V92_ROOT)) || !scratch.equals(scratch.getCanonicalFile())
-                    || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
-                    || !live.isAlive()) throw new SecurityException();
-            File drive=child(prefix,"drive_c");
-            File db=child(drive,"test92.db"),exe=child(drive,"sqlite3.exe");
-            if (!drive.equals(drive.getCanonicalFile()) || db.exists() || !db.equals(db.getCanonicalFile()))
-                throw new SecurityException();
-            step="x64 setup";
-            stageX64Emulator(c,prefix);
-            step="shell verification";
-            stageV28SetupModule(readStandaloneAsset(c,"wine29-v92/sqlite3.exe",8388608),exe,SHA92);
-            out.append("SQLite 3.55.0 · EXE hash matched · ").append(exe.length()).append(" bytes\n");
-            String token=java.util.UUID.randomUUID().toString().replace("-","");
-            for (int n=0;n<2;n++) {
-                step=n==0 ? "Create" : "Reopen";
-                File log=child(scratch,"cli92-"+n+".log");
-                if (!live.isAlive() || log.exists() || !log.equals(log.getCanonicalFile())
-                        || !SHA92.equals(digest78(exe))) throw new SecurityException();
-                int exit=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,log,
-                        "-batch","-bail","C:/test92.db",n==0 ? write92(token) : reopen92());
-                out.append(step).append(" exit / database bytes / server live: ").append(exit).append(" / ")
-                        .append(db.length()).append(" / ").append(live.isAlive()).append('\n');
-                if (exit!=0 || !live.isAlive()) {
-                    String logText=boundedLog(log).toLowerCase(java.util.Locale.ROOT);
-                    for (String cue:new String[]{"c0000135","c0000005","unhandled exception","unknown option",
-                            "unable to open","disk i/o error","syntax error","database is locked","readonly database",
-                            "no such table","out of memory","not implemented"})
-                        if (logText.contains(cue)) out.append("Diagnostic: ").append(cue).append('\n');
-                    return out+"RESULT: INCOMPLETE — "+step+(exit==-1 ? " time or output limit" : " failed");
-                }
-                step+=" readback";
-                if (!verify92(db,token,n==1)) return out+"RESULT: INCOMPLETE — "+step+" mismatch";
-                out.append(step).append(" · integrity, random tag and sum verified\n");
-            }
-            return out+"RESULT: PASS — two SQLite 3.55.0 Windows processes, two rows and total 42 verified.";
-        } catch (Exception e) {
-            return out+"RESULT: INCOMPLETE — "+step+" · "+e.getClass().getSimpleName();
-        }
-    }
-
-    private static final String V92_REPORT="wine29-v92-report";
-    private static android.content.SharedPreferences v92State(Context c) {
-        return c.getSharedPreferences(V92_REPORT,Context.MODE_PRIVATE);
-    }
-    public static boolean hasV92(Context c) {
-        return v92State(c).contains("report") || new File(c.getNoBackupFilesDir(),V92_ROOT).exists();
-    }
-    private static void saveV92(Context c,String text) {
-        if (!v92State(c).edit().putString("report",text).commit())
-            throw new IllegalStateException("Report unavailable");
-    }
-    public static void showV92(android.app.Activity a) {
-        if (a.isFinishing() || a.isDestroyed()) return;
-        String report=v92State(a).getString("report","V92 incomplete. Private prefix already exists.");
-        new android.app.AlertDialog.Builder(a).setTitle("v92 · SQLite")
-            .setMessage(report).setPositiveButton("Copy report",(d,i)->{
-                android.content.ClipboardManager clipboard=a.getSystemService(android.content.ClipboardManager.class);
-                if (clipboard!=null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SQLite",report));
-            }).setNegativeButton("Close",null).show();
-    }
-
-    public static void offerV92(android.app.Activity a,android.widget.Button button) {
-        if (!PACKAGE.equals(a.getPackageName())) return;
-        if (hasV92(a)) { showV92(a); return; }
-        new android.app.AlertDialog.Builder(a).setTitle("Run v92 SQLite test?")
-            .setMessage("Run the official SQLite Windows x64 program twice in a fresh private drive. Create two test rows, reopen the database and check their sum. Stay here until the report opens. One attempt.")
-            .setNegativeButton("Cancel",null).setPositiveButton("Run once",(d,i)->{
-                if (hasV92(a)) { showV92(a); return; }
-                Context c=a.getApplicationContext();
-                String title="Meteorite Alpha · v92 SQLite · API "+Build.VERSION.SDK_INT+"\n";
-                try { saveV92(c,title+"Preparing private prefix. If interrupted, this attempt is incomplete."); }
-                catch(RuntimeException e) { android.widget.Toast.makeText(a,"Could not reserve test",1).show(); return; }
-                button.setEnabled(false);
-                button.setText("Testing SQLite…");
-                new Thread(()->{
-                    try {
-                        String result=run(c,true,true,null,false,false,false,false,false,Provider.SQLITE92);
-                        if (!result.startsWith("V92 SQLite")) {
-                            StringBuilder setup=new StringBuilder("V92 SQLite — SETUP INCOMPLETE\n");
-                            setup.append("RESULT: INCOMPLETE — private runtime did not reach the SQLite program.");
-                            result=setup.toString();
-                        }
-                        saveV92(c,title+"Build "+c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode+"\n"+result);
-                    } catch(Exception e) {
-                        v92State(c).edit().putString("report",title+"INCOMPLETE — "+e.getClass().getSimpleName()).apply();
-                    }
-                    a.runOnUiThread(()->{
-                        if (a.isFinishing() || a.isDestroyed()) return;
-                        button.setText("View v92 report");
-                        button.setEnabled(true);
-                        showV92(a);
-                    });
-                },"Wine29SQLite92").start();
-            }).show();
-    }
-
-    public static String label92(Context c) {
-        return hasV92(c) ? "View v92 SQLite report" : "Run v92 · SQLite for Windows";
-    }
-
     private static final String V82_ROOT="charoite-next-wine29-copy-v82";
     private static final String SHA82="f790ba845a5b91671206bc3283d9849245bb0e32f3ef8d298ea8e0c340451a12";
 
@@ -2177,6 +2042,141 @@ public final class CharoiteWine29V28FocusedInfProbe {
 
     public static String label82(Context c) {
         return hasV82(c) ? "View v82 report" : "Run v82 · CopyFileW";
+    }
+
+    private static final String V92_ROOT="charoite-next-wine29-sqlite-v92";
+    private static final String SHA92="12fcfacba589ec810d824688074c7b5065e0f117378fc5a50a3816a9dc158b18";
+
+    static String write92(String token) {
+        if (!token.matches("[0-9a-f]{32}")) throw new IllegalArgumentException();
+        return "BEGIN; CREATE TABLE sample(tag TEXT, points INTEGER); INSERT INTO sample VALUES('"
+                +token+"',17),('"+token+"',25); COMMIT;";
+    }
+    // This second invocation receives neither the token nor the expected result.
+    static String reopen92() {
+        return "BEGIN; CREATE TABLE receipt AS SELECT tag,count(*) AS n,sum(points) AS total,"
+                +"sqlite_version() AS engine FROM sample GROUP BY tag; COMMIT;";
+    }
+
+    private static boolean verify92(File file,String token,boolean reopened) throws Exception {
+        if (!file.isFile() || !file.equals(file.getCanonicalFile()) || file.length()<512 || file.length()>1048576)
+            return false;
+        try (android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(
+                file.getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                        | android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+             android.database.Cursor integrity=db.rawQuery("PRAGMA quick_check",null);
+             android.database.Cursor rows=db.rawQuery(reopened
+                     ? "SELECT tag,n,total,engine FROM receipt"
+                     : "SELECT tag,count(*),sum(points),0 FROM sample GROUP BY tag",null)) {
+            return integrity.moveToFirst() && "ok".equals(integrity.getString(0)) && !integrity.moveToNext()
+                    && rows.moveToFirst() && token.equals(rows.getString(0)) && rows.getInt(1)==2
+                    && rows.getInt(2)==42 && (!reopened || "3.55.0".equals(rows.getString(3))) && !rows.moveToNext();
+        }
+    }
+
+    private static String check92(Context c,File nativeDir,File loader,File server,Process live,
+                                  File scratch,File prefix,File lib) {
+        StringBuilder out=new StringBuilder("V92 SQLite · official Windows x64 CLI · FEX\n");
+        String step="private drive";
+        try {
+            if (!scratch.equals(child(c.getNoBackupFilesDir(),V92_ROOT)) || !scratch.equals(scratch.getCanonicalFile())
+                    || !prefix.equals(child(scratch,"prefix")) || !prefix.equals(prefix.getCanonicalFile())
+                    || !live.isAlive()) throw new SecurityException();
+            File drive=child(prefix,"drive_c");
+            File db=child(drive,"test92.db"),exe=child(drive,"sqlite3.exe");
+            if (!drive.equals(drive.getCanonicalFile()) || db.exists() || !db.equals(db.getCanonicalFile()))
+                throw new SecurityException();
+            step="x64 setup";
+            stageX64Emulator(c,prefix);
+            step="shell verification";
+            stageV28SetupModule(readStandaloneAsset(c,"wine29-v92/sqlite3.exe",8388608),exe,SHA92);
+            out.append("SQLite 3.55.0 · EXE hash matched · ").append(exe.length()).append(" bytes\n");
+            String token=java.util.UUID.randomUUID().toString().replace("-","");
+            for (int n=0;n<2;n++) {
+                step=n==0 ? "Create" : "Reopen";
+                File log=child(scratch,"cli92-"+n+".log");
+                if (!live.isAlive() || log.exists() || !log.equals(log.getCanonicalFile())
+                        || !SHA92.equals(digest78(exe))) throw new SecurityException();
+                int exit=runBoundedPe(nativeDir,loader,server,scratch,prefix,lib,exe,log,
+                        "-batch","-bail","C:/test92.db",n==0 ? write92(token) : reopen92());
+                out.append(step).append(" exit / database bytes / server live: ").append(exit).append(" / ")
+                        .append(db.length()).append(" / ").append(live.isAlive()).append('\n');
+                if (exit!=0 || !live.isAlive()) {
+                    String logText=boundedLog(log).toLowerCase(java.util.Locale.ROOT);
+                    for (String cue:new String[]{"c0000135","c0000005","unhandled exception","unknown option",
+                            "unable to open","disk i/o error","syntax error","database is locked","readonly database",
+                            "no such table","out of memory","not implemented"})
+                        if (logText.contains(cue)) out.append("Diagnostic: ").append(cue).append('\n');
+                    return out+"RESULT: INCOMPLETE — "+step+(exit==-1 ? " time or output limit" : " failed");
+                }
+                step+=" readback";
+                if (!verify92(db,token,n==1)) return out+"RESULT: INCOMPLETE — "+step+" mismatch";
+                out.append(step).append(" · integrity, random tag and sum verified\n");
+            }
+            return out+"RESULT: PASS — two SQLite 3.55.0 Windows processes, two rows and total 42 verified.";
+        } catch (Exception e) {
+            return out+"RESULT: INCOMPLETE — "+step+" · "+e.getClass().getSimpleName();
+        }
+    }
+
+    private static final String V92_REPORT="wine29-v92-report";
+    private static android.content.SharedPreferences v92State(Context c) {
+        return c.getSharedPreferences(V92_REPORT,Context.MODE_PRIVATE);
+    }
+    public static boolean hasV92(Context c) {
+        return v92State(c).contains("report") || new File(c.getNoBackupFilesDir(),V92_ROOT).exists();
+    }
+    private static void saveV92(Context c,String text) {
+        if (!v92State(c).edit().putString("report",text).commit())
+            throw new IllegalStateException("Report unavailable");
+    }
+    public static void showV92(android.app.Activity a) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        String report=v92State(a).getString("report","V92 incomplete. Private prefix already exists.");
+        new android.app.AlertDialog.Builder(a).setTitle("v92 · SQLite")
+            .setMessage(report).setPositiveButton("Copy report",(d,i)->{
+                android.content.ClipboardManager clipboard=a.getSystemService(android.content.ClipboardManager.class);
+                if (clipboard!=null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SQLite",report));
+            }).setNegativeButton("Close",null).show();
+    }
+
+    public static void offerV92(android.app.Activity a,android.widget.Button button) {
+        if (!PACKAGE.equals(a.getPackageName())) return;
+        if (hasV92(a)) { showV92(a); return; }
+        new android.app.AlertDialog.Builder(a).setTitle("Run v92 SQLite test?")
+            .setMessage("Run the official SQLite Windows x64 program twice in a fresh private drive. Create two test rows, reopen the database and check their sum. Stay here until the report opens. One attempt.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Run once",(d,i)->{
+                if (hasV92(a)) { showV92(a); return; }
+                Context c=a.getApplicationContext();
+                String title="Meteorite Alpha · v92 SQLite · API "+Build.VERSION.SDK_INT+"\n";
+                try { saveV92(c,title+"Preparing private prefix. If interrupted, this attempt is incomplete."); }
+                catch(RuntimeException e) { android.widget.Toast.makeText(a,"Could not reserve test",1).show(); return; }
+                button.setEnabled(false);
+                button.setText("Testing SQLite…");
+                new Thread(()->{
+                    try {
+                        String result=run(c,true,true,null,false,false,false,false,false,Provider.SQLITE92);
+                        if (!result.startsWith("V92 SQLite")) {
+                            StringBuilder setup=new StringBuilder("V92 SQLite — SETUP INCOMPLETE\n");
+                            setup.append("RESULT: INCOMPLETE — private runtime did not reach the SQLite program.");
+                            result=setup.toString();
+                        }
+                        saveV92(c,title+"Build "+c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode+"\n"+result);
+                    } catch(Exception e) {
+                        v92State(c).edit().putString("report",title+"INCOMPLETE — "+e.getClass().getSimpleName()).apply();
+                    }
+                    a.runOnUiThread(()->{
+                        if (a.isFinishing() || a.isDestroyed()) return;
+                        button.setText("View v92 report");
+                        button.setEnabled(true);
+                        showV92(a);
+                    });
+                },"Wine29SQLite92").start();
+            }).show();
+    }
+
+    public static String label92(Context c) {
+        return hasV92(c) ? "View v92 SQLite report" : "Run v92 · SQLite for Windows";
     }
 
     private static final String V81_ROOT="charoite-next-wine29-orbit-v81";

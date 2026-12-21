@@ -1,3 +1,11 @@
+## 2026-12-21 — Galaxy V92 PASS and [Meteorite Alpha 1352](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1352) update recovery and test cleanup
+
+Owner verified official Windows SQLite 3.55.0 x64 on API 37 build 1350. EXE matched at 4392960 bytes. Create and reopen both exited 0 with server live, database 8192 → 12288 bytes. Both independent integrity, tag and sum checks passed, two rows total 42. Independent CLI milestone only. Preserve Crystal Drift 760 hits.
+
+1350 update appeared to crash. No installer callback, fallback request +584 ms, Android background launch warning 31 ms later, no observed delivery. Same retained task opened via history +9118 ms, Portal visible +16220 ms. Only main exit was system termination (13) status 0 at +248 ms. No recorded crash or ANR, cause not proven.
+
+[1352 CI](https://github.com/rgarn023/CharoitePortal/actions/runs/50738883612) passed including packaged free play, SQLite, and eight retired asset groups absent. Signed APK SHA256 deeba14c04b8b76802d40925214aa8d33a664afc35f870f1eaae7096a810eba6. Keep retired V76, V77, V79–V85 release flags off and retain [trim-tests] packaging check for future updates. Reports under System → Saved test reports. V86–88 setup collapsed only for installations still needing it. No on-device cleanup. API 36+ missing-callback fallback uses Open Portal notification when posting succeeds, retaining ordinary installer callbacks. Galaxy check pending. If Home appears, tap Open Portal and copy Last update report. No SQLite rerun.
+
 ## 2026-12-21 — [Meteorite Alpha 1350](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1350) V92 SQLite for Windows awaiting Galaxy
 
 [Build and publication](https://github.com/rgarn023/CharoitePortal/actions/runs/50736060336) passed packaging, System wiring and signing. SHA256 5cd1607a98d39fc0ec7aa4b157e98eac72f52297b7fe63d5b7000c83f2d6d192. 69 local tests passed, including the Java SQL executed on separate host SQLite connections. [Upstream Windows x64 CLI audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50735479116) verified the SQLite 3.55.0 archive SHA3-256, checked x64 and resolved 1489 ordinary references without unresolved imports. Windows execution on API 37 remains unverified.

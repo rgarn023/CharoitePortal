@@ -1,3 +1,11 @@
+## 2026-12-20 — [Meteorite Alpha 1345](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1345) V89 Library audio retry awaiting Galaxy
+
+Build 1344 Library play 2 PID 19198 verified earlier saves, primary in 9 ms and JNI marker, then exited 241 before frames or controls. No new save. Last verified 331 hits. Audible V89 sound unconfirmed. The original code combined zero devices and waveOutOpen failure. First launch registered directaudio and the MMDevice enumerator, reopen skipped registration. Cause remains unconfirmed.
+
+[Android build](https://github.com/rgarn023/CharoitePortal/actions/runs/50721070089) signed APK SHA256 c7b67dd96284092b91ab7a445598f14f53b073deecab52e060054d699027f02d. 60 local tests passed, static checks and six Wine validation jobs passed. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50720796037) 4534 ordinary references resolved, 23 delay-loaded unresolved. Reuse validates the existing INF before running SetupAPI on the same private server. CrystalDrift89a.exe sits alongside the original, up to five audio attempts. Exit 240 means zero devices on the final check, 201–218 encode MMRESULT plus 200, 219 bad format, 220 other open failure.
+
+Update Meteorite Alpha in place. Library → Crystal Drift → verify 331 hits → Play. Check sound before and after pause. Copy Last Play Report before another play. Stop at first failure. If successful, reopen Portal and repeat with the same revised executable and increased score. No clearing data, removing entries or changes to stable Portal.
+
 ## 2026-12-20 — Galaxy API 37 build 1344 V89 first Library play passed
 
 Owner report for Library play 1, Portal PID 14554, verified CrystalDrift89.exe and earlier saves. 970 decoded frames from 971 samples, controls visible, 40 seconds, 232 shots and 53 hits. Pause, neutral, renewed firing and movement passed. Primary created on first attempt in 15 ms, exit 253 and JNI marker true. Score 278 → 331. waveOut completed, audible sound not yet confirmed for V89.

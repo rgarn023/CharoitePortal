@@ -4,6 +4,7 @@ dest="$PWD/upstream/app/src/main/assets/wine29-v93"
 tools="$RUNNER_TEMP/charoite-legacy-pe-readobj/bin"
 rev=bc301713c6af4af0c316144724f42413d2fef403
 repo=TransmissionZero/MinGW-Win32-Application
+verify="$PWD/next-generation/verify_v93_dialog.py"
 mkdir "$dest"
 cd "$(mktemp -d)"
 mkdir include src res
@@ -27,13 +28,17 @@ grep -Fq 'released into the public domain' License.txt
 cp License.txt "$dest/"
 echo "https://github.com/$repo/tree/$rev" > "$dest/ORIGIN.txt"
 sha256sum License.txt include/* src/* res/* >> "$dest/ORIGIN.txt"
+# Pinned Resource.rc starts the second label with a single 0xA9 byte.
+# UTF-8 drops this entire label in llvm-windres without failing the build.
+echo "Resource.rc code page: Windows-1252" >> "$dest/ORIGIN.txt"
 for pass in 1 2; do
-    (cd res && "$tools/x86_64-w64-mingw32-windres" -I ../include -c 65001 -i Resource.rc -O coff -o Resource.o)
+    (cd res && "$tools/x86_64-w64-mingw32-windres" -I ../include -c 1252 -i Resource.rc -O coff -o Resource.o)
     "$tools/x86_64-w64-mingw32-clang" -O2 -std=c99 -DUNICODE -D_UNICODE -D_WIN32_IE=0x0500 -DWINVER=0x0500 \
         -Iinclude src/*.c res/Resource.o -mwindows -s -Wl,--no-insert-timestamp -lcomctl32 -o Win32App.exe
     cp Win32App.exe "$pass.exe"
 done
 cmp 1.exe 2.exe
+python3 "$verify" Win32App.exe
 "$tools/llvm-readobj" --file-headers --coff-imports Win32App.exe > headers
 grep -q IMAGE_FILE_MACHINE_AMD64 headers
 grep -q IMAGE_SUBSYSTEM_WINDOWS_GUI headers

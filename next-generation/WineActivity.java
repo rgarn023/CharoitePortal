@@ -276,11 +276,11 @@ public final class WineActivity extends Activity {
     }
     public static void offer93(Activity a) {
         if(!"com.charoitx".equals(a.getPackageName()) || a.isFinishing() || a.isDestroyed()) return;
-        int n=checkpoint93(a,10).getBaseFile().exists()?11:checkpoint93(a,9).getBaseFile().exists()?10:9;
+        int n=checkpoint93(a,12).getBaseFile().exists()?13:checkpoint93(a,11).getBaseFile().exists()?12:11;
         android.content.SharedPreferences reading=a.getSharedPreferences("gui93-reading",MODE_PRIVATE);
         String key="seen"+(n-1);
-        if(n>9 && !reading.contains(key)) {
-            new AlertDialog.Builder(a).setTitle("About text · run "+(n-9))
+        if(n>11 && !reading.contains(key)) {
+            new AlertDialog.Builder(a).setTitle("About text · run "+(n-11))
                     .setMessage("Could you read Transmission Zero inside the Windows About dialog? The Android instructions do not count.")
                     .setCancelable(false)
                     .setPositiveButton("Yes",(d,w)->{ reading.edit().putString(key,"yes").apply(); offer93(a); })
@@ -288,14 +288,14 @@ public final class WineActivity extends Activity {
                     .setNeutralButton("Unsure",(d,w)->{ reading.edit().putString(key,"unsure").apply(); offer93(a); }).show();
             return;
         }
-        String report="V93 theme · Transmission Zero Win32App · x64 Wine/FEX · API "+Build.VERSION.SDK_INT
-                +"\n"+(n>9?report93(a,9):"")+(n>10?report93(a,10):"");
+        String report="V93 dialog · Transmission Zero Win32App · x64 Wine/FEX · API "+Build.VERSION.SDK_INT
+                +"\n"+(n>11?report93(a,11):"")+(n>12?report93(a,12):"");
         AlertDialog.Builder d=new AlertDialog.Builder(a).setTitle("V93 · Windows GUI")
-                .setMessage((n<=10?"Tap About, check for Transmission Zero, tap OK, then Exit. Each launch uses a fresh private drive.\n":"")+report)
+                .setMessage((n<=12?"Tap About, check for Transmission Zero, tap OK, then Exit. Each launch uses a fresh private drive.\n":"")+report)
                 .setNegativeButton("Close",null);
-        if(n>9) d.setNeutralButton("Copy report",(dialog,w)->a.getSystemService(android.content.ClipboardManager.class)
+        if(n>11) d.setNeutralButton("Copy report",(dialog,w)->a.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("V93",report)));
-        if(n<=10) d.setPositiveButton(n==9?"Run once":"Run again",(dialog,w)->{
+        if(n<=12) d.setPositiveButton(n==11?"Run once":"Run again",(dialog,w)->{
             if(checkpoint93(a,n).getBaseFile().exists()) return;
             a.getSharedPreferences("gui93-return",MODE_PRIVATE).edit().putBoolean("pending",true).apply();
             a.startActivity(new Intent(a,WineActivity.class).putExtra("gui93",n));
@@ -311,7 +311,7 @@ public final class WineActivity extends Activity {
         LinearLayout loading=new LinearLayout(this);
         loading.setOrientation(LinearLayout.VERTICAL);
         TextView text=new TextView(this);
-        text.setText("Preparing Windows GUI test "+(gui93-8)+" of 2…");
+        text.setText("Preparing Windows GUI test "+(gui93-10)+" of 2…");
         loading.addView(text);
         loading.addView(new android.widget.ProgressBar(this));
         setContentView(loading);
@@ -2679,7 +2679,7 @@ public final class WineActivity extends Activity {
     public static void showSavedReports(Activity portal) {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
         com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.savedDiagnostics(portal,reports);
-        for(int n=1;n<=8;n++) {
+        for(int n=1;n<=10;n++) {
             final int prior=n;
             if(checkpoint93(portal,n).getBaseFile().exists())
                 reports.put("V93 · Original report "+n,()->new AlertDialog.Builder(portal)
@@ -6084,7 +6084,7 @@ public final class WineActivity extends Activity {
         super.onCreate(state);
         gui93=getIntent().getIntExtra("gui93",0);
         if(gui93!=0) {
-            if(state!=null || gui93<9 || gui93>10 || !"com.charoitx".equals(getPackageName())
+            if(state!=null || gui93<11 || gui93>12 || !"com.charoitx".equals(getPackageName())
                     || checkpoint93(this,gui93).getBaseFile().exists()) {finish();return;}
             start93();
             return;

@@ -913,8 +913,8 @@ public final class CharoiteWine29V28FocusedInfProbe {
                 throw new SecurityException("Unexpected window runtime NLS table");
             java.nio.file.Files.copy(table.toPath(), child(hostNls, table.getName()).toPath());
         }
-        boolean controls93=scratch.getName().equals("charoite-next-gui-v93-9")
-                || scratch.getName().equals("charoite-next-gui-v93-10");
+        boolean controls93=scratch.getName().equals("charoite-next-gui-v93-11")
+                || scratch.getName().equals("charoite-next-gui-v93-12");
         for (String name : new String[] {"ntdll.dll", "ntdll.so", "wineandroid.drv",
                                          "wineandroid.so", "win32u.dll", "win32u.so"}) {
             if(controls93 && "wineandroid.so".equals(name)) continue;
@@ -1444,7 +1444,7 @@ public final class CharoiteWine29V28FocusedInfProbe {
         }
     }
     public static String runGui93(Context c,int n,WindowLauncher target) {
-        if(n!=9 && n!=10) throw new IllegalArgumentException();
+        if(n!=11 && n!=12) throw new IllegalArgumentException();
         return runX64Window(c,new Gui93(c,n,target));
     }
 

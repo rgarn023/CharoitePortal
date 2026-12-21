@@ -2017,7 +2017,7 @@ jobs:
           echo "Portions of this software are copyright (c) 2026 The FreeType Project (www.freetype.org). All rights reserved." > "$dest/NOTICE.txt"
           echo "FreeType 2.14.3 https://github.com/freetype/freetype/commit/0a0221a1347e2f1e07c395263540026e9a0aa7c7" >> "$dest/NOTICE.txt"
           echo "V93 only. Android display provider source 3be01173bd57ad4e0901342d8230776701a9e89b. See wine29-v93-fonts.yml." >> "$dest/NOTICE.txt"
-          echo "ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  upstream/app/src/main/assets/wine29-v93/Win32App.exe" | sha256sum -c -
+          echo "2502cee59a39384d9093b34a6eae3ef63fc5fa0368dead0492b63388efcc5a1c  upstream/app/src/main/assets/wine29-v93/Win32App.exe" | sha256sum -c -
 
       - name: Verify and stage V93 theme and font resources
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[wine29-v93]')
@@ -2440,6 +2440,8 @@ jobs:
           unzip -Z1 "$apk" > "$RUNNER_TEMP/v93-apk-list"
           grep -Eq '^res/drawable[^/]*/ic_charoite_status.xml$' "$RUNNER_TEMP/v93-apk-list"
           echo WINE29_V93_THEME_AND_NOTIFICATION_ICON=PASS
+          unzip -p "$apk" assets/wine29-v93/Win32App.exe > "$RUNNER_TEMP/v93-packaged.exe"
+          python3 next-generation/verify_v93_dialog.py "$RUNNER_TEMP/v93-packaged.exe"
           echo WINE29_V93_GUI_PACKAGED=PASS
 
       - name: Verify packaged V92 Windows SQLite and System control
@@ -3445,7 +3447,7 @@ jobs:
             cp .github/workflows/wine29-v93-theme.yml upstream/app/src/main/assets/wine29-v93-theme/{OFL.txt,ORIGIN.txt,WINE-LICENSE.txt,SHA256SUMS} legal-bundle/v93/theme/
             cp next-generation/ic_charoite_status.xml legal-bundle/v93/
             cp .github/workflows/wine29-v93-fonts.yml upstream/app/src/main/assets/wine29-v93-font/{FTL.TXT,NOTICE.txt,SHA256SUMS} legal-bundle/v93/fonts/
-            cp next-generation/build-v93.sh upstream/app/src/main/assets/wine29-v93/{License.txt,ORIGIN.txt,SHA256SUMS} legal-bundle/v93/
+            cp next-generation/build-v93.sh next-generation/verify_v93_dialog.py upstream/app/src/main/assets/wine29-v93/{License.txt,ORIGIN.txt,SHA256SUMS} legal-bundle/v93/
           fi
           cp .github/workflows/wine29-v92-sqlite.yml legal-bundle/
           if test -f upstream/app/src/main/assets/wine29-v92/ORIGIN.txt; then
@@ -3603,7 +3605,7 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[update-v70]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • v70 update recovery. Install in place. If Portal stays closed, open it from Apps. System → Last update report → Copy report. No gameplay retest needed."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v93/Win32App.exe' >/dev/null; then
-              notes="Meteorite Alpha • Disconnect DeX before installing. System → V93 tests Wine theme support and fonts. Check the crystal C via Update reopen shortcut → Send test."
+              notes="Meteorite Alpha • Disconnect DeX before installing. System → V93 → About. Check the corrected copyright line, then OK and Exit."
             elif [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '(.head_commit.message // "") | contains("[trim-tests]")' "$GITHUB_EVENT_PATH" >/dev/null; then
               notes="Meteorite Alpha • Smaller test menu and updated reopen notification. If the installer returns to Home, tap Open Portal. Previous results are under System → Saved test reports."
             elif unzip -l signed-next/Charoite-Next-Android.apk 'assets/wine29-v92/sqlite3.exe' >/dev/null; then

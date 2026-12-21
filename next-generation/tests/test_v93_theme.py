@@ -47,7 +47,7 @@ class Probe {
     def test_theme_isolation(self):
         java=(ROOT/"CharoiteWine29V28FocusedInfProbe.java").read_text()
         body=java[java.index("boolean controls93="):java.index("String executable = \"x64-input.exe\"")]
-        for key in ("charoite-next-gui-v93-9","charoite-next-gui-v93-10","uxtheme.dll","msimg32.dll",
+        for key in ("charoite-next-gui-v93-11","charoite-next-gui-v93-12","uxtheme.dll","msimg32.dll",
                     "tahoma.ttf","tahomabd.ttf","marlett.ttf","LiberationSans-Regular.ttf","LiberationSans-Bold.ttf",
                     "verifyX64Asset(sums,dll,image)","verifyX64Asset(sums,font,image)","drive_c/windows/fonts/"):
             self.assertIn(key,body)

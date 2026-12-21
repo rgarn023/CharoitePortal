@@ -42,7 +42,7 @@ class V28NativeCohortContract(unittest.TestCase):
         self.assertEqual(gui.count("sha256sum -c -"), 2)
         self.assertIn('actions/artifacts/17442691758/zip', gui)
         self.assertIn('f90ff0e2604b87665622b36b0bf6caad6888a665dc475177ec2f0ce92bc5e59f  $RUNNER_TEMP/ft93.zip" | sha256sum -c -', gui)
-        self.assertIn('ac73c961f31c49756649e09895d60d5ef7cde5ba6e72097cf21d9fb2d96ad855  upstream/app/src/main/assets/wine29-v93/Win32App.exe', gui)
+        self.assertIn('2502cee59a39384d9093b34a6eae3ef63fc5fa0368dead0492b63388efcc5a1c  upstream/app/src/main/assets/wine29-v93/Win32App.exe', gui)
         self.assertIn('(cd "$dest" && sha256sum -c SHA256SUMS)', gui)
         self.assertIn("(cd \"$assets\" && sha256sum -c SHA256SUMS)", self.stage)
         self.assertIn("(cd \"$assets\" && sha256sum -c explorer.sha256)", self.stage)

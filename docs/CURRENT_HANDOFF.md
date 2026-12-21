@@ -1,3 +1,11 @@
+## 2026-12-21 — [Meteorite Alpha 1348](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1348) V91 free play awaiting Galaxy
+
+[Release build](https://github.com/rgarn023/CharoitePortal/actions/runs/50733279423) passed V91 packaging checks, signing and publication. SHA256 b721e43a6b47859e9c810d233a447c46a18792581497f26b8246d5ef537848c5. 67 local tests, static checks and all six Wine jobs passed. A separate decoder check sampled 151 rendered frames across 150 simulated seconds. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50732797571) 4534 ordinary references resolved and 23 delay-loaded unresolved.
+
+CrystalDrift91.exe runs beside the earlier installations. Free play removes the scheduled orange pause and 40-second finish. Host watchdog now checks continuing frames for Library play. Save & Exit requests a clean exit via a private file rotated before each replay. Zero-hit exit 227 keeps existing saves unchanged. Positive scores append to the V89 chain, at most 255 hits per play. Background interruptions also request shutdown but cannot pass manual verification.
+
+Update in place. Check 615 hits, play and score, lift both thumbs and tap Save & Exit before 40 seconds. Last Play Report → Play Again without closing Portal. Score again and play past 40 seconds before saving. Send combined report and confirm sound. Stop and copy report on first failure. No stable Portal changes or clearing storage.
+
 ## 2026-12-21 — Galaxy API 37 build 1347 V90 Play Again passed with sound confirmed
 
 Library plays 5 and 6 shared Portal PID 821 with separate Wine display PIDs 1602 and 1994. Play 5 recorded 884 frames and 61 hits. Play 6 recorded 880 frames, 267 shots and 65 hits with controls, pause recovery, first-attempt presentation, exit 253 and JNI marker verified. Score 489 → 550 → 615. Owner confirmed good sound. Two of two plays passed. This establishes same-session replay for the CrystalDrift89b x64/FEX CPU fixture. Preserve 615 hits as the next baseline.

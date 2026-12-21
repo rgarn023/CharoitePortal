@@ -1,3 +1,7 @@
+## 2026-12-21 — Galaxy API 37 build 1348 V91 free play and Save & Exit passed
+
+Library plays 8 and 9 shared Portal PID 23140 with distinct Wine display PIDs 23790 and 24014. Play 8 ended at 23 seconds with 457 frames, 662 + 30 = 692 hits. Play 9 restored 692, continued past the former 40-second limit to 46 seconds, and added 68 hits from 294 shots across 905 frames. Manual exit, released input, final frame, exit 253 and JNI marker verified. Primary created in 6 ms and the first transfer succeeded. Owner confirmed good sound. Two of two manual plays passed. The combined report starts at 662 and does not cover play 7. Crystal Drift x64/FEX CPU baseline is now 760 saved hits.
+
 ## 2026-12-21 — [Meteorite Alpha 1348](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1348) V91 free play awaiting Galaxy
 
 [Release build](https://github.com/rgarn023/CharoitePortal/actions/runs/50733279423) passed V91 packaging checks, signing and publication. SHA256 b721e43a6b47859e9c810d233a447c46a18792581497f26b8246d5ef537848c5. 67 local tests, static checks and all six Wine jobs passed. A separate decoder check sampled 151 rendered frames across 150 simulated seconds. [x64 audit](https://github.com/rgarn023/CharoitePortal/actions/runs/50732797571) 4534 ordinary references resolved and 23 delay-loaded unresolved.

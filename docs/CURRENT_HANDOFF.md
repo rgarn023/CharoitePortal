@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1368 phone-only update installed · return intent unconfirmed
+
+All six display checks saw only display 0. Verified APK to replacement 3862 ms. Approval timings unavailable as expected from 1367. Android replaced APK status 0 at −1 ms, no recorded crash. Process +473, session success +481, request +485, process-level background launch warning 14 ms into monitoring, no observed delivery. Same task launcher boot +802 (no history flag), focus +938, Portal visible +7894 ms. Boot focus to visible 6956 ms. No recovery used. The warning alone cannot establish that this specific request was blocked.
+
+Next phone-only update initiated by 1368 can capture approval-specific timings. Keep connected updates blocked. No conclusions about the DeX blackout.
+
 ## 2026-12-21 — [Meteorite Alpha 1368](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1368) install timing · phone-only Galaxy update pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50870088368) at 5e678bb49279834af5f276a1264cfb3196043380. Keep release flags. APK artifact 17467652855, signed debug AAB 17469271090. 29 local tests passed, including session-first, package-first and absent callbacks. Incoming update preserves 1367 verified APK marker through cleanup and summarizes available automatic delivery and boot intervals. Expect approval timing unavailable from previous build. An update initiated by 1368 is required to test pending user action callback, confirmation launch request and first Portal focus loss. None observes the user tap. Request-to-replacement includes user time. Android exit history still reported relative to replacement.

@@ -1,8 +1,10 @@
-## 2026-12-21 — Meteorite Alpha 1362 · Galaxy S26 Ultra API 37 read-only checks 3/3 matched
+## 2026-12-21 — Meteorite Alpha 1362 · Galaxy S26 Ultra API 37 read-only checks 4/4 matched
 
 Disconnected phone reported Phone display detected (host 0, multi-window false, IDs [0]). Portal on the external DeX monitor reported Updates paused (host 6, multi-window true, IDs [0, 6]). Primary valid and both Desk mode and Samsung DeX false in both samples. Each of the three differing signals independently blocks this configuration. Do not rely on the vendor flag or hardcode ID 6.
 
-Portal on the phone with DeX still connected reported Updates paused (host 0, multi-window false, IDs [0, 6], both desk flags false, primary valid). Display count alone distinguished this from the disconnected phone. All three read-only checks passed. These results verify the display decision only. No live DeX installation tested, cause of blackout unresolved. Keep updates phone-only with external displays disconnected. Check return to [0] after disconnect via Refresh. Verify the actual approval and return path on the next phone-only update from 1362.
+Portal on the phone with DeX still connected reported Updates paused (host 0, multi-window false, IDs [0, 6], both desk flags false, primary valid). Display count alone distinguished this from the disconnected phone. 
+
+After monitor disconnect the refreshed report returned to Phone display detected (host 0, IDs [0], multi-window false, primary valid, both desk flags false). This matches the initial baseline. All four read-only checks passed. A local JVM simulation of the delayed installer confirmation callback with mocked Android state forwarded only the unchanged phone case and held 255 other state combinations. These results verify the display decision only. No live DeX installation tested, cause of blackout unresolved. Keep updates phone-only with external displays disconnected. Verify the actual approval and return path on the next phone-only update from 1362.
 
 ## 2026-12-21 — [Meteorite Alpha 1362](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1362) DeX update precautions · read-only Galaxy comparison pending
 

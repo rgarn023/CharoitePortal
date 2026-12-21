@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1365 focus simulation 2/2 · both connected cases held approval
+
+External host 10, multi-window true, both displays state 2. Show +1501, Portal lost +1546, dialog focused +1563, dismiss +3501 and regain +3529 ms. No callbacks in 5001 ms. Both hosts took 62 ms from show to dialog focus. Regain 28 ms external versus 32 ms handset. Display callbacks 0/0/0 versus 4/6/0. Focus transfer occurred without any display changes on the monitor. A false blocking-event flag does not allow approval with two displays present.
+
+No further identical dialog runs needed. Keep connected installation disabled. Proposed next step is a separate non-exported test activity to observe pause/resume, task and display continuity without invoking PackageInstaller. Neither simulation reproduces package replacement. Blackout cause unresolved.
+
 ## 2026-12-21 — Galaxy 1365 phone with DeX active · focus returned, simulated approval held
 
 API 37 host 0, IDs [0, 10], focused, both screens state 2. Show +1503, Portal lost +1548, dialog focused +1565, dismissal +3502, Portal regained +3534 ms (32 ms after dismissal). 4/6/0 display changes before/during/after the dialog, zero added or removed. The +1546/1547 pair preceded recorded Portal focus loss by 2/1 ms. Ten changes total as on 1364 without this dialog. Timing alone cannot attribute the changes or original blackout to focus loss. No live installation.

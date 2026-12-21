@@ -22,6 +22,20 @@ class SavedReports(unittest.TestCase):
         for keep in ('Open-source licenses', 'Open current project handoff', 'Check for updates', 'Manage Charoite Core modules'):
             self.assertIn(keep, active)
 
+    def test_completed_tests_retired(self):
+        active=SCOPE['omit_retired_controls'](TEMPLATE)
+        for old in ('openRecoveryTest(', 'openStreamTest(', 'openWaveOutTest(', 'openAudioTest(',
+                    'offerV79(', 'offerV80(', 'offerV81(', 'offerV82(', 'offerV83(', 'offerV84(', 'offerV85('):
+            self.assertNotIn(old, active)
+        self.assertIn('if (!org.winehq.wine.WineActivity.available89(this))',active)
+        self.assertIn('if (!com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV92(this))',active)
+        self.assertIn('driftSetup.setVisibility(android.view.View.GONE)',active)
+        java=(ROOT/'CharoiteWine29V28FocusedInfProbe.java').read_text()
+        archive=java.split('public static void savedDiagnostics(',1)[1].split('public static String label92',1)[0]
+        for ver in (80,81,82,83,84,85,92):
+            self.assertIn('(v%d)'%ver,archive)
+        self.assertNotIn('offerV',archive)
+
     def test_reject_lost_boundary_and_new_launch_route(self):
         for source in (TEMPLATE * 2, TEMPLATE.replace('END RETIRED', 'LOST'),
                        TEMPLATE + 'WineActivity.launchDirectDrawV54(this);'):

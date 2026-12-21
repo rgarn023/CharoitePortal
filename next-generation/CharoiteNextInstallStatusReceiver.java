@@ -34,7 +34,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .putString("progress","verified APK").remove("callback").remove("notice")
                 .remove("bal").remove("bal_ms").remove("task0").remove("task0_id")
                 .remove("task4").remove("task4_id").remove("task15").remove("task15_id")
-                .remove("history_boot").remove("boot_task")
+                .remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
@@ -140,6 +140,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
         if(prefs.getLong("opened",-1)==build && prefs.getLong("received",-1)==build)
             return label+(prefs.getBoolean("notice_tap",false) ? "notification tap" : "automatic launch")
                     +" reached Portal";
+        if (prefs.getLong("target",-1)==build && prefs.getBoolean("tap_recovery",false)
+                && prefs.getLong("attempted",-1)!=build)
+            return label+(prefs.getLong("opened",-1)==build ? "Portal opened separately after notification" : "Open Portal tap available");
         if(prefs.getLong("attempted",-1)==build)
             return label+(prefs.getLong("opened",-1)==build ? "Portal opened without confirmed return delivery" : "requested, Portal not yet visible");
         if(prefs.getLong("opened",-1)==build) {
@@ -278,9 +281,11 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             PendingIntent open=PendingIntent.getActivity(context,NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             if(Build.VERSION.SDK_INT>=26) builder.setTimeoutAfter(pending ? 1800000L : 600000L);
+            if (!pending) builder.addAction(new Notification.Action.Builder(
+                    android.R.drawable.ic_menu_view,"Open Portal",open).build());
             notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
-                    .setOnlyAlertOnce(true)
+                    .setOnlyAlertOnce(pending || state(context).contains("request_ms"))
                     .setContentText(pending ? "After installation, tap to reopen Charoite Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")
                     .setContentIntent(open).setAutoCancel(true).build());
             return true;
@@ -292,7 +297,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
     static boolean armRecovery(Context context) {
         try {
             SharedPreferences prefs=state(context);
-            if (prefs.getInt("session",-1)<0) return false;
+            if (prefs.getInt("session",-1)<0 || prefs.getBoolean("tap_recovery",false)) return false;
             PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
             long build=info.getLongVersionCode();
             if (prefs.getLong("expected",-1)!=build || prefs.getLong("target",-1)!=build) return false;
@@ -379,8 +384,22 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 }
                 return;
             }
+            if (!recovery && prefs.getBoolean("tap_recovery",false))
+                trace.putString("assistance","installer callback after notification");
             if (!recovery) trace.putString("callback",replaced ? "package replaced" : "session success");
             sampleTasks(context,trace,"task0");
+            // A speculative process-start fallback has no installer callback.
+            // On recent Android use a direct tap when available. A real callback
+            // can still arrive later and run the normal deduplicated return.
+            if (recovery && Build.VERSION.SDK_INT>=36 && pending>=0) {
+                if (prefs.getBoolean("tap_recovery",false)) return;
+                if (postReturn(context,returnIntent(context,installed),false)) {
+                    trace.putBoolean("tap_recovery",true).putString("dispatch","waiting for Open Portal tap")
+                            .putString("notice","posted").putString("progress","installed")
+                            .putString("assistance","Open Portal notification").commit();
+                    return;
+                }
+            }
             // Both broadcasts can arrive. Consume once before requesting the normal launcher.
             if(!trace.putLong("attempted",installed).putLong("target",installed)
                     .putLong("request_ms",System.currentTimeMillis()-info.lastUpdateTime)
@@ -395,7 +414,9 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             } catch(RuntimeException blocked) {
                 prefs.edit().putString("dispatch",blocked.getClass().getSimpleName()).commit();
             }
-            boolean notified=postReturn(context,launch,false);
+            boolean notified=prefs.getBoolean("tap_recovery",false)
+                    && "active".equals(activeNotice(context,NOTICE));
+            if (!notified) notified=postReturn(context,launch,false);
             prefs.edit().putString("notice",notified ? "posted" : "unavailable").apply();
             watchReturn(context,installed);
         } catch(Exception blocked) {
@@ -562,6 +583,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\n"+returnReport(activity,build);
             if(prefs.getLong("target",-1)==build) {
                 body+="\nInstall stage: "+prefs.getString("progress","unknown")
+                    +"\nNo-callback notification route: "+(prefs.getBoolean("tap_recovery",false) ? "offered" : "not used")
                     +"\nReturn callback: "+prefs.getString("callback","not recorded")
                     +"\nLaunch: "+prefs.getString("dispatch","not recorded")
                     +"\nReturn delivery: "+prefs.getString("delivery_route","not observed")
@@ -585,7 +607,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +(prefs.contains("request_ms") && prefs.getLong("boot_ms",-1)>=prefs.getLong("request_ms",0)
                         ? "\nRequest to first boot: "+(prefs.getLong("boot_ms",0)-prefs.getLong("request_ms",0))+" ms" : "")
                     +"\nTimes relative to APK replacement"
-                    +"\nFirst process / fallback request: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
+                    +"\nFirst process / fallback check: "+timing(prefs,"process_ms")+" / "+timing(prefs,"recovery_ms")
                     +"\nRequest / delivery / boot focus: "+timing(prefs,"request_ms")+" / "+timing(prefs,"delivery_ms")+" / "+timing(prefs,"focus_ms")
                     +"\nBoot / Portal visible: "+timing(prefs,"boot_ms")+" / "+timing(prefs,"visible_ms")
                     +"\nPackage replaced / session success: "+timing(prefs,"package_ms")+" / "+timing(prefs,"success_ms");

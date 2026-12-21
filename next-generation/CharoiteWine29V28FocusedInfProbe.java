@@ -2167,12 +2167,22 @@ public final class CharoiteWine29V28FocusedInfProbe {
                     }
                     a.runOnUiThread(()->{
                         if (a.isFinishing() || a.isDestroyed()) return;
-                        button.setText("View v92 report");
+                        button.setVisibility(android.view.View.GONE);
                         button.setEnabled(true);
                         showV92(a);
                     });
                 },"Wine29SQLite92").start();
             }).show();
+    }
+
+    public static void savedDiagnostics(android.app.Activity a,java.util.Map<String,Runnable> reports) {
+        if (hasV92(a)) reports.put("SQLite · Windows x64 (v92)",()->showV92(a));
+        if (started85(a)) reports.put("Orbit · Relative paths (v85)",()->show85(a));
+        if (installUsed(a,true)) reports.put("Orbit · Multi-file install (v84)",()->showInstall(a,true));
+        if (installUsed(a,false)) reports.put("Orbit · Direct install (v83)",()->showInstall(a,false));
+        if (hasV82(a)) reports.put("CopyFileW (v82)",()->showV82(a));
+        if (state81(a).contains("report")) reports.put("Orbit · Upgrade (v81)",()->showOrbit(a,true));
+        if (state80(a).contains("report")) reports.put("Orbit · Settings (v80)",()->showOrbit(a,false));
     }
 
     public static String label92(Context c) {

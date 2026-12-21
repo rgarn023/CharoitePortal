@@ -2273,8 +2273,31 @@ public final class WineActivity extends Activity {
     }
 
     /** Open existing reports only. Never call a test launcher from this menu. */
+    private static void archivedDrift(Activity portal,int slot,String title) {
+        String body;
+        try {
+            org.json.JSONObject row=row86(portal,slot);
+            body="Build "+row.getLong("build")+" · "+row.optString("phase")
+                    +"\nSeconds / frames: "+row.optInt("seconds")+" / "+row.optInt("frames")
+                    +"\nShots / hits: "+row.optInt("shots")+" / "+row.optInt("hits")
+                    +"\nFinal frame: "+row.optBoolean("complete")
+                    +"\n\nSaved session details. Historical process exits are not reevaluated.";
+        } catch(Exception unavailable) { body="Saved session details unavailable."; }
+        final String report=title+"\n"+body;
+        new AlertDialog.Builder(portal).setTitle(title).setMessage(body)
+                .setPositiveButton("Copy report",(d,w)->copyReportText(portal,title,report))
+                .setNegativeButton("Close",null).show();
+    }
+
     public static void showSavedReports(Activity portal) {
         java.util.LinkedHashMap<String, Runnable> reports = new java.util.LinkedHashMap<>();
+        com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.savedDiagnostics(portal,reports);
+        for (int n=8;n>=1;n--) {
+            final int slot=n;
+            if (!checkpoint86(portal,slot).getBaseFile().isFile()) continue;
+            String title="Crystal Drift · v"+(slot>=7 ? 88 : slot>=3 ? 87 : 86)+" · Session "+slot;
+            reports.put(title,()->archivedDrift(portal,slot,title));
+        }
         if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasOriginalOrbit(portal))
             reports.put("Wine v79 · Original Orbit", () -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.originalOrbit(portal));
         if (com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV79(portal))

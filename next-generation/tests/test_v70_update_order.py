@@ -79,9 +79,10 @@ class Harness {
         int getFlags(){return flags;}
         String action=ACTION_MAIN;
         String getAction(){return action;}
+        boolean tap;
         boolean hasExtra(String k){return true;}
         long getLongExtra(String k,long d){return 2L;}
-        boolean getBooleanExtra(String k,boolean d){return false;}
+        boolean getBooleanExtra(String k,boolean d){return tap;}
     }
     static class Build {static class VERSION {static int SDK_INT=37;}}
     static class android {static class util {static class Log {
@@ -92,7 +93,9 @@ class Harness {
     static String shortcut="absent";
     static String activeNotice(Context c,int id){check(id==NOTICE);return shortcut;}
     static void cancelNotice(Context c){}
-    static boolean postReturn(Context c,Intent i,boolean b){return false;}
+    static boolean notifyAvailable;
+    static int posted;
+    static boolean postReturn(Context c,Intent i,boolean b){if(notifyAvailable) posted++; return notifyAvailable;}
     static void watchReturn(Context c,long b){}
     static void watchLaunchPolicy(Context c,long b){}
     static void sampleTasks(Context c,SharedPreferences.Editor e,String key) {
@@ -193,6 +196,20 @@ CHECKS = r"""
         bootStarted(stalled,returnIntent(stalled,2),false);bootFocused(stalled);
         check(!checkReturn(stalled,2,false) && checkReturn(stalled,2,true));
         check(stalled.launches==1);
+        // Galaxy 1350: missing installer callbacks and a usable notification.
+        notifyAvailable=true;
+        Activity fallback=approved();
+        recoverPending(fallback); recoverPending(fallback);
+        check(fallback.launches==0 && posted==1 && !armRecovery(fallback));
+        check(!fallback.prefs.contains("attempted") && fallback.prefs.contains("tap_recovery"));
+        Intent tap=returnIntent(fallback,2); tap.tap=true;
+        bootStarted(fallback,tap,false); noteLauncher(fallback,tap); portalVisible(fallback);
+        check(returnReport(fallback,2).contains("notification tap"));
+        reopen(fallback,42,false); check(fallback.launches==0);
+        expect(fallback,43,3); check(!fallback.prefs.contains("tap_recovery"));
+        Activity late=approved(); recoverPending(late); reopen(late,42,false); reopen(late,-1,true);
+        check(late.launches==1 && late.prefs.contains("request_ms"));
+        notifyAvailable=false;
         Activity retry=approved();
         check(armRecovery(retry)); recoverPending(retry); recoverPending(retry);
         check(retry.launches==1 && retry.prefs.contains("recovery_ms"));

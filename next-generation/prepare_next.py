@@ -4242,153 +4242,73 @@ ui = ui.replace(anchor, anchor + """
         }
         // END RETIRED WINE CONTROLS
 
-        try (java.io.InputStream proof = getAssets().open("wine29-v92/sqlite3.exe")) {
-            android.widget.Button sqlite92 = new android.widget.Button(this);
-            sqlite92.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label92(this));
-            sqlite92.setAllCaps(false);
-            sqlite92.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV92(this,sqlite92));
-            nextCoreCard.addView(sqlite92);
-        } catch (java.io.IOException absentSQLite) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v88/x64-ddraw-drift-v88.exe")) {
-            android.widget.Button play88 = new android.widget.Button(this);
-            play88.setText("V88 resume · Crystal Drift · Play / report");
-            play88.setAllCaps(false);
-            play88.setOnClickListener(v -> org.winehq.wine.WineActivity.openResume88(this));
-            nextCoreCard.addView(play88);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
-            android.widget.Button play87 = new android.widget.Button(this);
-            play87.setText("V87 controls · Crystal Drift · Play / report");
-            play87.setAllCaps(false);
-            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openControls87(this));
-            nextCoreCard.addView(play87);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
-            android.widget.Button play87 = new android.widget.Button(this);
-            play87.setText("V87 alignment · Crystal Drift · Play / report");
-            play87.setAllCaps(false);
-            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openAlign87(this));
-            nextCoreCard.addView(play87);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v87r/setup-v87r.exe")) {
-            android.widget.Button play87 = new android.widget.Button(this);
-            play87.setText("V87 retry · Crystal Drift · Play / report");
-            play87.setAllCaps(false);
-            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openRetry87(this));
-            nextCoreCard.addView(play87);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v87/setup-v87.exe")) {
-            android.widget.Button play87 = new android.widget.Button(this);
-            play87.setText("V87 · Crystal Drift upgrade · Play / report");
-            play87.setAllCaps(false);
-            play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openUpgrade87(this));
-            nextCoreCard.addView(play87);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v86/setup-v86.exe")) {
-            android.widget.Button play86 = new android.widget.Button(this);
-            play86.setText("V86 · Installed Crystal Drift · Play / report");
-            play86.setAllCaps(false);
-            play86.setOnClickListener(v -> org.winehq.wine.WineActivity.openInstalled86(this));
-            nextCoreCard.addView(play86);
-        } catch (java.io.IOException absentGame) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v85/x64-orbit-v85.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label85(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV85(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v84/x64-orbit-v84.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label84(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV84(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v81/orbit-1.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label83(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV83(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v82/x64-copy-v82.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label82(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV82(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v81/orbit-1.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label81(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV81(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v80/x64-orbit-v80.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label80(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV80(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        try (java.io.InputStream proof = getAssets().open("wine29-v79/x64-orbit-v79.exe")) {
-            android.widget.Button persistenceTest = new android.widget.Button(this);
-            persistenceTest.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label79(this));
-            persistenceTest.setAllCaps(false);
-            persistenceTest.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV79(this,persistenceTest));
-            nextCoreCard.addView(persistenceTest);
-        } catch (java.io.IOException absentPersistence) { }
-        boolean recoveryAvailable = false;
-        try (java.io.InputStream streamAudit = getAssets().open("wine29-v76-stream/symbols.json")) {
-            recoveryAvailable = true;
-            if (!org.winehq.wine.WineActivity.v76Consumed(this)) {
-                android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Run v76 · Double recovery");
-                streamTest.setAllCaps(false);
-                streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openRecoveryTest(this));
-                nextCoreCard.addView(streamTest);
-            }
-        } catch (java.io.IOException absentStream) {
-            // Only offer a test whose audited assets are present.
+        if (!com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.hasV92(this)) {
+            try (java.io.InputStream proof = getAssets().open("wine29-v92/sqlite3.exe")) {
+                android.widget.Button sqlite92 = new android.widget.Button(this);
+                sqlite92.setText(com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.label92(this));
+                sqlite92.setAllCaps(false);
+                sqlite92.setOnClickListener(v -> com.charoitegames.core.CharoiteWine29V28FocusedInfProbe.offerV92(this,sqlite92));
+                nextCoreCard.addView(sqlite92);
+            } catch (java.io.IOException absentSQLite) { }
         }
-        boolean streamAvailable = false;
-        try (java.io.InputStream streamAudit = getAssets().open("wine29-v69-stream/symbols.json")) {
-            streamAvailable = true;
-            if (!recoveryAvailable && !org.winehq.wine.WineActivity.v69Consumed(this)) {
-                android.widget.Button streamTest = new android.widget.Button(this);
-                streamTest.setText("Run DirectDraw v69 · Crystal Drift waveOut");
-                streamTest.setAllCaps(false);
-                streamTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openStreamTest(this));
-                nextCoreCard.addView(streamTest);
-            }
-        } catch (java.io.IOException absentStream) {
-            // Only offer a test whose audited assets are present.
-        }
-        boolean waveAvailable = false;
-        try (java.io.InputStream waveManifest = getAssets().open("wine29-v68-audio/manifest.json")) {
-            waveAvailable = true;
-            if (!recoveryAvailable && !streamAvailable && !org.winehq.wine.WineActivity.v68Consumed(this)) {
-                android.widget.Button waveTest = new android.widget.Button(this);
-                waveTest.setText("Run Windows audio v68 · Three tones");
-                waveTest.setAllCaps(false);
-                waveTest.setOnClickListener(v -> org.winehq.wine.WineActivity.openWaveOutTest(this));
-                nextCoreCard.addView(waveTest);
-            }
-        } catch (java.io.IOException absentWave) {
-            // Earlier builds retain their own launcher.
-        }
-        if (!recoveryAvailable && !streamAvailable && !waveAvailable && !org.winehq.wine.WineActivity.v67Consumed(this)) {
-            try (java.io.InputStream presentation = getAssets().open("wine29-v67-directdraw/symbols.json")) {
-                android.widget.Button palettePresentation = new android.widget.Button(this);
-                palettePresentation.setText("Run DirectDraw v67 · Crystal Drift Audio");
-                palettePresentation.setAllCaps(false);
-                palettePresentation.setOnClickListener(v ->
-                        org.winehq.wine.WineActivity.openAudioTest(this));
-                nextCoreCard.addView(palettePresentation);
-            } catch (java.io.IOException absentV67) {
-                // The report archive remains available on builds without this test.
+        // Reaching the Library ends one-time setup. Earlier reports stay read-only.
+        if (!org.winehq.wine.WineActivity.available89(this)) {
+            LinearLayout driftSetup = new LinearLayout(this);
+            driftSetup.setOrientation(LinearLayout.VERTICAL);
+            driftSetup.setVisibility(android.view.View.GONE);
+            android.widget.Button setupToggle = new android.widget.Button(this);
+            setupToggle.setAllCaps(false);
+            setupToggle.setText("Crystal Drift setup");
+            setupToggle.setOnClickListener(v -> {
+                boolean expand = driftSetup.getVisibility() != android.view.View.VISIBLE;
+                driftSetup.setVisibility(expand ? android.view.View.VISIBLE : android.view.View.GONE);
+                setupToggle.setText(expand ? "Hide Crystal Drift setup" : "Crystal Drift setup");
+            });
+            try (java.io.InputStream proof = getAssets().open("wine29-v88/x64-ddraw-drift-v88.exe")) {
+                android.widget.Button play88 = new android.widget.Button(this);
+                play88.setText("V88 resume · Crystal Drift · Play / report");
+                play88.setAllCaps(false);
+                play88.setOnClickListener(v -> org.winehq.wine.WineActivity.openResume88(this));
+                driftSetup.addView(play88);
+            } catch (java.io.IOException absentGame) { }
+            try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
+                android.widget.Button play87 = new android.widget.Button(this);
+                play87.setText("V87 controls · Crystal Drift · Play / report");
+                play87.setAllCaps(false);
+                play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openControls87(this));
+                driftSetup.addView(play87);
+            } catch (java.io.IOException absentGame) { }
+            try (java.io.InputStream proof = getAssets().open("wine29-v87s/setup-v87s.exe")) {
+                android.widget.Button play87 = new android.widget.Button(this);
+                play87.setText("V87 alignment · Crystal Drift · Play / report");
+                play87.setAllCaps(false);
+                play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openAlign87(this));
+                driftSetup.addView(play87);
+            } catch (java.io.IOException absentGame) { }
+            try (java.io.InputStream proof = getAssets().open("wine29-v87r/setup-v87r.exe")) {
+                android.widget.Button play87 = new android.widget.Button(this);
+                play87.setText("V87 retry · Crystal Drift · Play / report");
+                play87.setAllCaps(false);
+                play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openRetry87(this));
+                driftSetup.addView(play87);
+            } catch (java.io.IOException absentGame) { }
+            try (java.io.InputStream proof = getAssets().open("wine29-v87/setup-v87.exe")) {
+                android.widget.Button play87 = new android.widget.Button(this);
+                play87.setText("V87 · Crystal Drift upgrade · Play / report");
+                play87.setAllCaps(false);
+                play87.setOnClickListener(v -> org.winehq.wine.WineActivity.openUpgrade87(this));
+                driftSetup.addView(play87);
+            } catch (java.io.IOException absentGame) { }
+            try (java.io.InputStream proof = getAssets().open("wine29-v86/setup-v86.exe")) {
+                android.widget.Button play86 = new android.widget.Button(this);
+                play86.setText("V86 · Installed Crystal Drift · Play / report");
+                play86.setAllCaps(false);
+                play86.setOnClickListener(v -> org.winehq.wine.WineActivity.openInstalled86(this));
+                driftSetup.addView(play86);
+            } catch (java.io.IOException absentGame) { }
+            if (driftSetup.getChildCount()>0) {
+                nextCoreCard.addView(setupToggle);
+                nextCoreCard.addView(driftSetup);
             }
         }
         android.widget.Button savedWineReports = new android.widget.Button(this);

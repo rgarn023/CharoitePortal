@@ -115,6 +115,12 @@ CHECKS = r"""
         return a;
     }
     public static void main(String[] args){
+        // A backup posted by the previous APK can work without a callback or a launch request.
+        Activity backup=approved();
+        Intent direct=returnIntent(backup,2); direct.tap=true;
+        bootStarted(backup,direct,false); noteLauncher(backup,direct); portalVisible(backup);
+        check(backup.launches==0 && !backup.prefs.contains("callback"));
+        check(returnReport(backup,2).contains("notification tap"));
         // Galaxy 1319: launcher entry before fallback, no installer callbacks.
         Activity launcher=approved();
         check(armRecovery(launcher));
@@ -124,6 +130,7 @@ CHECKS = r"""
         check(armRecovery(launcher) && launcher.prefs.getString("process_task","").equals("first sample"));
         Intent main=new Intent();
         bootStarted(launcher,main,false); noteLauncher(launcher,main); bootFocused(launcher);
+        check("absent".equals(launcher.prefs.getString("notice_at_boot","")));
         recoverPending(launcher);
         portalVisible(launcher); recoverPending(launcher);
         check(launcher.launches==0 && !armRecovery(launcher));
@@ -152,7 +159,10 @@ CHECKS = r"""
         Intent history=returnIntent(recent,2);
         history.flags=Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY;
         bootStarted(recent,history,false); noteLauncher(recent,history);
+        shortcut="absent";
+        bootStarted(recent,history,true);
         portalVisible(recent);
+        check("active".equals(recent.prefs.getString("notice_at_boot","")));
         check(recent.launches==1 && !recent.prefs.contains("delivery_ms"));
         check(returnReport(recent,2).contains("task history"));
         check(taskMatch(recent.prefs).equals("same / same / same"));
@@ -160,7 +170,7 @@ CHECKS = r"""
         check(taskMatch(recent.prefs).equals("same / different / unknown"));
         expect(recent,43,3);
         for(String key:new String[]{"bal","bal_ms","task0","task0_id","task4","task4_id",
-                "task15","task15_id","history_boot","boot_task"}) check(!recent.prefs.contains(key));
+                "task15","task15_id","notice_at_boot","history_boot","boot_task"}) check(!recent.prefs.contains(key));
         shortcut="absent";
         Activity missing=approved(); reopen(missing,42,false);
         missing.prefs.edit().putString("notice","posted").apply();

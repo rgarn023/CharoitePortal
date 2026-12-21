@@ -34,7 +34,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                 .putString("progress","verified APK").remove("callback").remove("notice")
                 .remove("bal").remove("bal_ms").remove("task0").remove("task0_id")
                 .remove("task4").remove("task4_id").remove("task15").remove("task15_id")
-                .remove("history_boot").remove("boot_task").remove("tap_recovery")
+                .remove("notice_at_boot").remove("history_boot").remove("boot_task").remove("tap_recovery")
                 .remove("request_ms").remove("delivery_ms").remove("delivery_route").remove("focus_ms")
                 .remove("shortcut4").remove("shortcut15").remove("check4").remove("check15").remove("assistance")
                 .remove("dispatch").remove("backup").remove("v70_session")
@@ -79,7 +79,8 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             }
             prefs.edit().putString("boot_route",route)
                     .putInt("boot_task",activity.getTaskId()).putBoolean("history_boot",fromHistory(intent))
-                    .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime).commit();
+                    .putLong("boot_ms",System.currentTimeMillis()-info.lastUpdateTime)
+                    .putString("notice_at_boot",activeNotice(activity,NOTICE)).commit();
         } catch(Exception ignored) { }
     }
 
@@ -281,13 +282,13 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
             PendingIntent open=PendingIntent.getActivity(context,NOTICE,new Intent(launch).putExtra(NOTICE_TAP,true),
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             if(Build.VERSION.SDK_INT>=26) builder.setTimeoutAfter(pending ? 1800000L : 600000L);
-            if (!pending) builder.addAction(new Notification.Action.Builder(
+            builder.addAction(new Notification.Action.Builder(
                     android.R.drawable.ic_menu_view,"Open Portal",open).build());
             notifications.notify(NOTICE,builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(pending ? "Meteorite Alpha update" : "Meteorite Alpha updated")
                     .setOnlyAlertOnce(pending || state(context).contains("request_ms"))
-                    .setContentText(pending ? "After installation, tap to reopen Charoite Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")
-                    .setContentIntent(open).setAutoCancel(true).build());
+                    .setContentText(pending ? "After installation, tap Open Portal." : "Tap to reopen, or select Meteorite Alpha in Recent apps.")
+                    .setContentIntent(open).setAutoCancel(!pending).build());
             return true;
         } catch(Exception unavailable) { return false; }
     }
@@ -547,6 +548,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     case ApplicationExitInfo.REASON_ANR: reason="unresponsive"; break;
                     case ApplicationExitInfo.REASON_LOW_MEMORY: reason="low memory"; break;
                     case ApplicationExitInfo.REASON_PERMISSION_CHANGE: reason="Android runtime permission changed"; break;
+                    case ApplicationExitInfo.REASON_USER_REQUESTED: reason="Android user-requested termination (10)"; break;
                     case ApplicationExitInfo.REASON_OTHER:
                         reason="Android system termination (13)";
                         String detail=exit.getDescription();
@@ -592,6 +594,7 @@ public final class CharoiteNextInstallStatusReceiver extends BroadcastReceiver {
                     +"\nRecovery: "+prefs.getString("assistance","none recorded")
                     +"\nReopen notification before / after: "+prefs.getString("backup","unknown")
                     +" / "+prefs.getString("notice","unknown")
+                    +"\nReopen shortcut at first boot: "+prefs.getString("notice_at_boot","not sampled")
                     +"\nReopen shortcut at 4s / 15s: "+prefs.getString("shortcut4","not sampled")+" / "+prefs.getString("shortcut15","not sampled")
                     +"\nAndroid launch monitor (4s): "+prefs.getString("bal","not sampled")
                     +(prefs.contains("bal_ms") ? " at +"+timing(prefs,"bal_ms") : "")

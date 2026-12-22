@@ -385,6 +385,7 @@ print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_7_SECONDS=PASS")
 
 
 
+shutil.copy2(source_dir / "meteorite_horizon.webp", app / "res/drawable-nodpi/meteorite_horizon.webp")
 shutil.copy2(source_dir / "CharoiteDesktop.java", app / "java/com/winlator/CharoiteDesktop.java")
 source = app / "java/com/winlator/TouhouEntryActivity.java"
 ui = source.read_text(encoding="utf-8")
@@ -497,29 +498,11 @@ ui = ui.replace(desktop_anchor, r"""
     private TextView dexRunning;
     private View dexPortal;
 
-    // Match make_portrait_boot.py's 960-wide square art starting at y=410.
-    // Draw the same still as the splash, without a video player or boot audio.
-    private View portalWallpaper() {
-        int id=getResources().getIdentifier("charoite_next_boot_portrait","drawable",getPackageName());
-        final android.graphics.drawable.Drawable art=getResources().getDrawable(id,getTheme()).mutate();
-        return new View(this) {
-            final android.graphics.Paint shade=new android.graphics.Paint();
-            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
-                if(w<=0 || h<=0)return;
-                int side=Math.min(w,h);
-                int left=(w-side)/2;
-                int top=(h-side)/2 - Math.round(side*410f/960f);
-                art.setBounds(left,top,left+side,top+Math.round(side*1840f/960f));
-                shade.setShader(new android.graphics.LinearGradient(left,0,left+side,0,
-                        new int[]{0xff0c071b,0x000c071b,0x000c071b,0xff0c071b},
-                        new float[]{0f,.125f,.875f,1f},android.graphics.Shader.TileMode.CLAMP));
-            }
-            @Override protected void onDraw(android.graphics.Canvas canvas) {
-                canvas.drawColor(0xff0c071b);
-                art.draw(canvas);
-                canvas.drawRect(0,0,getWidth(),getHeight(),shade);
-            }
-        };
+    private ImageView portalWallpaper() {
+        ImageView art=new ImageView(this);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.setImageResource(getResources().getIdentifier("meteorite_horizon","drawable",getPackageName()));
+        return art;
     }
     private boolean dexMinimized;
 
@@ -775,7 +758,8 @@ ui = ui.replace(anchor, anchor + """
         });
         dexCard.addView(dexSwitch);
         if(dexDesktop) {
-            View portalPreview=portalWallpaper();
+            ImageView portalPreview=portalWallpaper();
+            portalPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
             portalPreview.setContentDescription("Meteorite Portal desktop wallpaper");
             portalPreview.setBackground(rounded(0xff191127,12,0x338566a8));
             portalPreview.setClipToOutline(true);

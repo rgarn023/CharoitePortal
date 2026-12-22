@@ -32,7 +32,7 @@ class DesktopWindow(unittest.TestCase):
 
     def test_workspace(self):
         for token in ('if(dexDesktop)', 'dexWindow.settings(systemScreen','{nextUpdatesAction}',
-                      'mainParams.width=-1','"charoite_next_boot_portrait"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
+                      'mainParams.width=-1','"meteorite_horizon"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
                       'else rootLayout.addView(pageTabs','dexWorkspace.addView(dexPortal','dexWorkspace.addView(dexSurface'):
             self.assertIn(token,PREP)
         for token in ('drag(title,false)','drag(grip,true)','panel.setVisibility(View.GONE)',
@@ -42,7 +42,10 @@ class DesktopWindow(unittest.TestCase):
             self.assertNotIn(token,SOURCE)
         self.assertIn('dexPortal=portalWallpaper();',PREP)
         self.assertIn('View portalPreview=portalWallpaper();',PREP)
-        self.assertIn('int side=Math.min(w,h);',PREP)
+        self.assertIn('art.setScaleType(ImageView.ScaleType.CENTER_CROP)',PREP)
+        self.assertIn('portalPreview.setScaleType(ImageView.ScaleType.FIT_CENTER)',PREP)
+        self.assertIn('res/drawable-nodpi/meteorite_horizon.webp',PREP)
+        self.assertEqual((ROOT/'meteorite_horizon.webp').read_bytes()[8:12],b'WEBP')
 
     def test_desktop_shortcuts(self):
         surface=PREP[PREP.index('private String dexPinKey'):PREP.index('private void showDexSurface')]

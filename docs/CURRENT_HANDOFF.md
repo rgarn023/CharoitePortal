@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1376 DeX to phone routing confirmed, focus check incomplete
+
+API 37. Portal remained on display 39 in task 17501. The separate phone task 17507 on display 0 gained focus, accepted confirmation and closed. Both displays ready. No additions or removals, ten changes over 3848 ms. Portal lacked focus at the single sample scheduled 1500 ms after the end request. Later focus is unknown. No installer session.
+
+Next distinguish passive focus return over time from manual reactivation. Keep separate results for routing, closure, task continuity and focus. Do not force another activity launch. Real DeX updates remain blocked and the blackout cause is unresolved.
+
 ## 2026-12-22 — Galaxy 1376 phone-only verified return PASS · DeX simulation pending
 
 API 37. Owner confirmed automatic boot. All display checks phone only. APK replacement status 0. Package and success callbacks +369 / +388 ms. Fresh shortcut posted and verified. Explicit return withheld +637 ms, boot +809 ms, focus +935 ms, Portal visible +7895 ms. No recovery used. Same task from approval through boot. Third consecutive confirmed unassisted startup under a verified hold, first with the ongoing device-specific policy.

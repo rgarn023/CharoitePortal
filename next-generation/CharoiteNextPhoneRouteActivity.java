@@ -53,25 +53,33 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             Toast.makeText(a,"Test running. Wait for the monitor button or the result.",Toast.LENGTH_SHORT).show();
             return;
         }
+        String[] labels=new String[Mode.values().length];
+        for(Mode mode:Mode.values()) labels[mode.ordinal()]=mode.label;
         AlertDialog.Builder box=new AlertDialog.Builder(a).setTitle("Test DeX to phone")
-                .setMessage("Start on the external monitor. Keep the phone awake and unlocked. Tap Confirm on phone within 20 seconds. Then leave both screens alone for 10 seconds. Click Check Portal response on the monitor when it appears. No installation. If the result does not appear, return here for Last result.")
-                .setNegativeButton("Cancel",null)
+                .setItems(labels,(d,index)->instructions(a,Mode.values()[index]))
+                .setNegativeButton("Close",null);
+        if(last!=null) box.setNeutralButton("Last result",(d,w)->show(a));
+        box.show();
+    }
+    private static void instructions(Activity a,Mode mode) {
+        new AlertDialog.Builder(a).setTitle(mode.label)
+                .setMessage("Start on the monitor with the phone awake and unlocked. "+mode.guide
+                        +" Leave both screens alone until Check Portal response appears on the monitor, then click it. No installation.")
+                .setNegativeButton("Back",(d,w)->prompt(a))
                 .setPositiveButton("Start test",(dialog,which)->{
                     if(active!=null || !ready(a,screen(a))) {
                         Toast.makeText(a,"Use Portal on the monitor with the phone awake and unlocked. Finish any other test first.",Toast.LENGTH_LONG).show();
                         return;
                     }
                     try {
-                        active=new Run(a);
+                        active=new Run(a,mode);
                         last=null;
                         main.postDelayed(active.launch,500);
                         main.postDelayed(active.timeout,20500);
                     } catch(RuntimeException unavailable) {
                         Toast.makeText(a,"Test unavailable while another check or update is running.",Toast.LENGTH_LONG).show();
                     }
-                });
-        if(last!=null) box.setNeutralButton("Last result",(d,w)->show(a));
-        box.show();
+                }).show();
     }
     private static void show(Activity a) {
         String report=last;
@@ -86,15 +94,34 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
     static final class Evidence {
         final int source,ownerTask;
         int destination=-1,childTask=-1;
-        boolean focused,tapped,closed,changed;
+        boolean focused,closed,changed;
+        Mode observed;
+        boolean completed(Mode planned,Mode event,boolean onPhone,boolean validSignal) {
+            if(observed!=null || event==null || event!=planned || !onPhone || !validSignal
+                    || !focused || changed || closed || !validTarget(destination,childTask)) return false;
+            observed=event;
+            return true;
+        }
         Evidence(int s,int t){source=s;ownerTask=t;}
         boolean validTarget(int s,int t) {
             return source>0 && ownerTask>=0 && s==0 && t>=0 && t!=ownerTask;
         }
+        boolean recovered(int end,int task,long click,boolean available) {
+            return routed(end,task) && click>=0 && available;
+        }
         boolean routed(int end,int task) {
-            return validTarget(destination,childTask) && focused && tapped && closed && !changed
+            return validTarget(destination,childTask) && focused && observed!=null && closed && !changed
                     && end==source && task==ownerTask;
         }
+    }
+
+    enum Mode {
+        CANCEL("Cancel","Tap Cancel test on the phone."),
+        TIMEOUT("Timeout","Leave the test screen untouched for 8 seconds until it closes."),
+        INTERRUPT("Interrupt","When the phone test appears, go Home on the phone. Do not use Back."),
+        CONFIRM("Confirm","Tap Confirm on phone.");
+        final String label,guide;
+        Mode(String label,String guide){this.label=label;this.guide=guide;}
     }
 
     // Relative times only. No event contents, input device IDs or coordinates.
@@ -132,40 +159,49 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         String summary() {
             return "\nFocus before prompt · "+passive()
                     +"\nFocused at confirmation / end of wait · "+initial+" / "+(prompt<0?"unknown":String.valueOf(passiveEnd))
-                    +"\nFirst loss / regain / Portal input after confirmation · "+time(loss)+" / "+time(gain)+" / "+time(input)
+                    +"\nFirst loss / regain / Portal input after phone event · "+time(loss)+" / "+time(gain)+" / "+time(input)
                     +"\nMonitor prompt / click · "+time(prompt)+" / "+time(click);
         }
     }
 
     public static void portalInput(Activity a) {
         Run r=active;
-        if(r!=null && a==r.owner && r.confirmed>=0) r.window.interaction(r.elapsed());
+        if(r!=null && a==r.owner && r.eventAt>=0) r.window.interaction(r.elapsed());
     }
     public static void portalFocus(Activity a,boolean focused) {
         Run r=active;
-        if(r!=null && a==r.owner && r.confirmed>=0) r.window.sample(r.elapsed(),focused);
+        if(r!=null && a==r.owner && r.eventAt>=0) r.window.sample(r.elapsed(),focused);
     }
 
     private static final class Run {
         final Activity owner;
         final Evidence proof;
+        final Mode mode;
+        long phoneFocus=-1;
+        long phoneClosed=-1;
         final long start=SystemClock.elapsedRealtime();
         final CharoiteNextInAppInstaller.TransitionDisplays monitor;
         CharoiteNextPhoneRouteActivity child;
         boolean sent,ending;
         String outcome;
         final Focus window=new Focus();
-        long confirmed=-1;
+        long eventAt=-1;
         Button response;
         final Runnable ask=this::ask;
         final Runnable done=this::report;
-        long elapsed(){return SystemClock.elapsedRealtime()-confirmed;}
+        long elapsed(){return SystemClock.elapsedRealtime()-eventAt;}
         boolean original(){
             return live(owner) && screen(owner)==proof.source && owner.getTaskId()==proof.ownerTask;
         }
         final Runnable launch=this::open;
         final Runnable timeout=()->end("Timed out");
-        Run(Activity a) {
+        final Runnable expire=()->{
+            if(active!=this || ending) return;
+            complete(Mode.TIMEOUT, live(child) && child.hasWindowFocus()
+                    && phoneFocus>=0 && SystemClock.elapsedRealtime()-phoneFocus>=8000);
+        };
+        Run(Activity a,Mode mode) {
+            this.mode=mode;
             owner=a;
             proof=new Evidence(screen(a),a.getTaskId());
             monitor=new CharoiteNextInAppInstaller.TransitionDisplays(a,start);
@@ -184,19 +220,30 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
                 owner.startActivity(test,options.toBundle());
             } catch(RuntimeException denied) { end("Display launch denied"); }
         }
+        void complete(Mode event,boolean validSignal) {
+            if(active!=this || ending) return;
+            boolean target=live(child) && screen(child)==Display.DEFAULT_DISPLAY
+                    && child.getTaskId()==proof.childTask && original() && ready(owner,proof.source);
+            boolean accepted=proof.completed(mode,event,target,validSignal);
+            end(accepted?"Check screen closure and original task":"Unexpected action or interrupted route");
+        }
         void end(String reason) {
             if(active!=this || ending) return;
             ending=true;
             outcome=reason;
             main.removeCallbacks(launch);
             main.removeCallbacks(timeout);
-            if(proof.tapped) {
-                confirmed=SystemClock.elapsedRealtime();
+            main.removeCallbacks(expire);
+            if(proof.observed!=null) {
+                eventAt=SystemClock.elapsedRealtime();
                 window.begin(live(owner) && owner.hasWindowFocus());
             }
             if(live(child)) child.finish();
-            if(proof.tapped) main.postDelayed(ask,10000);
-            main.postDelayed(done,proof.tapped?25000:1500);
+            if(proof.observed!=null) {
+                if(mode==Mode.CONFIRM) main.postDelayed(ask,10000);
+                else main.postDelayed(ask,3000);
+                main.postDelayed(done,mode==Mode.CONFIRM?25000:18000);
+            } else main.postDelayed(done,1500);
         }
         void ask() {
             if(active!=this) return;
@@ -244,14 +291,22 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             boolean focus=live(owner) && owner.hasWindowFocus();
             boolean available=ready(owner,proof.source);
             boolean pass=proof.routed(end,task);
-            if(confirmed>=0) window.sample(elapsed(),focus);
+            boolean recovered=proof.recovered(end,task,window.click,available);
+            String result= !pass?outcome:window.click<0?"No monitor click recorded": "Display unavailable";
+            if(eventAt>=0) window.sample(elapsed(),focus);
             last="Meteorite Alpha · DeX to phone · API "+Build.VERSION.SDK_INT
-                    +"\nRouting · "+(pass?"PASS · phone confirmed and closed, original Portal task and display":"INCOMPLETE · "+outcome)
-                    +(confirmed>=0?window.summary():"")
+                    +"\nScenario · "+mode.label
+                    +"\nRecovery · "+(recovered?"PASS · original Portal received the monitor click":"INCOMPLETE · "+result)
+                    +"\nRouting · "+(pass?"PASS · phone closed, original Portal task and display":"INCOMPLETE · "+outcome)
+                    +"\nObserved · "+(proof.observed==null?"none":proof.observed==Mode.INTERRUPT?"phone activity stopped":proof.observed.label)
+                    +"\nPhone focus to event / event to close · "
+                    +(eventAt>=0 && phoneFocus>=0?(eventAt-phoneFocus)+" ms":"unknown")+" / "
+                    +(eventAt>=0 && phoneClosed>=eventAt?(phoneClosed-eventAt)+" ms":"unknown")
+                    +(eventAt>=0?window.summary():"")
                     +"\nPortal response · "+(window.click>=0?"click received":window.prompt>=0?"no click observed":"not tested")
                     +"\nDisplay (Portal / test / final) · "+proof.source+" / "+proof.destination+" / "+end
                     +"\nTask (Portal / test / final) · "+proof.ownerTask+" / "+proof.childTask+" / "+task
-                    +"\nPhone focused / confirmed / closed · "+proof.focused+" / "+proof.tapped+" / "+proof.closed
+                    +"\nPhone focused / closed · "+proof.focused+" / "+proof.closed
                     +"\nPortal focused / displays ready · "+focus+" / "+available
                     +"\n"+events+"\nPortal screens only. Real updates remain paused in DeX.";
             if(focus) show(owner);
@@ -278,35 +333,52 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         title.setTextColor(0xfff2eaff);
         title.setGravity(Gravity.CENTER);
         title.setTextSize(22);
-        title.setText("Charoite Portal\nDeX to phone test\n\nNo update will be installed. After confirming, wait for the monitor button.\n");
+        title.setText("Charoite Portal\nDeX test · "+r.mode.label+"\n\n"+r.mode.guide
+                +"\n\nNo update will be installed. Wait for the monitor button.\n");
         view.addView(title);
-        Button confirm=new Button(this);
-        confirm.setText("Confirm on phone");
-        confirm.setOnClickListener(v->{
-            if(active!=r || r.ending) return;
-            if(!hasWindowFocus() || screen(this)!=Display.DEFAULT_DISPLAY || getTaskId()!=r.proof.childTask
-                    || !ready(r.owner,r.proof.source)) { r.end("Display or focus changed"); return; }
-            r.proof.tapped=true;
-            r.end("Check phone closure and original Portal task and display");
-        });
-        view.addView(confirm);
+        if(r.mode==Mode.CANCEL || r.mode==Mode.CONFIRM) {
+            Button action=new Button(this);
+            action.setText(r.mode==Mode.CANCEL?"Cancel test":"Confirm on phone");
+            action.setOnClickListener(v->r.complete(r.mode,hasWindowFocus()));
+            view.addView(action);
+        }
         setContentView(view);
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         Run r=active;
+        if(r!=null && r.child==this && !r.ending && !focused && r.proof.focused && r.mode==Mode.TIMEOUT)
+            r.end("Phone focus lost before timeout");
         if(r!=null && r.child==this && focused) {
             if(screen(this)!=Display.DEFAULT_DISPLAY) {
                 r.proof.changed=true;
                 r.end("Test moved off phone");
-            } else r.proof.focused=true;
+            } else if(!r.proof.focused && !r.ending) {
+                r.proof.focused=true;
+                r.phoneFocus=SystemClock.elapsedRealtime();
+                if(r.mode==Mode.TIMEOUT) {
+                    main.removeCallbacks(r.timeout);
+                    main.postDelayed(r.expire,8000);
+                }
+            }
+        }
+    }
+    @Override protected void onStop() {
+        super.onStop();
+        Run r=active;
+        if(r!=null && r.child==this && !r.ending) {
+            if(r.mode==Mode.INTERRUPT && !isFinishing() && !isChangingConfigurations()) {
+                // A stop is evidence of backgrounding, not proof of a specific system gesture.
+                main.post(()->r.complete(Mode.INTERRUPT,!isFinishing() && !isDestroyed()));
+            } else r.end("Phone test stopped before the requested action");
         }
     }
     @Override protected void onDestroy() {
         Run r=active;
         if(r!=null && r.child==this) {
+            r.phoneClosed=SystemClock.elapsedRealtime();
             r.proof.closed=true;
-            r.end("Phone screen closed without confirmation");
+            r.end("Phone screen closed before the requested action");
         }
         super.onDestroy();
     }

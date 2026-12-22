@@ -25,10 +25,20 @@ class PhoneRoute(unittest.TestCase):
                           'owner.finish','getSharedPreferences','FLAG_ACTIVITY_CLEAR_TASK','getContentResolver'):
             self.assertNotIn(forbidden,SRC)
 
+    def test_recovery_controls(self):
+        for required in ('main.removeCallbacks(expire)', 'postDelayed(r.expire,8000)',
+                         'SystemClock.elapsedRealtime()-phoneFocus>=8000', 'child.hasWindowFocus()',
+                         'r.mode==Mode.INTERRUPT && !isFinishing() && !isChangingConfigurations()',
+                         'protected void onStop()', 'r.complete(Mode.INTERRUPT', 'postDelayed(ask,3000)',
+                         'if(live(child)) child.finish()', 'proof.recovered(end,task,window.click,available)'):
+            self.assertIn(required,SRC)
+        self.assertNotIn('moveTaskToBack(',SRC)
+        self.assertNotIn('ACTION_HOME',SRC)
+
     def test_focus_observation(self):
         self.assertIn('CharoiteNextPhoneRouteActivity.portalInput(this)',PREP)
         self.assertIn('CharoiteNextPhoneRouteActivity.portalFocus(this,hasFocus)',PREP)
-        for required in ('a==r.owner && r.confirmed>=0','postDelayed(ask,10000)',
+        for required in ('a==r.owner && r.eventAt>=0','postDelayed(ask,10000)',
                          'response.setFocusable(false)','main.removeCallbacks(ask)',
                          'main.removeCallbacks(done)','removeView(response)'):
             self.assertIn(required,SRC)
@@ -45,11 +55,32 @@ class PhoneRoute(unittest.TestCase):
                 p.destination=(mask&4)==0?0:14;
                 p.childTask=(mask&8)==0?22:21;
                 p.focused=(mask&16)==0;
-                p.tapped=(mask&32)==0;
+                p.observed=(mask&32)==0?Mode.CONFIRM:null;
                 p.closed=(mask&64)==0;
                 p.changed=(mask&128)!=0;
                 boolean pass=p.routed((mask&256)==0?14:0,(mask&512)==0?21:22);
                 if(pass!=(mask==0))throw new AssertionError(mask);
+            }
+            for(Mode planned:Mode.values()) for(Mode actual:Mode.values()) {
+                for(int m=0;m<64;m++){
+                    Evidence p=new Evidence(40,21);
+                    p.destination=0;p.childTask=22;
+                    p.focused=(m&1)==0;
+                    p.changed=(m&2)!=0;
+                    p.closed=(m&4)!=0;
+                    if((m&8)!=0)p.childTask=21;
+                    boolean accepted=p.completed(planned,actual,(m&16)==0,(m&32)==0);
+                    if(accepted!=(m==0 && planned==actual))throw new AssertionError(m);
+                    if(!accepted && p.observed!=null)throw new AssertionError();
+                    if(!accepted)continue;
+                    if(p.completed(planned,actual,true,true))throw new AssertionError("duplicate");
+                    if(p.routed(40,21))throw new AssertionError("phone still open");
+                    p.closed=true;
+                    if(!p.routed(40,21) || p.recovered(40,21,-1,true)
+                        || p.recovered(40,21,3210,false) || p.recovered(40,23,3210,true)
+                        || p.recovered(0,21,3210,true) || !p.recovered(40,21,3210,true))
+                        throw new AssertionError(planned);
+                }
             }
             Focus retained=new Focus();
             retained.begin(true);

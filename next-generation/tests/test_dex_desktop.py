@@ -32,15 +32,17 @@ class DesktopWindow(unittest.TestCase):
 
     def test_workspace(self):
         for token in ('if(dexDesktop)', 'dexWindow.settings(systemScreen','{nextUpdatesAction}',
-                      'mainParams.width=-1','"charoite_silk"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
-                      'else rootLayout.addView(pageTabs','dexWorkspace.addView(dexCave','dexWorkspace.addView(dexSurface'):
+                      'mainParams.width=-1','"charoite_next_boot_portrait"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
+                      'else rootLayout.addView(pageTabs','dexWorkspace.addView(dexPortal','dexWorkspace.addView(dexSurface'):
             self.assertIn(token,PREP)
         for token in ('drag(title,false)','drag(grip,true)','panel.setVisibility(View.GONE)',
                       'box.maximized=!box.maximized','scroll.scrollTo(0,0)','host.addOnLayoutChangeListener'):
             self.assertIn(token,SOURCE)
         for token in ('startActivity','PackageInstaller','finishAffinity','moveTaskToBack','setLaunchDisplayId'):
             self.assertNotIn(token,SOURCE)
-        self.assertEqual((ROOT/'charoite_silk.webp').read_bytes()[8:12],b'WEBP')
+        self.assertIn('dexPortal=portalWallpaper();',PREP)
+        self.assertIn('View portalPreview=portalWallpaper();',PREP)
+        self.assertIn('int side=Math.min(w,h);',PREP)
 
     def test_desktop_shortcuts(self):
         surface=PREP[PREP.index('private String dexPinKey'):PREP.index('private void showDexSurface')]

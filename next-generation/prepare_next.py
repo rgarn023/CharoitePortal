@@ -386,9 +386,6 @@ print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_7_SECONDS=PASS")
 
 
 shutil.copy2(source_dir / "CharoiteDesktop.java", app / "java/com/winlator/CharoiteDesktop.java")
-dex_art = app / "res/drawable-nodpi/charoite_silk.webp"
-dex_art.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(source_dir / dex_art.name, dex_art)
 source = app / "java/com/winlator/TouhouEntryActivity.java"
 ui = source.read_text(encoding="utf-8")
 # Experimental desktop presentation. Stable Portal uses the original render method.
@@ -498,13 +495,38 @@ ui = ui.replace(desktop_anchor, r"""
 
     private CharoiteDesktop dexWindow;
     private TextView dexRunning;
-    private ImageView dexCave;
+    private View dexPortal;
+
+    // Match make_portrait_boot.py's 960-wide square art starting at y=410.
+    // Draw the same still as the splash, without a video player or boot audio.
+    private View portalWallpaper() {
+        int id=getResources().getIdentifier("charoite_next_boot_portrait","drawable",getPackageName());
+        final android.graphics.drawable.Drawable art=getResources().getDrawable(id,getTheme()).mutate();
+        return new View(this) {
+            final android.graphics.Paint shade=new android.graphics.Paint();
+            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
+                if(w<=0 || h<=0)return;
+                int side=Math.min(w,h);
+                int left=(w-side)/2;
+                int top=(h-side)/2 - Math.round(side*410f/960f);
+                art.setBounds(left,top,left+side,top+Math.round(side*1840f/960f));
+                shade.setShader(new android.graphics.LinearGradient(left,0,left+side,0,
+                        new int[]{0xff0c071b,0x000c071b,0x000c071b,0xff0c071b},
+                        new float[]{0f,.125f,.875f,1f},android.graphics.Shader.TileMode.CLAMP));
+            }
+            @Override protected void onDraw(android.graphics.Canvas canvas) {
+                canvas.drawColor(0xff0c071b);
+                art.draw(canvas);
+                canvas.drawRect(0,0,getWidth(),getHeight(),shade);
+            }
+        };
+    }
     private boolean dexMinimized;
 
-    private void updateDexCave() {
-        if(dexCave==null)return;
+    private void updateDexPortal() {
+        if(dexPortal==null)return;
         boolean usePhoto=wallpaperBitmap!=null && getPreferences(MODE_PRIVATE).getBoolean("dex_use_photo",false);
-        dexCave.setVisibility(usePhoto?View.GONE:View.VISIBLE);
+        dexPortal.setVisibility(usePhoto?View.GONE:View.VISIBLE);
         wallpaperTint.setBackgroundColor(0x300e071b);
     }
 
@@ -714,16 +736,14 @@ ui = ui.replace(desktop_anchor, r"""
 scroll_anchor = "        rootLayout.addView(mainScroll, new LinearLayout.LayoutParams(-1, 0, 1f));"
 assert ui.count(scroll_anchor) == 1
 ui = ui.replace(scroll_anchor, """        dexWorkspace = null;
-        dexCave=null; dexWindow=null;
+        dexPortal=null; dexWindow=null;
         dexSurface = null;
         if (dexDesktop) {
             mainParams.width=-1;
             main.setPadding(dp(16),dp(14),dp(16),dp(20));
             dexWorkspace = new FrameLayout(this);
-            dexCave=new ImageView(this);
-            dexCave.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            dexCave.setImageResource(getResources().getIdentifier("charoite_silk","drawable",getPackageName()));
-            dexWorkspace.addView(dexCave,new FrameLayout.LayoutParams(-1,-1));
+            dexPortal=portalWallpaper();
+            dexWorkspace.addView(dexPortal,new FrameLayout.LayoutParams(-1,-1));
             dexSurface = makeDexSurface();
             dexWorkspace.addView(dexSurface,new FrameLayout.LayoutParams(-1,-1));
             rootLayout.addView(dexWorkspace, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -755,20 +775,18 @@ ui = ui.replace(anchor, anchor + """
         });
         dexCard.addView(dexSwitch);
         if(dexDesktop) {
-            ImageView cavePreview=new ImageView(this);
-            cavePreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cavePreview.setContentDescription("Charoite Silk desktop wallpaper");
-            cavePreview.setImageResource(getResources().getIdentifier("charoite_silk","drawable",getPackageName()));
-            cavePreview.setBackground(rounded(0xff191127,12,0x338566a8));
-            cavePreview.setClipToOutline(true);
-            dexCard.addView(cavePreview,0,new LinearLayout.LayoutParams(-1,dp(136)));
-            dexCard.addView(label("Charoite Silk",17,FOREGROUND,true),1);
+            View portalPreview=portalWallpaper();
+            portalPreview.setContentDescription("Meteorite Portal desktop wallpaper");
+            portalPreview.setBackground(rounded(0xff191127,12,0x338566a8));
+            portalPreview.setClipToOutline(true);
+            dexCard.addView(portalPreview,0,new LinearLayout.LayoutParams(-1,dp(136)));
+            dexCard.addView(label("Meteorite Portal",17,FOREGROUND,true),1);
             android.widget.Switch photo=new android.widget.Switch(this);
-            photo.setText("Use my wallpaper instead of Charoite Silk");
+            photo.setText("Use my wallpaper instead of Meteorite Portal");
             photo.setChecked(getPreferences(MODE_PRIVATE).getBoolean("dex_use_photo",false));
             photo.setOnCheckedChangeListener((b,on)->{
                 getPreferences(MODE_PRIVATE).edit().putBoolean("dex_use_photo",on).apply();
-                updateDexCave();
+                updateDexPortal();
             });
             dexCard.addView(photo);
             dexCard.addView(outlinedButton("MANAGE SHORTCUTS",this::editDexShortcuts));
@@ -4738,7 +4756,7 @@ desktop_replace("        selectedSection = section;", """        selectedSection
             for(int i=0;i<main.indexOfChild(libraryScreen);i++)
                 main.getChildAt(i).setVisibility(section==2?View.GONE:View.VISIBLE);
         }""")
-desktop_replace("        if (wallpaperPreview != null) {", """        updateDexCave();
+desktop_replace("        if (wallpaperPreview != null) {", """        updateDexPortal();
         if (wallpaperPreview != null) {""")
 
 ui = omit_retired_controls(ui)

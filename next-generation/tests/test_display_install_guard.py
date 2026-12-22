@@ -185,3 +185,35 @@ class Probe {
             path=Path(directory)/"Probe.java"
             path.write_text(src)
             subprocess.run(["java","-XX:-UsePerfData",str(path)],check=True)
+
+class UpdateWindowGuard(unittest.TestCase):
+    def test_window_decision(self):
+        start=INSTALLER.index("    static boolean windowReady")
+        decision=INSTALLER[start:INSTALLER.index("    // Only called on the UI thread",start)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"WindowGuard.java"
+            path.write_text("class WindowGuard {"+decision+"""
+                public static void main(String[] args){
+                    for(int i=0;i<16;i++)
+                        if(windowReady((i&1)==0,(i&2)==0,(i&4)==0,(i&8)!=0)!=(i==0))
+                            throw new AssertionError("window "+i);
+                }
+            }""")
+            subprocess.run(["java",str(path)],check=True,timeout=60)
+
+    def test_transition_order_and_test_isolation(self):
+        live=INSTALLER.split('public static void updateWithConsent',1)[1].split('private static HttpURLConnection',1)[0]
+        self.assertNotIn('progress.show()',live)
+        order=['ui.begin(false)', 'requireWindow(activity,ui,watch,"progress",500)',
+               'getPackageInstaller()', 'retainedSession(installer,', 'connection=openPinnedGitHubAsset',
+               'length!=expectedBytes','requireWindow(activity,ui,watch,"session",0)',
+               'installer.createSession(params)','APK SHA-256 mismatch',
+               'requireWindow(activity,ui,watch,"verified window",0)','session.commit(']
+        cursor=0
+        for token in order:
+            cursor=live.index(token,cursor)+len(token)
+        dry=INSTALLER.split('public static void testUpdateWindow',1)[1].split('private static void error',1)[0]
+        self.assertEqual(dry.count("sampleWindow(owner,ui,probe,"),2)
+        for token in ('getPackageInstaller','updateWithConsent','openPinned','recordDisplay',
+                      'startActivity','createSession','requireWindow('):
+            self.assertNotIn(token,dry)

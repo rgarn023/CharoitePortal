@@ -354,7 +354,7 @@ public final class CharoiteNextInAppInstaller {
     }
 
     public static void updateWithConsent(Activity activity, String downloadUrl,
-            long expectedBytes, String expectedDigest, long newVersionCode) {
+            long expectedBytes, String expectedDigest, long newVersionCode, UpdateWindow ui) {
         if (!PACKAGE.equals(activity.getPackageName()) || activity.isFinishing()
                 || activity.isDestroyed()) return;
         if (!downloadUrl.matches("https://github\\.com/rgarn023/CharoitePortal/releases/download/charoite-next-vc[1-9][0-9]{0,8}/Charoite-Next-Android\\.apk")
@@ -425,30 +425,17 @@ public final class CharoiteNextInAppInstaller {
             CharoiteNextUpdateChecker.showDisplayCheck(activity);
             return;
         }
-        final AtomicBoolean cancel=new AtomicBoolean(false);
-        final LinearLayout panel=new LinearLayout(activity);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        int pad=Math.round(20*activity.getResources().getDisplayMetrics().density);
-        panel.setPadding(pad,pad,pad,pad);
-        final TextView state=new TextView(activity);
-        state.setText("Preparing verified GitHub APK download…");
-        final ProgressBar bar=new ProgressBar(activity,null,
-                android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setProgress(0);
-        panel.addView(state);
-        panel.addView(bar);
-        final AlertDialog progress=new AlertDialog.Builder(activity)
-            .setTitle("Updating Charoite Next in app")
-            .setMessage("Only the official Next release will be staged. "
-                +"GitHub SHA-256 and APK size must match. Android will ask "
-                +"for confirmation to install over the existing app. "
-                +"Keep Portal open on your phone. Stay disconnected from external displays until the update finishes.")
-            .setView(panel)
-            .setNegativeButton("Cancel download",(d,w)->cancel.set(true))
-            .create();
-        progress.setCancelable(false);
-        progress.show();
+        final AtomicBoolean cancel=ui.cancel;
+        final AlertDialog progress=ui.dialog;
+        final TextView state=ui.state;
+        final ProgressBar bar=ui.bar;
+        try {ui.begin(false);}
+        catch(RuntimeException lost){
+            watch.close();
+            BUSY.set(false);
+            progress.dismiss();
+            return;
+        }
         new Thread(() -> {
 
             PackageInstaller.Session session=null;
@@ -458,12 +445,15 @@ public final class CharoiteNextInAppInstaller {
             int pendingSession=-1;
             try {
                 if(cancel.get())throw new InterruptedException("Download canceled");
+                requireWindow(activity,ui,watch,"progress",500);
+                MAIN.post(()->state.setText("Checking verified release…"));
                 PackageInstaller installer=activity.getPackageManager().getPackageInstaller();
                 android.content.SharedPreferences saved=CharoiteNextInstallStatusReceiver.verifiedSession(activity);
                 int previous=retainedSession(installer,saved,newVersionCode,expectedBytes,expectedDigest,cancel);
                 if(cancel.get())throw new InterruptedException("Download canceled");
                 final int id;
                 if(previous>=0) {
+                    requireWindow(activity,ui,watch,"session",0);
                     id=previous;
                     session=installer.openSession(id);
                 } else {
@@ -474,8 +464,6 @@ public final class CharoiteNextInAppInstaller {
                 if(Build.VERSION.SDK_INT>=31)
                     params.setRequireUserAction(
                             PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
-                id=installer.createSession(params);
-                session=installer.openSession(id);
                 connection=openPinnedGitHubAsset(downloadUrl);
                 int response=connection.getResponseCode();
                 if(response!=HttpURLConnection.HTTP_OK)
@@ -483,6 +471,10 @@ public final class CharoiteNextInAppInstaller {
                 long length=connection.getContentLengthLong();
                 if(length>=0 && length!=expectedBytes)
                     throw new SecurityException("GitHub APK length differs from release metadata");
+                requireWindow(activity,ui,watch,"session",0);
+                id=installer.createSession(params);
+                try{session=installer.openSession(id);}
+                catch(Exception unavailable){installer.abandonSession(id);throw unavailable;}
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
                 long count=0,prevPercent=-1;
                 try(InputStream input=connection.getInputStream();
@@ -530,6 +522,7 @@ public final class CharoiteNextInAppInstaller {
                     });
                     return;
                 }
+                requireWindow(activity,ui,watch,"verified window",0);
                 if(previous>=0 && !saved.edit().clear().commit()) throw new IllegalStateException("Session state");
                 Intent statusIntent=new Intent(activity,
                         CharoiteNextInstallStatusReceiver.class);
@@ -558,6 +551,7 @@ public final class CharoiteNextInAppInstaller {
             }catch(Exception ex){
                 final String message=cancel.get() || ex instanceof InterruptedException
                         ? "Update canceled. No APK installed or app data changed."
+                        : ex instanceof DisplayHold ? "Update paused. Keep Portal visible and focused on the phone with DeX off and all external displays disconnected."
                         : "In-app update could not complete ("+ex.getClass().getSimpleName()
                           +"). Nothing was installed. Try Check for updates again.";
                 MAIN.post(()->{
@@ -657,6 +651,129 @@ public final class CharoiteNextInAppInstaller {
 
     private static boolean ownerAlive(Activity activity) {
         return activity!=null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    // One dialog owns consent and progress. Do not open a second window on tap.
+    static final class UpdateWindow {
+        final AlertDialog dialog;
+        final TextView state;
+        final ProgressBar bar;
+        final LinearLayout panel;
+        final AtomicBoolean cancel=new AtomicBoolean(false);
+        boolean started;
+        UpdateWindow(Activity owner,AlertDialog.Builder prompt){
+            panel=new LinearLayout(owner);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            int pad=Math.round(16*owner.getResources().getDisplayMetrics().density);
+            panel.setPadding(pad,pad,pad,pad);
+            state=new TextView(owner);
+            bar=new ProgressBar(owner,null,android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(100);
+            panel.addView(state);
+            panel.addView(bar);
+            panel.setVisibility(android.view.View.GONE);
+            dialog=prompt.setView(panel).create();
+        }
+        void show(Runnable action){
+            dialog.show();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(started)return;
+                try {action.run();}
+                finally {if(!started)dialog.dismiss();}
+            });
+        }
+        void begin(boolean test){
+            dialog.setCancelable(false);
+            dialog.setTitle(test?"Update window test":"Updating Meteorite Alpha");
+            dialog.setMessage(test?"Display check only. No download or installation.":
+                    "Keep Portal open on the disconnected phone. Android will ask for approval after verification.");
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(android.view.View.GONE);
+            android.widget.Button neutral=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            if(neutral!=null)neutral.setVisibility(android.view.View.GONE);
+            android.widget.Button stop=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            stop.setText(test?"Cancel test":"Cancel download");
+            stop.setOnClickListener(v->{cancel.set(true);dialog.dismiss();});
+            state.setText("Checking display and window focus…");
+            panel.setVisibility(android.view.View.VISIBLE);
+            started=true;
+        }
+    }
+
+    static boolean windowReady(boolean phone,boolean focused,boolean attached,boolean changed){
+        return phone && focused && attached && !changed;
+    }
+
+    // Only called on the UI thread. The dialog, not its activity, owns focus.
+    private static boolean sampleWindow(Activity owner,UpdateWindow ui,Watch watch,StringBuilder details){
+        boolean phone=ownerAlive(owner) && inspect(owner,null,details);
+        android.view.Window window=ui.dialog.getWindow();
+        android.view.View decor=window==null?null:window.getDecorView();
+        boolean focused=decor!=null && decor.hasWindowFocus();
+        android.view.Display display=decor==null?null:decor.getDisplay();
+        boolean attached=ui.dialog.isShowing() && decor!=null && decor.isAttachedToWindow()
+                && display!=null && display.isValid() && display.getDisplayId()==android.view.Display.DEFAULT_DISPLAY
+                && display.getState()==android.view.Display.STATE_ON;
+        details.append(", dialog display=").append(display==null?-1:display.getDisplayId())
+                .append(", focus=").append(focused).append(", changed=").append(watch.changed);
+        return windowReady(phone,focused,attached,watch.changed);
+    }
+
+    private static final class DisplayHold extends Exception {}
+    private static void requireWindow(Activity owner,UpdateWindow ui,Watch watch,String stage,long delay)
+            throws DisplayHold,InterruptedException {
+        if(ui.cancel.get())throw new InterruptedException();
+        java.util.concurrent.FutureTask<Boolean> check=new java.util.concurrent.FutureTask<>(()->{
+            StringBuilder details=new StringBuilder();
+            boolean ready=sampleWindow(owner,ui,watch,details);
+            CharoiteNextInstallStatusReceiver.recordDisplay(owner,stage,ready,details.toString());
+            return ready;
+        });
+        MAIN.postDelayed(check,delay);
+        try{
+            if(!check.get(4,java.util.concurrent.TimeUnit.SECONDS) || watch.changed)throw new DisplayHold();
+        }catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException failure){
+            throw new DisplayHold();
+        }finally{MAIN.removeCallbacks(check);}
+        if(ui.cancel.get())throw new InterruptedException();
+    }
+
+    public static void testUpdateWindow(Activity owner){
+        if(!ownerAlive(owner) || !PACKAGE.equals(owner.getPackageName()) || BUSY.get() || simulating)return;
+        UpdateWindow ui=new UpdateWindow(owner,new AlertDialog.Builder(owner)
+                .setTitle("Test update window")
+                .setMessage("Checks the update button transition without contacting the installer or downloading an APK.")
+                .setNegativeButton("Back",null).setPositiveButton("Run test",null));
+        ui.show(()->{
+            if(BUSY.get() || simulating)return;
+            final Watch probe;
+            try{probe=new Watch(owner);}catch(RuntimeException ex){error(owner,"Display monitor unavailable.");return;}
+            simulating=true;
+            ui.dialog.setOnDismissListener(d->{probe.close();simulating=false;});
+            StringBuilder report=new StringBuilder("Meteorite Alpha · Update window test · API "+Build.VERSION.SDK_INT);
+            StringBuilder before=new StringBuilder();
+            boolean first=sampleWindow(owner,ui,probe,before);
+            report.append("\nAt tap · ").append(first?"PHONE READY":"BLOCKED").append(" · ").append(before);
+            try {ui.begin(true);} catch(RuntimeException lost){ui.dialog.dismiss();return;}
+            MAIN.postDelayed(()->{
+                if(!ui.dialog.isShowing() || !ownerAlive(owner)){ui.dialog.dismiss();return;}
+                StringBuilder after=new StringBuilder();
+                boolean second=sampleWindow(owner,ui,probe,after);
+                report.append("\nAfter 500 ms · ").append(second?"PHONE READY":"BLOCKED").append(" · ").append(after)
+                        .append("\nNo installer session, network request or approval.");
+                ui.panel.setVisibility(android.view.View.GONE);
+                ui.dialog.setMessage(report.toString());
+                android.widget.Button close=ui.dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                close.setText("Close");
+                android.widget.Button copy=ui.dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                copy.setText("Copy");
+                copy.setOnClickListener(v->{
+                    android.content.ClipboardManager clip=owner.getSystemService(android.content.ClipboardManager.class);
+                    if(clip!=null)clip.setPrimaryClip(android.content.ClipData.newPlainText("Update window",report.toString()));
+                });
+                copy.setVisibility(android.view.View.VISIBLE);
+                ui.dialog.setCancelable(true);
+            },500);
+        });
     }
 
     private static void error(Activity activity,String message){

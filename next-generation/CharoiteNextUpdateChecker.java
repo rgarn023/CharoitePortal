@@ -180,13 +180,13 @@ public final class CharoiteNextUpdateChecker {
                             +"clear storage or touch stable Portal or Wine prefixes.\n\n"
                             +"Release checksum: "+result.sha256)
                         .setNegativeButton("Later",null)
-                        .setPositiveButton("Update in app",(d,w) ->
-                            CharoiteNextInAppInstaller.updateWithConsent(
-                                activity,result.downloadUrl,result.expectedSize,
-                                result.sha256,result.versionCode));
+                        .setPositiveButton("Update in app",null);
                     if(!notifications && android.os.Build.VERSION.SDK_INT>=26)
                         prompt.setNeutralButton("Notifications",(d,w)-> showShortcut(activity));
-                    prompt.show();
+                    CharoiteNextInAppInstaller.UpdateWindow ui=
+                            new CharoiteNextInAppInstaller.UpdateWindow(activity,prompt);
+                    ui.show(()->CharoiteNextInAppInstaller.updateWithConsent(
+                            activity,result.downloadUrl,result.expectedSize,result.sha256,result.versionCode,ui));
                 } else if(manual) {
                     String message=error ? "Could not check GitHub releases. Try again later."
                         : result==null ? "No signed Charoite Portal (Meteorite Alpha) APK releases available yet."

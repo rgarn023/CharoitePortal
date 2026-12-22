@@ -1,3 +1,11 @@
+## 2026-12-22 — [Meteorite Alpha 1383](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1383) published · DeX shortcut and update guard checks pending
+
+Owner reports desktop looks good. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51099311351) build and release succeeded. Tag 45bfe99e62d5765513384f97b56cfabd10384ea6. APK 17565706452 and signed AAB 17562924709. Ten focused local tests passed. Install on phone full screen only, DeX off and monitor disconnected, notifications on. Wait 20 seconds, collect Last update report. Then reconnect DeX.
+
+Start → Manage shortcuts opens movable in-app panel for active Library games, pinned Crystal Drift when available and three Portal pages. Drag a name onto wallpaper, move a desktop icon, check collision handling and persistence on reopening. Add/Remove fallback. No changes to game files. Galaxy mouse handling unverified.
+
+Blackout still unresolved. Real updates remain paused in DeX or with an external display. Only repeat System → Updates → Test DeX to phone → Android App info. Tap Open App info on phone, note actual display, change nothing, Back once, select actual display, click Check Portal response on monitor. Collect copied report. 1383 adds five read-only Update guard samples using the live display check with null stage, before/after Settings on both hosts and monitor at finish. Expect BLOCKED and both IDs for all five. Inspect missing data or WOULD ALLOW. No session, approval or replacement tested by this diagnostic. No real DeX install.
+
 ## 2026-12-22 — [Meteorite Alpha 1382](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1382) published · widescreen artwork approved
 
 Owner said 1381 works well so far and requested a higher-quality full-width extension of the splash artwork. Owner approved the new image. 1382 uses meteorite_horizon.webp (1672×941) centered with uniform scaling, full-image Settings preview. Custom wallpaper preference remains. Phone splash unchanged. Local framing previews at 1920×1080, 830×487 and 700×600. Actual 1382 Galaxy behavior pending.

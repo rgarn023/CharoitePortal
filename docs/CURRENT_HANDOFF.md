@@ -1,3 +1,11 @@
+## 2026-12-22 — [Meteorite Alpha 1378](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1378) DeX recovery simulations · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51073995193) at 919986a0fc6b441349f8ba9a36873e99791cdd9c. Retain release flags. APK 17554322800, signed AAB 17554575786. All 35 local tests passed. Static verification, Android build and publication succeeded.
+
+Update 1377 → 1378 from Portal full screen on the phone with notifications enabled, DeX off and monitor disconnected. Wait 20 seconds after installation. Copy Last update report. Only after installation reconnect DeX, keep phone awake and unlocked. On monitor System → Test DeX to phone. Select one case and Start test. Cancel uses Cancel test on phone. Timeout needs eight seconds of phone focus with no input. Interrupt uses Home on the phone, observing a non-finishing activity stop after focus, which cannot identify a particular gesture. Confirm remains available as the previous baseline.
+
+For each recovery scenario wait for Check Portal response on the monitor about three seconds after the event and click within 15 seconds. Copy each report before starting another test. Last result is available in the scenario menu. Require correct event, phone closure, original monitor task and display, displays ready and click received. Real DeX installation remains blocked. Simulation does not exercise Android package replacement or establish blackout safety.
+
 ## 2026-12-22 — Galaxy 1377 DeX simulation PASS for routing and response
 
 API 37. Portal remained on display 40 in task 17501. Phone display 0, task 17515 focused, confirmed and closed. No focus observed on Portal during the hands-off interval. Prompt +10016 ms, first Portal input +11251 ms, focus +12531 ms, button click received +12637 ms relative to confirmation. Final focus and displays ready. Ten display change callbacks, no additions or removals. Focus returned after input, with no proof of causation. No forced foreground launch needed for this simulation.

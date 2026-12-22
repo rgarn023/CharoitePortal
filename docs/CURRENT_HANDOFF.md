@@ -1,3 +1,9 @@
+## 2026-12-22 — [Meteorite Alpha 1382](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1382) published · widescreen artwork approved
+
+Owner said 1381 works well so far and requested a higher-quality full-width extension of the splash artwork. Owner approved the new image. 1382 uses meteorite_horizon.webp (1672×941) centered with uniform scaling, full-image Settings preview. Custom wallpaper preference remains. Phone splash unchanged. Local framing previews at 1920×1080, 830×487 and 700×600. Actual 1382 Galaxy behavior pending.
+
+[CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51093704924) build and publish succeeded. Tag matches 2e6f2133e98a200356e7aca1960041133afd4d99. APK 17562182411, signed AAB 17562049559. Seven local tests passed. Update only with DeX off and monitor disconnected, phone full screen, collect Last update report after 20 seconds. Reconnect to verify wallpaper. Next focus on unresolved DeX blackout. No installer changes or actual updates in DeX.
+
 ## 2026-12-22 — Galaxy 1381 phone-only update PASS · DeX desktop verification pending
 
 API 37. Owner observed automatic boot. All six checks phone-only, APK verification to replacement 4944 ms including approval wait, replacement status 0. First process +488 ms, package replaced +491 ms, session success +504 ms. Verified return policy active +749 ms with reopen shortcut verified. Explicit launch withheld. Same task throughout. Boot +827 ms, focus +961 ms, Portal visible +7943 ms (51 ms later than 1379). No recovery recorded. No matching Android start record, initiator unknown.

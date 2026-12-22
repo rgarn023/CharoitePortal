@@ -1,3 +1,11 @@
+## 2026-12-21 — [Meteorite Alpha 1375](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1375) repeat phone-only isolation · Galaxy pending
+
+[Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50930177626) at 3ec7c54ec7af0bfa857be1d22d14915437643520. Retain release flags. APK 17494087394, signed AAB 17493333941. All 31 local tests passed. Static checks, Android build and release succeeded.
+
+Repeat API 37 isolation with a fresh shortcut token. 1374 captured the approval task ID, so compare approval, first process and boot task IDs when all exist. Startup history shows record counts by PID, main process and time window plus missing, early and late timestamps. Only one matching record qualifies for attribution. No new launch policy outside this experiment. Require an active hold and owner-confirmed automatic boot for a repeat pass. Do not infer DeX safety or permanently remove explicit return based on this alone.
+
+Update 1374 → 1375 via Portal full screen on the phone, notifications on, DeX off, external monitor disconnected. After installation wait 20 seconds without tapping, including System. If needed use Open Portal or Recent apps. System → Last update report → actual startup → Copy report. DeX installation remains blocked.
+
 ## 2026-12-21 — Galaxy 1374 phone-only launch isolation PASS
 
 API 37. Owner confirmed automatic boot and tapped System inside Portal before the 20-second wait ended. The tap occurred after startup. Treat the full observation period as interrupted. Android replaced APK at −1 ms, status 0. Process +448 ms, package and success callbacks +474 / +505 ms, fresh shortcut posted and verified, explicit launch withheld +740 ms. Launcher boot +1367 ms, focus +1550 ms, Portal visible +8487 ms. No request, delivery or recovery. Hold samples showed boot focused at 4 s and Portal visible at 15 s.

@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1378 DeX Cancel PASS · Timeout and Interrupt pending
+
+Cancel observed, phone closed after 632 ms. Original Portal task 17501 on display 41, phone task 17523 on display 0. Monitor prompt +3005 ms, input +7743 ms, focus +8509 ms and click +8603 ms. Routing and recovery passed. No automatic focus observed during the wait. Real updates remain blocked in DeX.
+
+Owner likes the DeX desktop and wants System to open as a Windows-style settings window on that desktop instead of the phone layout. Preserve phone UI. Design request pending.
+
 ## 2026-12-22 — Galaxy 1378 phone-only update PASS · DeX recovery tests pending
 
 API 37. Owner confirmed automatic boot. Android replaced APK status 0. First process +453 ms, launcher boot +475 ms, focus +606 ms, Portal visible +7610 ms. Same task throughout. No receiver entry, return request, delivery or recovery recorded. Verified return policy inactive. The only matching main-process record was 47670 ms after boot, outside both windows. Startup initiator unconfirmed. No repeat needed.

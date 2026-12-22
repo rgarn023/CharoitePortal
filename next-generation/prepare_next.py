@@ -4542,8 +4542,13 @@ ui = ui.replace(resume_anchor, (
 focus_anchor = "    @Override public void onDestroy() {\n"
 assert ui.count(focus_anchor) == 1
 ui = ui.replace(focus_anchor, (
+    "    @Override public void onUserInteraction() {\n"
+    "        super.onUserInteraction();\n"
+    "        com.charoitegames.core.CharoiteNextPhoneRouteActivity.portalInput(this);\n"
+    "    }\n\n"
     "    @Override public void onWindowFocusChanged(boolean hasFocus) {\n"
     "        super.onWindowFocusChanged(hasFocus);\n"
+    "        com.charoitegames.core.CharoiteNextPhoneRouteActivity.portalFocus(this,hasFocus);\n"
     "        com.charoitegames.core.CharoiteNextBootActivity"
     ".onPortalWindowFocusChanged(this, hasFocus);\n"
     "        if (hasFocus && main != null && isDexActive() != lastDexState) {\n"

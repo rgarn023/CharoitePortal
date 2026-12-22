@@ -15,6 +15,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -47,8 +49,12 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
     }
     public static void prompt(Activity a) {
         if(!live(a) || !"com.charoitx".equals(a.getPackageName())) return;
+        if(active!=null) {
+            Toast.makeText(a,"Test running. Wait for the monitor button or the result.",Toast.LENGTH_SHORT).show();
+            return;
+        }
         AlertDialog.Builder box=new AlertDialog.Builder(a).setTitle("Test DeX to phone")
-                .setMessage("Start on the external monitor. Keep the phone awake and unlocked. Tap Confirm on phone within 20 seconds. No download or installation. If the result does not appear, return here for Last result.")
+                .setMessage("Start on the external monitor. Keep the phone awake and unlocked. Tap Confirm on phone within 20 seconds. Then leave both screens alone for 10 seconds. Click Check Portal response on the monitor when it appears. No installation. If the result does not appear, return here for Last result.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Start test",(dialog,which)->{
                     if(active!=null || !ready(a,screen(a))) {
@@ -57,6 +63,7 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
                     }
                     try {
                         active=new Run(a);
+                        last=null;
                         main.postDelayed(active.launch,500);
                         main.postDelayed(active.timeout,20500);
                     } catch(RuntimeException unavailable) {
@@ -84,10 +91,59 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         boolean validTarget(int s,int t) {
             return source>0 && ownerTask>=0 && s==0 && t>=0 && t!=ownerTask;
         }
-        boolean passed(int end,int task,boolean ownerFocus,boolean available) {
+        boolean routed(int end,int task) {
             return validTarget(destination,childTask) && focused && tapped && closed && !changed
-                    && end==source && task==ownerTask && ownerFocus && available;
+                    && end==source && task==ownerTask;
         }
+    }
+
+    // Relative times only. No event contents, input device IDs or coordinates.
+    static final class Focus {
+        long loss=-1,gain=-1,input=-1,prompt=-1,click=-1;
+        boolean initial,passiveEnd,earlyInput;
+        String before;
+        void begin(boolean hasFocus) {
+            initial=hasFocus;
+            sample(0,hasFocus);
+        }
+        void sample(long ms,boolean hasFocus) {
+            if(!hasFocus && loss<0) loss=ms;
+            if(hasFocus && loss>=0 && gain<0) gain=ms;
+        }
+        void interaction(long ms) {
+            if(input<0) input=ms;
+            if(prompt<0) earlyInput=true;
+        }
+        void finishWait(long ms,boolean hasFocus) {
+            sample(ms,hasFocus);
+            passiveEnd=hasFocus;
+            prompt=ms;
+            before=passive();
+        }
+        String passive() {
+            if(before!=null) return before;
+            if(prompt<0) return "observation interrupted";
+            if(earlyInput) return "Portal input during wait, cause uncertain";
+            if(!passiveEnd) return gain>=0 && gain<=prompt?"focus returned briefly":"unfocused at end of wait";
+            if(initial && loss<0) return "focus retained during wait";
+            return "focus observed before prompt, no Portal input recorded";
+        }
+        static String time(long ms) {return ms<0?"none":"+"+ms+" ms";}
+        String summary() {
+            return "\nFocus before prompt · "+passive()
+                    +"\nFocused at confirmation / end of wait · "+initial+" / "+(prompt<0?"unknown":String.valueOf(passiveEnd))
+                    +"\nFirst loss / regain / Portal input after confirmation · "+time(loss)+" / "+time(gain)+" / "+time(input)
+                    +"\nMonitor prompt / click · "+time(prompt)+" / "+time(click);
+        }
+    }
+
+    public static void portalInput(Activity a) {
+        Run r=active;
+        if(r!=null && a==r.owner && r.confirmed>=0) r.window.interaction(r.elapsed());
+    }
+    public static void portalFocus(Activity a,boolean focused) {
+        Run r=active;
+        if(r!=null && a==r.owner && r.confirmed>=0) r.window.sample(r.elapsed(),focused);
     }
 
     private static final class Run {
@@ -98,6 +154,15 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         CharoiteNextPhoneRouteActivity child;
         boolean sent,ending;
         String outcome;
+        final Focus window=new Focus();
+        long confirmed=-1;
+        Button response;
+        final Runnable ask=this::ask;
+        final Runnable done=this::report;
+        long elapsed(){return SystemClock.elapsedRealtime()-confirmed;}
+        boolean original(){
+            return live(owner) && screen(owner)==proof.source && owner.getTaskId()==proof.ownerTask;
+        }
         final Runnable launch=this::open;
         final Runnable timeout=()->end("Timed out");
         Run(Activity a) {
@@ -125,21 +190,65 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             outcome=reason;
             main.removeCallbacks(launch);
             main.removeCallbacks(timeout);
+            if(proof.tapped) {
+                confirmed=SystemClock.elapsedRealtime();
+                window.begin(live(owner) && owner.hasWindowFocus());
+            }
             if(live(child)) child.finish();
-            main.postDelayed(this::report,1500);
+            if(proof.tapped) main.postDelayed(ask,10000);
+            main.postDelayed(done,proof.tapped?25000:1500);
+        }
+        void ask() {
+            if(active!=this) return;
+            if(!original() || !proof.closed) {
+                outcome="Portal changed or phone screen did not close";
+                report();
+                return;
+            }
+            window.finishWait(elapsed(),owner.hasWindowFocus());
+            try {
+                FrameLayout decor=(FrameLayout)owner.getWindow().getDecorView();
+                response=new Button(owner);
+                response.setAllCaps(false);
+                response.setText("Check Portal response");
+                response.setFocusable(false);
+                response.setOnClickListener(v->{
+                    if(active!=this || window.click>=0 || !original()) return;
+                    long ms=elapsed();
+                    window.interaction(ms);
+                    window.click=ms;
+                    response.setEnabled(false);
+                    main.removeCallbacks(done);
+                    main.postDelayed(done,600);
+                });
+                FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER);
+                decor.addView(response,params);
+            } catch(RuntimeException unavailable) {
+                window.prompt=-1;
+                outcome="Monitor prompt unavailable";
+                report();
+            }
         }
         void report() {
             if(active!=this) return;
             active=null;
+            main.removeCallbacks(ask);
+            main.removeCallbacks(done);
+            if(response!=null && response.getParent() instanceof ViewGroup)
+                ((ViewGroup)response.getParent()).removeView(response);
             long now=SystemClock.elapsedRealtime();
             String events=monitor.stop(now);
             int end=live(owner)?screen(owner):-1;
             int task=live(owner)?owner.getTaskId():-1;
             boolean focus=live(owner) && owner.hasWindowFocus();
             boolean available=ready(owner,proof.source);
-            boolean pass=proof.passed(end,task,focus,available);
+            boolean pass=proof.routed(end,task);
+            if(confirmed>=0) window.sample(elapsed(),focus);
             last="Meteorite Alpha · DeX to phone · API "+Build.VERSION.SDK_INT
-                    +"\n"+(pass?"PASS · phone confirmed, Portal retained its original task and display":"INCOMPLETE · "+outcome)
+                    +"\nRouting · "+(pass?"PASS · phone confirmed and closed, original Portal task and display":"INCOMPLETE · "+outcome)
+                    +(confirmed>=0?window.summary():"")
+                    +"\nPortal response · "+(window.click>=0?"click received":window.prompt>=0?"no click observed":"not tested")
                     +"\nDisplay (Portal / test / final) · "+proof.source+" / "+proof.destination+" / "+end
                     +"\nTask (Portal / test / final) · "+proof.ownerTask+" / "+proof.childTask+" / "+task
                     +"\nPhone focused / confirmed / closed · "+proof.focused+" / "+proof.tapped+" / "+proof.closed
@@ -169,7 +278,7 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         title.setTextColor(0xfff2eaff);
         title.setGravity(Gravity.CENTER);
         title.setTextSize(22);
-        title.setText("Charoite Portal\nDeX to phone test\n\nNo update will be installed.\n");
+        title.setText("Charoite Portal\nDeX to phone test\n\nNo update will be installed. After confirming, wait for the monitor button.\n");
         view.addView(title);
         Button confirm=new Button(this);
         confirm.setText("Confirm on phone");
@@ -178,7 +287,7 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             if(!hasWindowFocus() || screen(this)!=Display.DEFAULT_DISPLAY || getTaskId()!=r.proof.childTask
                     || !ready(r.owner,r.proof.source)) { r.end("Display or focus changed"); return; }
             r.proof.tapped=true;
-            r.end("Confirmed, check closure and Portal focus");
+            r.end("Check phone closure and original Portal task and display");
         });
         view.addView(confirm);
         setContentView(view);

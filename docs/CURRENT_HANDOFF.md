@@ -1,3 +1,13 @@
+## 2026-12-22 — [Meteorite Alpha 1376](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1376) DeX to phone simulation and verified return · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51053407873) at cf790b79e90bdfde151e3027af2065943aa9fcae. Retain release flags. APK 17544712642, signed AAB 17543944889. 33 local tests passed including 4096 routing evidence combinations. GitHub static checks, Android build and publication passed.
+
+1376 onward on Samsung SM-S948U API 37 only, keep the phone-only shortcut verification policy using a per-version notification tap token. Other devices retain existing return behavior. The original timestamp filter remains authoritative. Alternate elapsed clock match counts are diagnostic only. DeX installation stays blocked.
+
+First update 1375 → 1376 in Portal full screen on phone with notifications enabled, DeX off and monitor disconnected. Wait 20 seconds after installation. If needed use Open Portal or Recent apps. System → Last update report → actual startup → Copy.
+
+Only once finished reconnect DeX and keep phone awake and unlocked. From Portal on external monitor use System → Test DeX to phone → Start test. Tap Confirm on phone on the handset within 20 seconds. Copy report from Portal on monitor or reopen test → Last result. The private screen requests display 0 in a separate temporary task. PASS requires phone focus, tap and closure plus original Portal task, display and focus. No APK or installer session. A pass does not establish real installer routing or blackout safety.
+
 ## 2026-12-21 — Galaxy 1375 phone-only launch isolation PASS, two consecutive passes
 
 API 37. Owner confirmed automatic boot. Android replaced APK status 0. First process +504 ms, session success +528 ms, no package receiver entry observed. Fresh shortcut posted and verified, explicit launch withheld +787 ms. Boot +1216 ms, focus +1365 ms, Portal visible +8322 ms, no recovery or explicit request. Same task at approval, first process sample and boot. Root true, saved state false. 1374 passed through package replacement, 1375 through session success.

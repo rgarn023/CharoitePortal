@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1381 phone-only update PASS · DeX desktop verification pending
+
+API 37. Owner observed automatic boot. All six checks phone-only, APK verification to replacement 4944 ms including approval wait, replacement status 0. First process +488 ms, package replaced +491 ms, session success +504 ms. Verified return policy active +749 ms with reopen shortcut verified. Explicit launch withheld. Same task throughout. Boot +827 ms, focus +961 ms, Portal visible +7943 ms (51 ms later than 1379). No recovery recorded. No matching Android start record, initiator unknown.
+
+Continue on installed 1381. Reconnect DeX for desktop screenshot and shortcut persistence/removal checks below. No repeat update or routing simulations needed. Blackout unresolved. Keep real updates paused with DeX or any external display.
+
 ## 2026-12-22 — [Meteorite Alpha 1381](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1381) published · DeX desktop check pending
 
 [Android run 51088438991](https://github.com/rgarn023/CharoitePortal/actions/runs/51088438991) build and publish passed. Tag resolves to b5c9ed9fca2a74b7e71883aee82cdf8230305b35. APK artifact 17560363296, signed AAB 17559969848. Seven focused local tests passed. Intermediate run 51087968957 canceled. Last Galaxy result 1379. Use 1381 directly. Preserve release flags from the tagged commit.

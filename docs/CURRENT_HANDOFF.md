@@ -1,3 +1,11 @@
+## 2026-12-22 — [Meteorite Alpha 1377](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1377) DeX focus and interaction test · Galaxy pending
+
+[CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51059233292) at 937b4a22262c602d83447933b6577480c486d904. Retain release flags. APK 17547798091, signed AAB 17547848318. All 34 local tests and GitHub checks passed. Android build and publication succeeded.
+
+The private simulation reports routing, passive focus and monitor response independently. Routing requires a focused phone confirmation in a separate task, closure and the original Portal task and display at the end. Focus and display readiness are reported separately. Observe focus changes and first Portal input after confirmation, freeze the result before presenting the monitor button at 10 seconds. Early Portal input makes automatic attribution uncertain. Portal cannot observe every system interaction. No forced launch or change to installation policy. DeX installations remain blocked.
+
+Update from 1376 phone only with DeX off, monitor disconnected, notifications on. Wait 20 seconds after installation and copy System → Last update report. Reconnect DeX after completion. Keep phone awake and unlocked. On monitor choose System → Test DeX to phone → Start test. Tap Confirm on phone within 20 seconds. Leave both screens and mouse alone until Check Portal response appears after 10 seconds. Click it on monitor within 15 seconds. Copy result or retrieve via Last result after 25 seconds from confirmation. No actual installer in simulation.
+
 ## 2026-12-22 — Galaxy 1376 DeX to phone routing confirmed, focus check incomplete
 
 API 37. Portal remained on display 39 in task 17501. The separate phone task 17507 on display 0 gained focus, accepted confirmation and closed. Both displays ready. No additions or removals, ten changes over 3848 ms. Portal lacked focus at the single sample scheduled 1500 ms after the end request. Owner confirmed Portal stayed visible and responsive on the monitor after confirmation. Whether focus returned automatically or with input remains unknown. No installer session.

@@ -116,12 +116,28 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
     }
 
     enum Mode {
+        SETTINGS("Android App info","Tap Open App info on the phone. Note which display shows Android Settings. Change nothing. Press Back once, then report the display on the phone."),
         CANCEL("Cancel","Tap Cancel test on the phone."),
         TIMEOUT("Timeout","Leave the test screen untouched for 8 seconds until it closes."),
         INTERRUPT("Interrupt","When the phone test appears, go Home on the phone. Do not use Back."),
         CONFIRM("Confirm","Tap Confirm on phone.");
         final String label,guide;
         Mode(String label,String guide){this.label=label;this.guide=guide;}
+    }
+
+    static final class SettingsTrip {
+        long requested=-1,paused=-1,resumed=-1;
+        boolean stopped;
+        int location=-1;
+        void pause(long now){if(requested>=0 && paused<0)paused=now;}
+        void resume(long now){if(paused>=requested && paused>=0 && resumed<0)resumed=now;}
+        boolean returned(){return requested>=0 && paused>=requested && resumed>=paused;}
+        boolean phone(){return location==0 && returned();}
+        String summary(){
+            return "\nAndroid App info (user) · "+(location==0?"phone":location==1?"monitor":location==2?"unsure":"not reported")
+                +"\nPhone activity paused / stopped / resumed · "+(paused>=0)+" / "+stopped+" / "+(resumed>=0)
+                +(returned()?"\nRequest to pause / away · "+(paused-requested)+" ms / "+(resumed-paused)+" ms":"");
+        }
     }
 
     // Relative times only. No event contents, input device IDs or coordinates.
@@ -184,6 +200,7 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         CharoiteNextPhoneRouteActivity child;
         boolean sent,ending;
         String outcome;
+        final SettingsTrip trip=new SettingsTrip();
         final Focus window=new Focus();
         long eventAt=-1;
         Button response;
@@ -290,12 +307,15 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             int task=live(owner)?owner.getTaskId():-1;
             boolean focus=live(owner) && owner.hasWindowFocus();
             boolean available=ready(owner,proof.source);
-            boolean pass=proof.routed(end,task);
-            boolean recovered=proof.recovered(end,task,window.click,available);
+            boolean pass=proof.routed(end,task) && (mode!=Mode.SETTINGS || trip.phone());
+            boolean recovered=pass && proof.recovered(end,task,window.click,available);
             String result= !pass?outcome:window.click<0?"No monitor click recorded": "Display unavailable";
+            if(mode==Mode.SETTINGS && trip.location>=0 && !trip.phone()){
+                outcome="Android App info on phone unconfirmed";result=outcome;
+            }
             if(eventAt>=0) window.sample(elapsed(),focus);
             last="Meteorite Alpha · DeX to phone · API "+Build.VERSION.SDK_INT
-                    +"\nScenario · "+mode.label
+                    +"\nScenario · "+mode.label+(mode==Mode.SETTINGS?trip.summary():"")
                     +"\nRecovery · "+(recovered?"PASS · original Portal received the monitor click":"INCOMPLETE · "+result)
                     +"\nRouting · "+(pass?"PASS · phone closed, original Portal task and display":"INCOMPLETE · "+outcome)
                     +"\nObserved · "+(proof.observed==null?"none":proof.observed==Mode.INTERRUPT?"phone activity stopped":proof.observed.label)
@@ -336,6 +356,43 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         title.setText("Charoite Portal\nDeX test · "+r.mode.label+"\n\n"+r.mode.guide
                 +"\n\nNo update will be installed. Wait for the monitor button.\n");
         view.addView(title);
+        if(r.mode==Mode.SETTINGS) {
+            Button open=new Button(this);
+            open.setText("Open App info");
+            open.setOnClickListener(v->{
+                if(active!=r || r.ending || r.trip.requested>=0 || !hasWindowFocus())return;
+                if(!ready(r.owner,r.proof.source) || !r.original() || screen(this)!=Display.DEFAULT_DISPLAY
+                        || getTaskId()!=r.proof.childTask){r.end("Route changed");return;}
+                open.setEnabled(false);
+                r.trip.requested=SystemClock.elapsedRealtime();
+                main.removeCallbacks(r.timeout);
+                main.postDelayed(r.timeout,60000);
+                try {
+                    Intent info=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package","com.charoitx",null));
+                    startActivity(info,ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+                } catch(RuntimeException denied){r.end("Android App info unavailable");}
+            });
+            view.addView(open);
+            answers=new LinearLayout(this);
+            answers.setOrientation(LinearLayout.VERTICAL);
+            answers.setVisibility(android.view.View.GONE);
+            String[] options={"App info appeared on phone","App info appeared on monitor","Unsure"};
+            for(int i=0;i<options.length;i++){
+                final int location=i;
+                Button answer=new Button(this);
+                answer.setText(options[i]);
+                answer.setOnClickListener(v->{
+                    if(active!=r || r.ending || !r.trip.returned() || !hasWindowFocus())return;
+                    r.trip.location=location;
+                    r.complete(Mode.SETTINGS,true);
+                });
+                answers.addView(answer);
+            }
+            view.addView(answers);
+            settingsTitle=title;
+            settingsButton=open;
+        }
         if(r.mode==Mode.CANCEL || r.mode==Mode.CONFIRM) {
             Button action=new Button(this);
             action.setText(r.mode==Mode.CANCEL?"Cancel test":"Confirm on phone");
@@ -363,10 +420,34 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
             }
         }
     }
+    private LinearLayout answers;
+    private TextView settingsTitle;
+    private Button settingsButton;
+    @Override protected void onPause() {
+        Run r=active;
+        if(r!=null && r.child==this && !r.ending && r.mode==Mode.SETTINGS)
+            r.trip.pause(SystemClock.elapsedRealtime());
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        Run r=active;
+        if(r==null || r.child!=this || r.ending || r.mode!=Mode.SETTINGS)return;
+        r.trip.resume(SystemClock.elapsedRealtime());
+        if(r.trip.returned() && answers!=null) {
+            settingsTitle.setText("Where did Android App info appear?");
+            settingsButton.setVisibility(android.view.View.GONE);
+            answers.setVisibility(android.view.View.VISIBLE);
+        }
+    }
     @Override protected void onStop() {
         super.onStop();
         Run r=active;
         if(r!=null && r.child==this && !r.ending) {
+            if(r.mode==Mode.SETTINGS && r.trip.paused>=0 && !isFinishing() && !isChangingConfigurations()){
+                r.trip.stopped=true;
+                return;
+            }
             if(r.mode==Mode.INTERRUPT && !isFinishing() && !isChangingConfigurations()) {
                 // A stop is evidence of backgrounding, not proof of a specific system gesture.
                 main.post(()->r.complete(Mode.INTERRUPT,!isFinishing() && !isDestroyed()));

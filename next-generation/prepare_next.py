@@ -385,6 +385,10 @@ print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_7_SECONDS=PASS")
 
 
 
+shutil.copy2(source_dir / "CharoiteDesktop.java", app / "java/com/winlator/CharoiteDesktop.java")
+dex_art = app / "res/drawable-nodpi/charoite_grotto.webp"
+dex_art.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(source_dir / dex_art.name, dex_art)
 source = app / "java/com/winlator/TouhouEntryActivity.java"
 ui = source.read_text(encoding="utf-8")
 # Experimental desktop presentation. Stable Portal uses the original render method.
@@ -492,10 +496,16 @@ ui = ui.replace(desktop_anchor, r"""
         android.R.drawable.ic_menu_preferences
     };
 
-    private android.graphics.drawable.GradientDrawable dexBackground() {
-        return new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff181025, 0xff382152, 0xff211633});
+    private CharoiteDesktop dexWindow;
+    private TextView dexRunning;
+    private ImageView dexCave;
+    private boolean dexMinimized;
+
+    private void updateDexCave() {
+        if(dexCave==null)return;
+        boolean usePhoto=wallpaperBitmap!=null && getPreferences(MODE_PRIVATE).getBoolean("dex_use_photo",false);
+        dexCave.setVisibility(usePhoto?View.GONE:View.VISIBLE);
+        wallpaperTint.setBackgroundColor(0x300e071b);
     }
 
     private View makeDexSurface() {
@@ -509,6 +519,7 @@ ui = ui.replace(desktop_anchor, r"""
             android.widget.Button shortcut = new android.widget.Button(this);
             shortcut.setBackgroundColor(Color.TRANSPARENT);
             shortcut.setTextColor(Color.WHITE);
+            shortcut.setShadowLayer(dp(4),0,dp(1),0xff10071d);
             shortcut.setText(DEX_APPS[section]);
             shortcut.setAllCaps(false);
             shortcut.setCompoundDrawablesWithIntrinsicBounds(0, DEX_ICONS[section], 0, 0);
@@ -521,7 +532,7 @@ ui = ui.replace(desktop_anchor, r"""
         }
         android.widget.ScrollView surface = new android.widget.ScrollView(this);
         surface.setFillViewport(true);
-        surface.setBackground(dexBackground());
+        surface.setBackgroundColor(Color.TRANSPARENT);
         surface.addView(icons);
         surface.setOnLongClickListener(v -> {
             editDexShortcuts();
@@ -545,7 +556,7 @@ ui = ui.replace(desktop_anchor, r"""
                 if (dexWorkspace != null && dexSurface != null) {
                     dexWorkspace.removeView(dexSurface);
                     dexSurface = makeDexSurface();
-                    dexWorkspace.addView(dexSurface, 0, new FrameLayout.LayoutParams(-1, -1));
+                    dexWorkspace.addView(dexSurface, 1, new FrameLayout.LayoutParams(-1, -1));
                     showDexSurface();
                 }
             })
@@ -553,18 +564,29 @@ ui = ui.replace(desktop_anchor, r"""
     }
 
     private void showDexSurface() {
-        if (dexWorkspace == null || dexSurface == null) return;
-        dexPageOpen = false;
-        mainScroll.setVisibility(View.GONE);
-        dexSurface.setVisibility(View.VISIBLE);
+        if (dexWindow==null || !dexPageOpen) return;
+        dexMinimized=true;
+        dexWindow.hide(false);
     }
 
     private void openDexPage(int section) {
-        if (dexWorkspace == null || dexSurface == null) return;
-        dexPageOpen = true;
-        dexSurface.setVisibility(View.GONE);
-        mainScroll.setVisibility(View.VISIBLE);
+        if (dexWindow==null) return;
+        dexPageOpen=true;
+        dexMinimized=false;
         showSection(section);
+        dexWindow.restore();
+    }
+    private TextView dexBarButton(String title) {
+        TextView t=label(title,14,0xfff2eaff,true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(12),0,dp(12),0);
+        t.setFocusable(true);
+        t.setBackground(rounded(0x384f3e70,10,0x3079679c));
+        t.setOnHoverListener((view,event)->{
+            view.setBackground(rounded(event.getAction()==android.view.MotionEvent.ACTION_HOVER_EXIT?
+                    0x384f3e70:0x905e4682,10,0x4079679c));return false;
+        });
+        return t;
     }
 
     private LinearLayout dexTaskbar() {
@@ -589,16 +611,31 @@ ui = ui.replace(desktop_anchor, r"""
             menu.show();
         });
         taskbar.addView(start, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        android.widget.Button desktop = new android.widget.Button(this);
-        desktop.setText("Desktop");
-        desktop.setAllCaps(false);
-        desktop.setOnClickListener(v -> showDexSurface());
-        taskbar.addView(desktop);
-        android.widget.Button icons = new android.widget.Button(this);
-        icons.setText("Desktop icons");
-        icons.setAllCaps(false);
-        icons.setOnClickListener(v -> editDexShortcuts());
-        taskbar.addView(icons);
+        taskbar.setBackgroundColor(0xf2171028);
+        android.widget.HorizontalScrollView strip=new android.widget.HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        LinearLayout pins=new LinearLayout(this);
+        strip.addView(pins);
+        taskbar.addView(strip,new LinearLayout.LayoutParams(0,-2,1));
+        TextView desktop=dexBarButton("Desktop");
+        desktop.setOnClickListener(v->showDexSurface());
+        TextView icons=dexBarButton("Desktop icons");
+        icons.setOnClickListener(v->editDexShortcuts());
+        TextView settings=dexBarButton("⚙  System");
+        settings.setOnClickListener(v->openDexPage(2));
+        dexRunning=dexBarButton("");
+        dexRunning.setVisibility(View.GONE);
+        for(TextView t:new TextView[]{desktop,icons,settings,dexRunning}){
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(36));
+            params.leftMargin=dp(6);
+            pins.addView(t,params);
+        }
+        dexRunning.setTextColor(0xffdbc4ff);
+        android.widget.TextClock clock=new android.widget.TextClock(this);
+        clock.setTextColor(0xffede6ff);clock.setTextSize(13);
+        clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");
+        clock.setPadding(dp(8),0,dp(10),0);
+        taskbar.addView(clock);
         return taskbar;
     }
 
@@ -609,14 +646,18 @@ ui = ui.replace(desktop_anchor, r"""
 scroll_anchor = "        rootLayout.addView(mainScroll, new LinearLayout.LayoutParams(-1, 0, 1f));"
 assert ui.count(scroll_anchor) == 1
 ui = ui.replace(scroll_anchor, """        dexWorkspace = null;
+        dexCave=null; dexWindow=null;
         dexSurface = null;
         if (dexDesktop) {
+            mainParams.width=-1;
+            main.setPadding(dp(16),dp(14),dp(16),dp(20));
             dexWorkspace = new FrameLayout(this);
+            dexCave=new ImageView(this);
+            dexCave.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            dexCave.setImageResource(getResources().getIdentifier("charoite_grotto","drawable",getPackageName()));
+            dexWorkspace.addView(dexCave,new FrameLayout.LayoutParams(-1,-1));
             dexSurface = makeDexSurface();
-            dexWorkspace.addView(dexSurface, new FrameLayout.LayoutParams(-1, -1));
-            dexWorkspace.addView(mainScroll, new FrameLayout.LayoutParams(-1, -1));
-            mainScroll.setVisibility(dexPageOpen ? View.VISIBLE : View.GONE);
-            dexSurface.setVisibility(dexPageOpen ? View.GONE : View.VISIBLE);
+            dexWorkspace.addView(dexSurface,new FrameLayout.LayoutParams(-1,-1));
             rootLayout.addView(dexWorkspace, new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             dexPageOpen = false;
@@ -645,6 +686,25 @@ ui = ui.replace(anchor, anchor + """
             refreshReadyState();
         });
         dexCard.addView(dexSwitch);
+        if(dexDesktop) {
+            ImageView cavePreview=new ImageView(this);
+            cavePreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cavePreview.setContentDescription("Charoite Grotto desktop wallpaper");
+            cavePreview.setImageResource(getResources().getIdentifier("charoite_grotto","drawable",getPackageName()));
+            cavePreview.setBackground(rounded(0xff191127,12,0x338566a8));
+            cavePreview.setClipToOutline(true);
+            dexCard.addView(cavePreview,0,new LinearLayout.LayoutParams(-1,dp(136)));
+            dexCard.addView(label("Charoite Grotto",17,FOREGROUND,true),1);
+            android.widget.Switch photo=new android.widget.Switch(this);
+            photo.setText("Use my wallpaper instead of Charoite Grotto");
+            photo.setChecked(getPreferences(MODE_PRIVATE).getBoolean("dex_use_photo",false));
+            photo.setOnCheckedChangeListener((b,on)->{
+                getPreferences(MODE_PRIVATE).edit().putBoolean("dex_use_photo",on).apply();
+                updateDexCave();
+            });
+            dexCard.addView(photo);
+            dexCard.addView(outlinedButton("DESKTOP ICONS",this::editDexShortcuts));
+        }
         if (!lastDexState)
             dexCard.addView(label("Available when Samsung DeX is detected.", 13, SECONDARY, false));
         systemScreen.addView(dexCard);
@@ -4584,6 +4644,34 @@ def omit_retired_controls(java):
         raise ValueError("Missing or duplicate report picker")
     return current
 
+
+
+# Keep the existing controls, listeners and permissions. Only regroup the desktop view.
+def desktop_replace(anchor, replacement):
+    global ui
+    assert ui.count(anchor)==1, anchor
+    ui=ui.replace(anchor,replacement,1)
+
+desktop_replace("        showSection(selectedSection);", """        if(dexDesktop) {
+            dexWindow=new CharoiteDesktop(this,dexWorkspace,mainScroll,dexRunning,darkMode,
+                    this::showDexSurface,()->{dexMinimized=false;dexWindow.restore();},()->{dexPageOpen=false;dexMinimized=false;dexWindow.hide(true);});
+            View credits=systemScreen.getChildAt(systemScreen.getChildCount()-1);
+            dexWindow.settings(systemScreen,new View[][]{
+                {dexCard,wallpaperCard},{desktopCard,graphicsCard},{environmentCard},{fileCard},
+                {runtimeCard,nextCoreCard},{nextUpdatesAction},{debugCard,credits}
+            });
+            if(dexPageOpen && !dexMinimized) dexWindow.restore();
+            else if(dexPageOpen){dexRunning.setVisibility(View.VISIBLE);dexWindow.hide(false);}
+        }
+        showSection(selectedSection);""")
+desktop_replace("        selectedSection = section;", """        selectedSection = section;
+        if(dexWindow!=null){
+            dexWindow.section(section);
+            for(int i=0;i<main.indexOfChild(libraryScreen);i++)
+                main.getChildAt(i).setVisibility(section==2?View.GONE:View.VISIBLE);
+        }""")
+desktop_replace("        if (wallpaperPreview != null) {", """        updateDexCave();
+        if (wallpaperPreview != null) {""")
 
 ui = omit_retired_controls(ui)
 source.write_text(ui, encoding="utf-8")

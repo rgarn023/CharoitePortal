@@ -15,7 +15,11 @@ class PhoneRoute(unittest.TestCase):
             self.assertIn(attr,decl)
         self.assertIn('CharoiteNextPhoneRouteActivity.prompt(this)',PREP)
         self.assertIn('"CharoiteNextPhoneRouteActivity.java"',PREP)
-        self.assertEqual(SRC.count('startActivity('),1)
+        self.assertEqual(SRC.count('startActivity('),2)
+        self.assertIn('startActivity(info,ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)',SRC)
+        self.assertIn('android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS',SRC)
+        self.assertIn('android.net.Uri.fromParts("package","com.charoitx",null)',SRC)
+        self.assertIn('mode!=Mode.SETTINGS || trip.phone()',SRC)
         for required in ('new Intent(owner,CharoiteNextPhoneRouteActivity.class)',
                          'setLaunchDisplayId(Display.DEFAULT_DISPLAY)', 'owner.startActivity(test,options.toBundle())',
                          'main.removeCallbacks(timeout)', 'main.removeCallbacks(launch)', 'monitor.stop(now)',
@@ -82,6 +86,18 @@ class PhoneRoute(unittest.TestCase):
                         throw new AssertionError(planned);
                 }
             }
+            SettingsTrip trip=new SettingsTrip();
+            trip.location=0;
+            trip.pause(1);trip.resume(2);
+            if(trip.phone())throw new AssertionError("before launch");
+            trip.requested=10;trip.resume(11);
+            if(trip.phone())throw new AssertionError("before pause");
+            trip.pause(12);trip.resume(25);
+            if(!trip.phone())throw new AssertionError("phone");
+            trip.location=1;
+            if(trip.phone())throw new AssertionError("monitor");
+            trip.location=2;
+            if(trip.phone())throw new AssertionError("unknown");
             Focus retained=new Focus();
             retained.begin(true);
             retained.finishWait(10000,true);

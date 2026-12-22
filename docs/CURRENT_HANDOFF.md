@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1378 DeX Interrupt PASS · Portal-only simulations complete
+
+Phone activity stopped 2628 ms after focus and closed 15 ms later. Display 41 → 0 → 41, task 17501 → 17525 → 17501. Prompt +3005 ms, first input +4246 ms, focus +4712 ms, click received +4765 ms. Final displays ready. No automatic focus observed before prompt. Confirm (1377), Cancel, Timeout and Interrupt (1378) all preserved the original Portal window and accepted monitor input.
+
+No repeat required. No system installer or package replacement was tested in DeX. Keep actual DeX updates blocked and continue phone-only installation. Next UI priority is the requested Windows-style System settings window over the DeX desktop, preserving the phone UI. Evaluate installer routing separately.
+
 ## 2026-12-22 — Galaxy 1378 DeX Timeout PASS · Interrupt pending
 
 Timeout fired after 8002 ms of phone focus and the phone screen closed 603 ms later. Display 41 → 0 → 41, task 17501 → 17524 → 17501. Monitor prompt +3019 ms, input +4983 ms, focus +6115 ms, click +6197 ms. Routing and recovery passed. No automatic focus observed during the wait. Cancel and Timeout complete. Next simulate Interrupt using phone Home, then click Check Portal response on the monitor. Keep real DeX installations blocked.

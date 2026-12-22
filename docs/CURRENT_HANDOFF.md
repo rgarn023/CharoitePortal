@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1377 phone-only automatic boot and duplicate skip PASS · DeX focus test pending
+
+API 37. Owner confirmed automatic boot. Android replaced APK status 0. One matching Android process start, broadcast / cold 143 ms before boot. This identifies a process start category only. First process sample +362 ms, launcher boot +419 ms, package callback +452 ms, session success +605 ms, focus +620 ms, Portal visible +7516 ms. Same task throughout. Portal was already starting, so the updater skipped a duplicate launch. No recovery or verified shortcut hold needed. Do not count as another active hold.
+
+Next run System → Test DeX to phone on the external monitor. Confirm on the awake unlocked phone, wait hands off for the monitor prompt, click Check Portal response and copy the result. Real installations remain blocked in DeX.
+
 ## 2026-12-22 — [Meteorite Alpha 1377](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1377) DeX focus and interaction test · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51059233292) at 937b4a22262c602d83447933b6577480c486d904. Retain release flags. APK 17547798091, signed AAB 17547848318. All 34 local tests and GitHub checks passed. Android build and publication succeeded.

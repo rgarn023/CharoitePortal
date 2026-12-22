@@ -1,6 +1,6 @@
 ## 2026-12-22 — Galaxy 1376 DeX to phone routing confirmed, focus check incomplete
 
-API 37. Portal remained on display 39 in task 17501. The separate phone task 17507 on display 0 gained focus, accepted confirmation and closed. Both displays ready. No additions or removals, ten changes over 3848 ms. Portal lacked focus at the single sample scheduled 1500 ms after the end request. Later focus is unknown. No installer session.
+API 37. Portal remained on display 39 in task 17501. The separate phone task 17507 on display 0 gained focus, accepted confirmation and closed. Both displays ready. No additions or removals, ten changes over 3848 ms. Portal lacked focus at the single sample scheduled 1500 ms after the end request. Owner confirmed Portal stayed visible and responsive on the monitor after confirmation. Whether focus returned automatically or with input remains unknown. No installer session.
 
 Next distinguish passive focus return over time from manual reactivation. Keep separate results for routing, closure, task continuity and focus. Do not force another activity launch. Real DeX updates remain blocked and the blackout cause is unresolved.
 

@@ -1,3 +1,9 @@
+## 2026-12-21 — Galaxy 1375 phone-only launch isolation PASS, two consecutive passes
+
+API 37. Owner confirmed automatic boot. Android replaced APK status 0. First process +504 ms, session success +528 ms, no package receiver entry observed. Fresh shortcut posted and verified, explicit launch withheld +787 ms. Boot +1216 ms, focus +1365 ms, Portal visible +8322 ms, no recovery or explicit request. Same task at approval, first process sample and boot. Root true, saved state false. 1374 passed through package replacement, 1375 through session success.
+
+Of 16 Android startup records one matched the PID and main process. Its timestamp fell 80167 ms after the boot anchor and was excluded. No confirmed initiator. Check clock alignment and whether a later start entered history before reporting. Keep the matching window strict. Consider retaining guarded suppression when a verified shortcut exists on tested phone configurations. Preserve recovery for failed verification. No repeat needed on 1375. Keep DeX installation blocked, blackout cause unresolved.
+
 ## 2026-12-21 — [Meteorite Alpha 1375](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1375) repeat phone-only isolation · Galaxy pending
 
 [Build and release](https://github.com/rgarn023/CharoitePortal/actions/runs/50930177626) at 3ec7c54ec7af0bfa857be1d22d14915437643520. Retain release flags. APK 17494087394, signed AAB 17493333941. All 31 local tests passed. Static checks, Android build and release succeeded.

@@ -1,3 +1,11 @@
+## 2026-12-22 — [Meteorite Alpha 1381](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1381) published · DeX desktop check pending
+
+[Android run 51088438991](https://github.com/rgarn023/CharoitePortal/actions/runs/51088438991) build and publish passed. Tag resolves to b5c9ed9fca2a74b7e71883aee82cdf8230305b35. APK artifact 17560363296, signed AAB 17559969848. Seven focused local tests passed. Intermediate run 51087968957 canceled. Last Galaxy result 1379. Use 1381 directly. Preserve release flags from the tagged commit.
+
+Owner requested splash-style wallpaper, clean taskbar and desktop, user-managed shortcuts. Desktop now shows the original static Meteorite splash artwork by default. A previously selected custom wallpaper still takes precedence. Start retains Library, Setup and System and adds Manage shortcuts. Only a running window gets a temporary task button. New per-environment shortcut selection starts empty and supersedes previous icon settings. Test eligible Library games, optional page pins, persistence after restart, long press or right click removal, minimize and restore. Removing a desktop pin must leave library and saves intact. App info report footer corrected.
+
+Update only on phone full screen with external displays disconnected and DeX off. Wait 20 seconds, collect Last update report, then reconnect for desktop checks. No installer changes. Continue blackout investigation after desktop feedback. Keep real DeX updates blocked. No need to repeat the five routing scenarios.
+
 ## 2026-12-22 — Galaxy 1379 Android App info PASS · desktop visual review pending
 
 API 37. Owner saw Android App info on phone. Temporary activity paused after 13 ms, stopped and resumed after 9203 ms away. Phone closed 590 ms after the event. Display 42 → 0 → 42 and task 17501 → 17536 → 17501. Original Portal received the monitor click. Both displays ready at end. Over 27384 ms there were 18 display changes, no additions or removals.

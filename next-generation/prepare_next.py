@@ -109,6 +109,13 @@ boot = ET.Element("activity", {
 boot.append(filters)
 application.insert(0, boot)
 ET.SubElement(application, "activity", {
+    ns + "name": "com.charoitegames.core.CharoiteNextPhoneRouteActivity",
+    ns + "exported": "false",
+    ns + "taskAffinity": "",
+    ns + "excludeFromRecents": "true",
+    ns + "theme": "@android:style/Theme.Material.NoActionBar",
+})
+ET.SubElement(application, "activity", {
     ns + "name": "com.charoitegames.core.CharoiteNextTransitionActivity",
     ns + "exported": "false",
     ns + "theme": "@android:style/Theme.Material.NoActionBar",
@@ -284,6 +291,7 @@ for filename in ("CharoiteWine27Stage.java", "CharoiteWine27NativeGate.java",
                    "CharoiteWine29V28ReportShare.java",
                    "CharoiteNextAppInfoCheck.java",
                    "CharoiteNextTransitionActivity.java",
+                   "CharoiteNextPhoneRouteActivity.java",
                    "CharoiteNextUpdateChecker.java",
                    "CharoiteWine29V28PreservedReadOnly.java",
                    "CharoiteWine29V28ScopedTriage.java",
@@ -4419,6 +4427,12 @@ ui = ui.replace(anchor, anchor + """
         nextSwitchCheck.setOnClickListener(v ->
                 com.charoitegames.core.CharoiteNextTransitionActivity.prompt(this));
         nextUpdatesAction.addView(nextSwitchCheck);
+        android.widget.Button nextPhoneRoute = new android.widget.Button(this);
+        nextPhoneRoute.setText("Test DeX to phone");
+        nextPhoneRoute.setAllCaps(false);
+        nextPhoneRoute.setOnClickListener(v ->
+                com.charoitegames.core.CharoiteNextPhoneRouteActivity.prompt(this));
+        nextUpdatesAction.addView(nextPhoneRoute);
         android.widget.Button nextInfoCheck = new android.widget.Button(this);
         nextInfoCheck.setText("Test App info return");
         nextInfoCheck.setAllCaps(false);

@@ -1,3 +1,11 @@
+## 2026-12-22 — Galaxy 1379 Android App info PASS · desktop visual review pending
+
+API 37. Owner saw Android App info on phone. Temporary activity paused after 13 ms, stopped and resumed after 9203 ms away. Phone closed 590 ms after the event. Display 42 → 0 → 42 and task 17501 → 17536 → 17501. Original Portal received the monitor click. Both displays ready at end. Over 27384 ms there were 18 display changes, no additions or removals.
+
+Portal remained unfocused at the end of the wait. Prompt +3006 ms, first recorded Portal input +6502 ms, focus +11786 ms, click +11858 ms. Input type unknown. Do not equate the 5284 ms gap with click latency. No forced relaunch indicated. No repeat required.
+
+Keep updates blocked in DeX and with external displays. Settings routing passed, installer approval and replacement remain untested in DeX. Blackout cause unresolved. Next review desktop/System screenshot and inspect update transition code before any installer integration. The report footer says “Portal screens only” even for Android App info. Correct the wording in the next code change.
+
 ## 2026-12-22 — Galaxy 1379 phone-only update PASS · DeX desktop and Android App info pending
 
 API 37. Owner confirmed automatic boot. All six display checks showed phone only. APK verification to replacement took 4778 ms including user wait. Replacement status 0. First process +459 ms, package replaced callback +463 ms, session success +474 ms. Installer callback policy active +723 ms with verified reopen shortcut. Explicit launch withheld. Boot +779 ms, focus +928 ms and Portal visible +7892 ms in the same task. No recovery recorded. Android start records did not establish the initiator. Closest matching record was 22064 ms late.

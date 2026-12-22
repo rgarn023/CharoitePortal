@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1377 DeX simulation PASS for routing and response
+
+API 37. Portal remained on display 40 in task 17501. Phone display 0, task 17515 focused, confirmed and closed. No focus observed on Portal during the hands-off interval. Prompt +10016 ms, first Portal input +11251 ms, focus +12531 ms, button click received +12637 ms relative to confirmation. Final focus and displays ready. Ten display change callbacks, no additions or removals. Focus returned after input, with no proof of causation. No forced foreground launch needed for this simulation.
+
+Next validate cancellation, timeout and interruption on the simulated phone route, preserving the original DeX task. Keep real DeX installations blocked. No installer or package replacement occurred here and the original blackout cause remains unknown.
+
 ## 2026-12-22 — Galaxy 1377 phone-only automatic boot and duplicate skip PASS · DeX focus test pending
 
 API 37. Owner confirmed automatic boot. Android replaced APK status 0. One matching Android process start, broadcast / cold 143 ms before boot. This identifies a process start category only. First process sample +362 ms, launcher boot +419 ms, package callback +452 ms, session success +605 ms, focus +620 ms, Portal visible +7516 ms. Same task throughout. Portal was already starting, so the updater skipped a duplicate launch. No recovery or verified shortcut hold needed. Do not count as another active hold.

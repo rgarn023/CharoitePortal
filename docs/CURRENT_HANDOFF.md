@@ -1,3 +1,13 @@
+## 2026-12-22 — [Meteorite Alpha 1384](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1384) published · update window checks pending
+
+Owner confirmed shortcuts work and both screens went black immediately on tapping Update in the original incident. No precise failure stage established. Copied phone report was 1381, not the 1383 App info guard log. Never reproduce the incident or attempt a real update with DeX/external displays. Only experimental com.charoitx.
+
+[CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51106768349) build and publication succeeded. Release tag matches 462cabaecb6af74533e801096899a6ad6aab69a7. APK 17568302698, AAB 17569331075. Thirteen local tests passed. Reuse release flags.
+
+1384 reuses one dialog from Update tap through progress, checks its actual focus, phone attachment, display state and latched changes after 500 ms before installer access, again before staging and after verification. New sessions deferred until HTTP response/length checks. Existing phone-only commit, approval and return checks retained. Real update logic changes take effect when updating FROM 1384. This reduces potential exposure, does not prove the blackout fixed.
+
+Install 1384 phone-only with DeX off and monitor disconnected. After Portal returns, System → Updates → Test update window → Run test. Copy both samples. Expect PHONE READY at tap and after 500 ms with host and dialog on 0. Then reconnect and repeat only Test update window on monitor. Expect BLOCKED twice, external host and dialog ID. Read-only simulation uses same window and check without network, session or installer. Review both reports before next steps.
+
 ## 2026-12-22 — [Meteorite Alpha 1383](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1383) published · DeX shortcut and update guard checks pending
 
 Owner reports desktop looks good. [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51099311351) build and release succeeded. Tag 45bfe99e62d5765513384f97b56cfabd10384ea6. APK 17565706452 and signed AAB 17562924709. Ten focused local tests passed. Install on phone full screen only, DeX off and monitor disconnected, notifications on. Wait 20 seconds, collect Last update report. Then reconnect DeX.

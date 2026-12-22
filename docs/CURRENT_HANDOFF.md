@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1379 phone-only update PASS · DeX desktop and Android App info pending
+
+API 37. Owner confirmed automatic boot. All six display checks showed phone only. APK verification to replacement took 4778 ms including user wait. Replacement status 0. First process +459 ms, package replaced callback +463 ms, session success +474 ms. Installer callback policy active +723 ms with verified reopen shortcut. Explicit launch withheld. Boot +779 ms, focus +928 ms and Portal visible +7892 ms in the same task. No recovery recorded. Android start records did not establish the initiator. Closest matching record was 22064 ms late.
+
+Continue on installed 1379. Check the desktop and System window, then run the Android App info simulation below. No repeat update needed. Keep real updates blocked with DeX or any external display.
+
 ## 2026-12-22 — [Meteorite Alpha 1379](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1379) published · Galaxy verification pending
 
 Both build and public release jobs in [Android run 51081535903](https://github.com/rgarn023/CharoitePortal/actions/runs/51081535903) succeeded. Tag charoite-next-vc1379 resolves to 92bbc369887059e44fcdd1bdcb8055d7aef147b3. CI verified com.charoitx version code 1379 and signing. APK artifact 17557812097 and signed AAB artifact 17557503085 are present. Last device-tested build 1378. Do not rebuild. Next collect the phone-only update report, desktop and System observations, and Android App info routing result as described below. The blackout remains unresolved.

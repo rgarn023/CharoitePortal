@@ -32,7 +32,7 @@ class DesktopWindow(unittest.TestCase):
 
     def test_workspace(self):
         for token in ('if(dexDesktop)', 'dexWindow.settings(systemScreen','{nextUpdatesAction}',
-                      'mainParams.width=-1','"charoite_grotto"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
+                      'mainParams.width=-1','"charoite_silk"','if (dexDesktop) rootLayout.addView(dexTaskbar());',
                       'else rootLayout.addView(pageTabs','dexWorkspace.addView(dexCave','dexWorkspace.addView(dexSurface'):
             self.assertIn(token,PREP)
         for token in ('drag(title,false)','drag(grip,true)','panel.setVisibility(View.GONE)',
@@ -40,4 +40,17 @@ class DesktopWindow(unittest.TestCase):
             self.assertIn(token,SOURCE)
         for token in ('startActivity','PackageInstaller','finishAffinity','moveTaskToBack','setLaunchDisplayId'):
             self.assertNotIn(token,SOURCE)
-        self.assertEqual((ROOT/'charoite_grotto.webp').read_bytes()[8:12],b'WEBP')
+        self.assertEqual((ROOT/'charoite_silk.webp').read_bytes()[8:12],b'WEBP')
+
+    def test_desktop_shortcuts(self):
+        surface=PREP[PREP.index('private String dexPinKey'):PREP.index('private void showDexSurface')]
+        self.assertIn('java.util.Collections.emptySet()',surface)
+        self.assertIn('CharoiteEnvironments.activeId(this)',surface)
+        self.assertIn('game.optBoolean("installer")',surface)
+        self.assertIn('pins.remove(key)',surface)
+        self.assertIn('launchGame(path,false)',surface)
+        self.assertNotIn('CharoiteGameLibrary.remove',surface)
+        self.assertNotIn('.delete(',surface)
+        self.assertIn('menu.getMenu().add(1,100,100,"Manage shortcuts…")',PREP)
+        self.assertEqual(PREP.count('=dexBarButton('),1)
+        self.assertNotIn('"dex_shortcuts"',PREP)

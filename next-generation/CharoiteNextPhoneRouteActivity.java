@@ -328,7 +328,7 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
                     +"\nTask (Portal / test / final) · "+proof.ownerTask+" / "+proof.childTask+" / "+task
                     +"\nPhone focused / closed · "+proof.focused+" / "+proof.closed
                     +"\nPortal focused / displays ready · "+focus+" / "+available
-                    +"\n"+events+"\nPortal screens only. Real updates remain paused in DeX.";
+                    +"\n"+events+"\nNo installation requested. Real updates remain paused in DeX.";
             if(focus) show(owner);
         }
     }

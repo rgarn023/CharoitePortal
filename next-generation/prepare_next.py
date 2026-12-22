@@ -386,7 +386,7 @@ print("CHAROITE_NEXT_C_ENERGY_REFERENCE_PORTAL_7_SECONDS=PASS")
 
 
 shutil.copy2(source_dir / "CharoiteDesktop.java", app / "java/com/winlator/CharoiteDesktop.java")
-dex_art = app / "res/drawable-nodpi/charoite_grotto.webp"
+dex_art = app / "res/drawable-nodpi/charoite_silk.webp"
 dex_art.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(source_dir / dex_art.name, dex_art)
 source = app / "java/com/winlator/TouhouEntryActivity.java"
@@ -452,7 +452,7 @@ ui = ui.replace(library89_anchor, r"""
 
 """ + library89_anchor, 1)
 ui = ui.replace("        libraryArea.removeAllViews();",
-                "        libraryArea.removeAllViews();\n        driftLibrary89();",1)
+                "        libraryArea.removeAllViews();\n        refreshDexPins();\n        driftLibrary89();",1)
 ui = ui.replace("        if (games.isEmpty()) {",
                 "        if (games.isEmpty()) {\n            if (org.winehq.wine.WineActivity.available89(this)) return;",1)
 ui = ui.replace("                    int count = CharoiteGameLibrary.clearGameShortcuts(this);",
@@ -508,59 +508,135 @@ ui = ui.replace(desktop_anchor, r"""
         wallpaperTint.setBackgroundColor(0x300e071b);
     }
 
-    private View makeDexSurface() {
-        LinearLayout icons = new LinearLayout(this);
-        icons.setOrientation(LinearLayout.VERTICAL);
-        icons.setPadding(dp(16), dp(16), dp(16), dp(16));
-        int pinned = getPreferences(MODE_PRIVATE).getInt("dex_shortcuts", 0);
-        for (int section = 0; section < DEX_APPS.length; section++) {
-            if ((pinned & (1 << section)) == 0) continue;
-            final int destination = section;
-            android.widget.Button shortcut = new android.widget.Button(this);
-            shortcut.setBackgroundColor(Color.TRANSPARENT);
-            shortcut.setTextColor(Color.WHITE);
-            shortcut.setShadowLayer(dp(4),0,dp(1),0xff10071d);
-            shortcut.setText(DEX_APPS[section]);
-            shortcut.setAllCaps(false);
-            shortcut.setCompoundDrawablesWithIntrinsicBounds(0, DEX_ICONS[section], 0, 0);
-            shortcut.setOnClickListener(v -> openDexPage(destination));
-            shortcut.setOnLongClickListener(v -> {
+    private String dexPinKey() {
+        return "dex_pins_v2_" + CharoiteEnvironments.activeId(this);
+    }
+
+    private java.util.LinkedHashMap<String,String> dexChoices() {
+        java.util.LinkedHashMap<String,String> choices=new java.util.LinkedHashMap<>();
+        if(org.winehq.wine.WineActivity.available89(this) && org.winehq.wine.WineActivity.pinned89(this))
+            choices.put("drift","Crystal Drift");
+        JSONArray library=loadLibrary();
+        for(int i=0;i<library.length();i++){
+            JSONObject game=library.optJSONObject(i);
+            if(game==null || game.optBoolean("installer")) continue;
+            String path=game.optString("path","");
+            if(!path.isEmpty() && new File(path).isFile())
+                choices.put("game:"+path,game.optString("name","Windows game"));
+        }
+        for(int i=0;i<DEX_APPS.length;i++) choices.put("page:"+i,DEX_APPS[i]);
+        return choices;
+    }
+
+    private java.util.Set<String> dexPins(){
+        return new java.util.HashSet<>(getPreferences(MODE_PRIVATE).getStringSet(
+                dexPinKey(),java.util.Collections.emptySet()));
+    }
+
+    private void refreshDexPins(){
+        if(dexWorkspace==null || dexSurface==null)return;
+        dexWorkspace.removeView(dexSurface);
+        dexSurface=makeDexSurface();
+        dexWorkspace.addView(dexSurface,1,new FrameLayout.LayoutParams(-1,-1));
+    }
+
+    private void saveDexPins(java.util.Set<String> pins){
+        getPreferences(MODE_PRIVATE).edit().putStringSet(dexPinKey(),pins).apply();
+        refreshDexPins();
+    }
+
+    private void dexMenu(View view,String key){
+        view.setOnCreateContextMenuListener((menu,v,info)->{
+            if(key!=null) menu.add("Remove shortcut").setOnMenuItemClickListener(item->{
+                java.util.Set<String> pins=dexPins();
+                pins.remove(key);
+                saveDexPins(pins);
+                return true;
+            });
+            menu.add("Manage shortcuts…").setOnMenuItemClickListener(item->{
                 editDexShortcuts();
                 return true;
             });
-            icons.addView(shortcut, new LinearLayout.LayoutParams(dp(96), dp(68)));
-        }
-        android.widget.ScrollView surface = new android.widget.ScrollView(this);
-        surface.setFillViewport(true);
-        surface.setBackgroundColor(Color.TRANSPARENT);
-        surface.addView(icons);
-        surface.setOnLongClickListener(v -> {
-            editDexShortcuts();
-            return true;
         });
+    }
+
+    private View makeDexSurface() {
+        LinearLayout icons=new LinearLayout(this);
+        icons.setOrientation(LinearLayout.VERTICAL);
+        icons.setPadding(dp(12),dp(12),dp(12),dp(12));
+        dexMenu(icons,null);
+        java.util.Set<String> pins=dexPins();
+        if(!pins.isEmpty()) for(java.util.Map.Entry<String,String> entry:dexChoices().entrySet()){
+            String key=entry.getKey();
+            if(!pins.contains(key))continue;
+            String name=entry.getValue();
+            LinearLayout tile=new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setFocusable(true);
+            tile.setContentDescription(name);
+            dexMenu(tile,key);
+            if(key.startsWith("page:")){
+                int page=Integer.parseInt(key.substring(5));
+                ImageView icon=new ImageView(this);
+                icon.setImageResource(DEX_ICONS[page]);
+                icon.setColorFilter(Color.WHITE);
+                tile.addView(icon,dp(36),dp(36));
+                tile.setOnClickListener(v->openDexPage(page));
+            } else {
+                boolean drift=key.equals("drift");
+                String path=drift?"":key.substring(5);
+                FrameLayout holder=new FrameLayout(this);
+                holder.setBackground(rounded(0xcc36265a,10,0x558566a8));
+                TextView glyph=label(drift?"✦":gameIconCharacter(path),22,Color.WHITE,true);
+                glyph.setGravity(Gravity.CENTER);
+                holder.addView(glyph,-1,-1);
+                if(!drift){
+                    ImageView icon=new ImageView(this);
+                    icon.setVisibility(View.GONE);
+                    holder.addView(icon,-1,-1);
+                    CharoiteGameIcons.bind(this,path,icon,glyph);
+                }
+                tile.addView(holder,dp(40),dp(40));
+                tile.setOnClickListener(v->{
+                    if(busy)return;
+                    if(!dexChoices().containsKey(key)){refreshDexPins();return;}
+                    if(drift)org.winehq.wine.WineActivity.play89(this);
+                    else if(containerId>0)launchGame(path,false);
+                    else openDexPage(0);
+                });
+            }
+            TextView caption=label(name,12,Color.WHITE,true);
+            caption.setGravity(Gravity.CENTER);
+            caption.setMaxLines(2);
+            caption.setEllipsize(TextUtils.TruncateAt.END);
+            caption.setShadowLayer(dp(4),0,dp(1),0xff10071d);
+            tile.addView(caption,-1,-2);
+            icons.addView(tile,dp(108),dp(88));
+        }
+        android.widget.ScrollView surface=new android.widget.ScrollView(this);
+        surface.setFillViewport(true);
+        surface.addView(icons);
         return surface;
     }
 
     private void editDexShortcuts() {
-        int saved = getPreferences(MODE_PRIVATE).getInt("dex_shortcuts", 0);
-        boolean[] checked = new boolean[DEX_APPS.length];
-        for (int i = 0; i < checked.length; i++) checked[i] = (saved & (1 << i)) != 0;
+        java.util.LinkedHashMap<String,String> choices=dexChoices();
+        String[] keys=choices.keySet().toArray(new String[0]);
+        String[] titles=choices.values().toArray(new String[0]);
+        java.util.Set<String> saved=dexPins();
+        boolean[] checked=new boolean[keys.length];
+        for(int i=0;i<keys.length;i++) checked[i]=saved.contains(keys[i]);
         new android.app.AlertDialog.Builder(this)
-            .setTitle("Desktop icons")
-            .setMultiChoiceItems(DEX_APPS, checked, (dialog, which, selected) -> checked[which] = selected)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Apply", (dialog, which) -> {
-                int pinned = 0;
-                for (int i = 0; i < checked.length; i++) if (checked[i]) pinned |= 1 << i;
-                getPreferences(MODE_PRIVATE).edit().putInt("dex_shortcuts", pinned).apply();
-                if (dexWorkspace != null && dexSurface != null) {
-                    dexWorkspace.removeView(dexSurface);
-                    dexSurface = makeDexSurface();
-                    dexWorkspace.addView(dexSurface, 1, new FrameLayout.LayoutParams(-1, -1));
-                    showDexSurface();
-                }
-            })
-            .show();
+            .setTitle("Desktop shortcuts")
+            .setMultiChoiceItems(titles,checked,(dialog,which,selected)->checked[which]=selected)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Apply",(dialog,which)->{
+                java.util.Set<String> pins=new java.util.HashSet<>();
+                for(int i=0;i<keys.length;i++)if(checked[i])pins.add(keys[i]);
+                saveDexPins(pins);
+                showDexSurface();
+            }).show();
     }
 
     private void showDexSurface() {
@@ -604,7 +680,9 @@ ui = ui.replace(desktop_anchor, r"""
             android.widget.PopupMenu menu = new android.widget.PopupMenu(this, start);
             for (int section = 0; section < DEX_APPS.length; section++)
                 menu.getMenu().add(0, section, section, DEX_APPS[section]);
+            menu.getMenu().add(1,100,100,"Manage shortcuts…");
             menu.setOnMenuItemClickListener(item -> {
+                if(item.getItemId()==100){editDexShortcuts();return true;}
                 openDexPage(item.getItemId());
                 return true;
             });
@@ -617,19 +695,9 @@ ui = ui.replace(desktop_anchor, r"""
         LinearLayout pins=new LinearLayout(this);
         strip.addView(pins);
         taskbar.addView(strip,new LinearLayout.LayoutParams(0,-2,1));
-        TextView desktop=dexBarButton("Desktop");
-        desktop.setOnClickListener(v->showDexSurface());
-        TextView icons=dexBarButton("Desktop icons");
-        icons.setOnClickListener(v->editDexShortcuts());
-        TextView settings=dexBarButton("⚙  System");
-        settings.setOnClickListener(v->openDexPage(2));
         dexRunning=dexBarButton("");
         dexRunning.setVisibility(View.GONE);
-        for(TextView t:new TextView[]{desktop,icons,settings,dexRunning}){
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(36));
-            params.leftMargin=dp(6);
-            pins.addView(t,params);
-        }
+        pins.addView(dexRunning,new LinearLayout.LayoutParams(-2,dp(36)));
         dexRunning.setTextColor(0xffdbc4ff);
         android.widget.TextClock clock=new android.widget.TextClock(this);
         clock.setTextColor(0xffede6ff);clock.setTextSize(13);
@@ -654,7 +722,7 @@ ui = ui.replace(scroll_anchor, """        dexWorkspace = null;
             dexWorkspace = new FrameLayout(this);
             dexCave=new ImageView(this);
             dexCave.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            dexCave.setImageResource(getResources().getIdentifier("charoite_grotto","drawable",getPackageName()));
+            dexCave.setImageResource(getResources().getIdentifier("charoite_silk","drawable",getPackageName()));
             dexWorkspace.addView(dexCave,new FrameLayout.LayoutParams(-1,-1));
             dexSurface = makeDexSurface();
             dexWorkspace.addView(dexSurface,new FrameLayout.LayoutParams(-1,-1));
@@ -689,21 +757,21 @@ ui = ui.replace(anchor, anchor + """
         if(dexDesktop) {
             ImageView cavePreview=new ImageView(this);
             cavePreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cavePreview.setContentDescription("Charoite Grotto desktop wallpaper");
-            cavePreview.setImageResource(getResources().getIdentifier("charoite_grotto","drawable",getPackageName()));
+            cavePreview.setContentDescription("Charoite Silk desktop wallpaper");
+            cavePreview.setImageResource(getResources().getIdentifier("charoite_silk","drawable",getPackageName()));
             cavePreview.setBackground(rounded(0xff191127,12,0x338566a8));
             cavePreview.setClipToOutline(true);
             dexCard.addView(cavePreview,0,new LinearLayout.LayoutParams(-1,dp(136)));
-            dexCard.addView(label("Charoite Grotto",17,FOREGROUND,true),1);
+            dexCard.addView(label("Charoite Silk",17,FOREGROUND,true),1);
             android.widget.Switch photo=new android.widget.Switch(this);
-            photo.setText("Use my wallpaper instead of Charoite Grotto");
+            photo.setText("Use my wallpaper instead of Charoite Silk");
             photo.setChecked(getPreferences(MODE_PRIVATE).getBoolean("dex_use_photo",false));
             photo.setOnCheckedChangeListener((b,on)->{
                 getPreferences(MODE_PRIVATE).edit().putBoolean("dex_use_photo",on).apply();
                 updateDexCave();
             });
             dexCard.addView(photo);
-            dexCard.addView(outlinedButton("DESKTOP ICONS",this::editDexShortcuts));
+            dexCard.addView(outlinedButton("MANAGE SHORTCUTS",this::editDexShortcuts));
         }
         if (!lastDexState)
             dexCard.addView(label("Available when Samsung DeX is detected.", 13, SECONDARY, false));

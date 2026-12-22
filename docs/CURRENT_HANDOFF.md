@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1378 phone-only update PASS · DeX recovery tests pending
+
+API 37. Owner confirmed automatic boot. Android replaced APK status 0. First process +453 ms, launcher boot +475 ms, focus +606 ms, Portal visible +7610 ms. Same task throughout. No receiver entry, return request, delivery or recovery recorded. Verified return policy inactive. The only matching main-process record was 47670 ms after boot, outside both windows. Startup initiator unconfirmed. No repeat needed.
+
+Next run the three 1378 simulations below, Cancel, Timeout and Interrupt. Copy each result before starting the next. Real DeX updates remain blocked.
+
 ## 2026-12-22 — [Meteorite Alpha 1378](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1378) DeX recovery simulations · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51073995193) at 919986a0fc6b441349f8ba9a36873e99791cdd9c. Retain release flags. APK 17554322800, signed AAB 17554575786. All 35 local tests passed. Static verification, Android build and publication succeeded.

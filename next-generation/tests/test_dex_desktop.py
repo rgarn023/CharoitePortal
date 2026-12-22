@@ -57,5 +57,36 @@ class DesktopWindow(unittest.TestCase):
         self.assertNotIn('CharoiteGameLibrary.remove',surface)
         self.assertNotIn('.delete(',surface)
         self.assertIn('menu.getMenu().add(1,100,100,"Manage shortcuts…")',PREP)
-        self.assertEqual(PREP.count('=dexBarButton('),1)
+        self.assertNotIn('dexBarButton("Desktop',PREP)
         self.assertNotIn('"dex_shortcuts"',PREP)
+
+    def test_shortcut_grid(self):
+        grid=PREP[PREP.index('    private static final class PinGrid'):PREP.index('    private String dexPosition')]
+        with tempfile.TemporaryDirectory() as tmp:
+            src=Path(tmp)/'TestGrid.java'
+            src.write_text('class TestGrid {'+grid+"""
+            public static void main(String[] args){
+                for(int w:new int[]{60,320,830,1920}) for(int h:new int[]{50,460,1080})
+                for(int n:new int[]{1,5,100}){
+                    PinGrid grid=new PinGrid(w,h,108,88,n);
+                    boolean[] taken=new boolean[grid.cols*grid.rows];
+                    int request=(2<<16)|3;
+                    for(int i=0;i<n;i++){
+                        int slot=grid.place(i<4?request:i<6?65535:-1);
+                        if(taken[slot]) throw new AssertionError("collision");
+                        if(i==0 && slot!=Math.min(2,grid.rows-1)*grid.cols+Math.min(3,grid.cols-1))
+                            throw new AssertionError("wrong drop");
+                        taken[slot]=true;
+                    }
+                }
+            }}""")
+            subprocess.run(['java',str(src)],check=True,timeout=40)
+
+    def test_private_shortcut_drag(self):
+        for token in ('bindShortcutDrag(item,key)','bindShortcutDrag(tile,key)',
+                      'instanceof DexDrag','!drag.environment.equals(dexPinKey())',
+                      'android.view.DragEvent.ACTION_DROP','dexWorkspace.addView(panel',
+                      'putInt(dexPosition(drag.key)','pins.add(drag.key)',
+                      'new DexDrag(key,dexPinKey()),0'):
+            self.assertIn(token,PREP)
+        self.assertNotIn('setMultiChoiceItems(titles,checked',PREP)

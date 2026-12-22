@@ -540,9 +540,13 @@ ui = ui.replace(desktop_anchor, r"""
 
     private void refreshDexPins(){
         if(dexWorkspace==null || dexSurface==null)return;
+        int scrollY=dexSurface.getScrollY();
         dexWorkspace.removeView(dexSurface);
         dexSurface=makeDexSurface();
         dexWorkspace.addView(dexSurface,1,new FrameLayout.LayoutParams(-1,-1));
+        View restored=dexSurface;
+        if(scrollY>0)restored.post(()->restored.scrollTo(0,scrollY));
+        fillDexPicker();
     }
 
     private void saveDexPins(java.util.Set<String> pins){
@@ -553,9 +557,7 @@ ui = ui.replace(desktop_anchor, r"""
     private void dexMenu(View view,String key){
         view.setOnCreateContextMenuListener((menu,v,info)->{
             if(key!=null) menu.add("Remove shortcut").setOnMenuItemClickListener(item->{
-                java.util.Set<String> pins=dexPins();
-                pins.remove(key);
-                saveDexPins(pins);
+                if(dexPins().contains(key))toggleDexPin(key);
                 return true;
             });
             menu.add("Manage shortcuts…").setOnMenuItemClickListener(item->{
@@ -566,9 +568,7 @@ ui = ui.replace(desktop_anchor, r"""
     }
 
     private View makeDexSurface() {
-        LinearLayout icons=new LinearLayout(this);
-        icons.setOrientation(LinearLayout.VERTICAL);
-        icons.setPadding(dp(12),dp(12),dp(12),dp(12));
+        ShortcutBoard icons=new ShortcutBoard(this);
         dexMenu(icons,null);
         java.util.Set<String> pins=dexPins();
         if(!pins.isEmpty()) for(java.util.Map.Entry<String,String> entry:dexChoices().entrySet()){
@@ -617,31 +617,221 @@ ui = ui.replace(desktop_anchor, r"""
             caption.setEllipsize(TextUtils.TruncateAt.END);
             caption.setShadowLayer(dp(4),0,dp(1),0xff10071d);
             tile.addView(caption,-1,-2);
+            bindShortcutDrag(tile,key);
+            icons.keys.add(key);
             icons.addView(tile,dp(108),dp(88));
         }
-        android.widget.ScrollView surface=new android.widget.ScrollView(this);
+        android.widget.ScrollView surface=new android.widget.ScrollView(this){
+            @Override protected void onMeasure(int ws,int hs){
+                int h=MeasureSpec.getSize(hs);
+                if(icons.viewport!=h){icons.viewport=h;icons.forceLayout();}
+                super.onMeasure(ws,hs);
+            }
+        };
         surface.setFillViewport(true);
         surface.addView(icons);
         return surface;
     }
 
-    private void editDexShortcuts() {
-        java.util.LinkedHashMap<String,String> choices=dexChoices();
-        String[] keys=choices.keySet().toArray(new String[0]);
-        String[] titles=choices.values().toArray(new String[0]);
-        java.util.Set<String> saved=dexPins();
-        boolean[] checked=new boolean[keys.length];
-        for(int i=0;i<keys.length;i++) checked[i]=saved.contains(keys[i]);
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Desktop shortcuts")
-            .setMultiChoiceItems(titles,checked,(dialog,which,selected)->checked[which]=selected)
-            .setNegativeButton("Cancel",null)
-            .setPositiveButton("Apply",(dialog,which)->{
-                java.util.Set<String> pins=new java.util.HashSet<>();
-                for(int i=0;i<keys.length;i++)if(checked[i])pins.add(keys[i]);
-                saveDexPins(pins);
-                showDexSurface();
-            }).show();
+    private LinearLayout dexPicker, dexRows;
+    private static final class DexDrag {
+        final String key,environment;
+        DexDrag(String key,String environment){this.key=key;this.environment=environment;}
+    }
+
+    private void bindShortcutDrag(View source,String key){
+        final int slop=android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        source.setOnTouchListener(new View.OnTouchListener(){
+            float x,y;
+            boolean dragging,tracking;
+            @Override public boolean onTouch(View view,android.view.MotionEvent event){
+                int action=event.getActionMasked();
+                if(action==android.view.MotionEvent.ACTION_DOWN){
+                    dragging=false;tracking=false;
+                    if(event.isButtonPressed(android.view.MotionEvent.BUTTON_SECONDARY))return false;
+                    tracking=true;x=event.getRawX();y=event.getRawY();
+                    view.getParent().requestDisallowInterceptTouchEvent(true);
+                } else if(action==android.view.MotionEvent.ACTION_MOVE && !dragging
+                        && tracking && Math.hypot(event.getRawX()-x,event.getRawY()-y)>slop){
+                    view.cancelLongPress();
+                    dragging=true;
+                    view.setPressed(false);
+                    boolean started=view.startDragAndDrop(android.content.ClipData.newPlainText("Shortcut",""),
+                            new View.DragShadowBuilder(view),new DexDrag(key,dexPinKey()),0);
+                    if(!started)view.getParent().requestDisallowInterceptTouchEvent(false);
+                } else if(action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_CANCEL){
+                    tracking=false;
+                    view.getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return dragging;
+            }
+        });
+    }
+
+    private static final class PinGrid {
+        final int cols,rows;
+        final boolean[] used;
+        PinGrid(int width,int height,int cw,int ch,int count){
+            cols=Math.max(1,width/cw);
+            rows=Math.max(Math.max(1,height/ch),(count+cols-1)/cols);
+            used=new boolean[cols*rows];
+        }
+        int place(int wanted){
+            int x=Math.min(cols-1,wanted & 65535), y=Math.min(rows-1,wanted>>>16);
+            int best=-1,score=Integer.MAX_VALUE;
+            for(int i=0;i<used.length;i++)if(!used[i]){
+                int dx=i%cols-x,dy=i/cols-y;
+                int distance=wanted<0?(i%cols)*rows+i/cols:dx*dx+dy*dy;
+                if(distance<score){best=i;score=distance;}
+            }
+            used[best]=true;
+            return best;
+        }
+    }
+
+    private String dexPosition(String key){return dexPinKey()+"/position/"+key;}
+
+    private void toggleDexPin(String key){
+        java.util.Set<String> pins=dexPins();
+        if(!pins.add(key))pins.remove(key);
+        getPreferences(MODE_PRIVATE).edit().remove(dexPosition(key)).apply();
+        saveDexPins(pins);
+    }
+
+    private final class ShortcutBoard extends FrameLayout {
+        final int cw=dp(108),ch=dp(88);
+        final java.util.ArrayList<String> keys=new java.util.ArrayList<>();
+        int cellWidth=cw,viewport;
+        ShortcutBoard(android.content.Context context){
+            super(context);
+            setOnDragListener((view,event)->{
+                Object data=event.getLocalState();
+                if(!(data instanceof DexDrag))return false;
+                DexDrag drag=(DexDrag)data;
+                if(!drag.environment.equals(dexPinKey()))return false;
+                if(event.getAction()==android.view.DragEvent.ACTION_DROP){
+                    if(!dexChoices().containsKey(drag.key))return false;
+                    int x=Math.max(0,(int)event.getX()/cellWidth);
+                    int y=Math.max(0,(int)event.getY()/ch);
+                    java.util.Set<String> pins=dexPins();
+                    pins.add(drag.key);
+                    getPreferences(MODE_PRIVATE).edit().putInt(dexPosition(drag.key),(y<<16)|x)
+                        .putString(dexPinKey()+"/last",drag.key).putStringSet(dexPinKey(),pins).apply();
+                    post(()->refreshDexPins());
+                }
+                return true;
+            });
+        }
+        @Override protected void onMeasure(int ws,int hs){
+            int width=Math.max(1,MeasureSpec.getSize(ws));
+            int height=Math.max(ch,viewport);
+            PinGrid grid=new PinGrid(width,height,cw,ch,getChildCount());
+            cellWidth=Math.max(1,width/grid.cols);
+            String last=getPreferences(MODE_PRIVATE).getString(dexPinKey()+"/last","");
+            int[] positions=new int[keys.size()];
+            for(int pass=0;pass<3;pass++)for(int i=0;i<keys.size();i++){
+                String key=keys.get(i);
+                int wanted=getPreferences(MODE_PRIVATE).getInt(dexPosition(key),-1);
+                if((wanted<0?2:key.equals(last)?0:1)==pass)positions[i]=grid.place(wanted);
+            }
+            for(int i=0;i<keys.size();i++){
+                FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)getChildAt(i).getLayoutParams();
+                lp.gravity=Gravity.LEFT|Gravity.TOP;
+                lp.leftMargin=(positions[i]%grid.cols)*cellWidth;
+                lp.topMargin=(positions[i]/grid.cols)*ch;
+                lp.width=cellWidth;
+            }
+            super.onMeasure(ws,MeasureSpec.makeMeasureSpec(Math.max(height,grid.rows*ch),MeasureSpec.EXACTLY));
+        }
+    }
+
+    private void closeDexPicker(){
+        if(dexPicker!=null && dexWorkspace!=null)dexWorkspace.removeView(dexPicker);
+        dexPicker=null;dexRows=null;
+    }
+
+    private void fillDexPicker(){
+        if(dexRows==null)return;
+        dexRows.removeAllViews();
+        java.util.Set<String> pins=dexPins();
+        for(java.util.Map.Entry<String,String> entry:dexChoices().entrySet()){
+            String key=entry.getKey(),name=entry.getValue();
+            boolean added=pins.contains(key);
+            LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView item=label("⠿  "+name,15,Color.WHITE,true);
+            item.setPadding(dp(10),dp(10),dp(4),dp(10));
+            item.setMaxLines(2);
+            item.setEllipsize(TextUtils.TruncateAt.END);
+            item.setOnClickListener(v->{if(!dexPins().contains(key))toggleDexPin(key);});
+            bindShortcutDrag(item,key);
+            row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            TextView change=dexBarButton(added?"Remove":"Add");
+            change.setContentDescription((added?"Remove ":"Add ")+name);
+            change.setOnClickListener(v->toggleDexPin(key));
+            row.addView(change,new LinearLayout.LayoutParams(-2,dp(38)));
+            dexRows.addView(row,new LinearLayout.LayoutParams(-1,dp(58)));
+        }
+    }
+
+    private void fitDexPicker(View panel){
+        if(dexWorkspace==null || panel!=dexPicker)return;
+        int w=dexWorkspace.getWidth(),h=dexWorkspace.getHeight();
+        if(w<=0 || h<=0)return;
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)panel.getLayoutParams();
+        boolean initial=lp.width<0;
+        lp.width=Math.min(dp(340),Math.max(w/2,Math.min(dp(228),w)));
+        lp.height=Math.min(dp(460),h);
+        if(initial){lp.leftMargin=w-lp.width-dp(10);lp.topMargin=dp(10);}
+        lp.leftMargin=Math.max(0,Math.min(lp.leftMargin,w-lp.width));
+        lp.topMargin=Math.max(0,Math.min(lp.topMargin,h-lp.height));
+        panel.setLayoutParams(lp);
+    }
+
+    private void editDexShortcuts(){
+        if(dexWorkspace==null)return;
+        showDexSurface();
+        if(dexPicker!=null){fillDexPicker();dexPicker.bringToFront();return;}
+        LinearLayout panel=new LinearLayout(this);
+        dexPicker=panel;
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(rounded(0xfc201634,16,0xff7956a2));
+        panel.setElevation(dp(10));
+        panel.setPadding(dp(10),dp(6),dp(10),dp(8));
+        panel.setClickable(true);
+        panel.setOnDragListener((v,e)->e.getLocalState() instanceof DexDrag &&
+                e.getAction()!=android.view.DragEvent.ACTION_DROP);
+        LinearLayout bar=new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label("Manage shortcuts",16,Color.WHITE,true);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.setOnTouchListener(new View.OnTouchListener(){
+            float x,y;
+            @Override public boolean onTouch(View v,android.view.MotionEvent e){
+                FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)panel.getLayoutParams();
+                if(e.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){x=e.getRawX()-lp.leftMargin;y=e.getRawY()-lp.topMargin;}
+                if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
+                    lp.leftMargin=Math.round(e.getRawX()-x);lp.topMargin=Math.round(e.getRawY()-y);
+                    fitDexPicker(panel);
+                }
+                return true;
+            }
+        });
+        bar.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+        TextView close=dexBarButton("×");
+        close.setContentDescription("Close shortcut manager");
+        close.setOnClickListener(v->closeDexPicker());
+        bar.addView(close,dp(42),dp(40));
+        panel.addView(bar,-1,dp(44));
+        panel.addView(label("Drag a name to the desktop or use Add.",13,0xffd6c8ef,false));
+        android.widget.ScrollView list=new android.widget.ScrollView(this);
+        dexRows=new LinearLayout(this);
+        dexRows.setOrientation(LinearLayout.VERTICAL);
+        list.addView(dexRows);
+        panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        dexWorkspace.addView(panel,new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.TOP));
+        fitDexPicker(panel);
+        fillDexPicker();
     }
 
     private void showDexSurface() {
@@ -652,6 +842,7 @@ ui = ui.replace(desktop_anchor, r"""
 
     private void openDexPage(int section) {
         if (dexWindow==null) return;
+        closeDexPicker();
         dexPageOpen=true;
         dexMinimized=false;
         showSection(section);
@@ -719,12 +910,16 @@ ui = ui.replace(desktop_anchor, r"""
 scroll_anchor = "        rootLayout.addView(mainScroll, new LinearLayout.LayoutParams(-1, 0, 1f));"
 assert ui.count(scroll_anchor) == 1
 ui = ui.replace(scroll_anchor, """        dexWorkspace = null;
+        dexPicker=null;dexRows=null;
         dexPortal=null; dexWindow=null;
         dexSurface = null;
         if (dexDesktop) {
             mainParams.width=-1;
             main.setPadding(dp(16),dp(14),dp(16),dp(20));
             dexWorkspace = new FrameLayout(this);
+            dexWorkspace.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->{
+                if(dexPicker!=null && (r-l!=oright-ol || b-t!=ob-ot))fitDexPicker(dexPicker);
+            });
             dexPortal=portalWallpaper();
             dexWorkspace.addView(dexPortal,new FrameLayout.LayoutParams(-1,-1));
             dexSurface = makeDexSurface();
@@ -4724,7 +4919,7 @@ def desktop_replace(anchor, replacement):
 
 desktop_replace("        showSection(selectedSection);", """        if(dexDesktop) {
             dexWindow=new CharoiteDesktop(this,dexWorkspace,mainScroll,dexRunning,darkMode,
-                    this::showDexSurface,()->{dexMinimized=false;dexWindow.restore();},()->{dexPageOpen=false;dexMinimized=false;dexWindow.hide(true);});
+                    this::showDexSurface,()->{closeDexPicker();dexMinimized=false;dexWindow.restore();},()->{dexPageOpen=false;dexMinimized=false;dexWindow.hide(true);});
             View credits=systemScreen.getChildAt(systemScreen.getChildCount()-1);
             dexWindow.settings(systemScreen,new View[][]{
                 {dexCard,wallpaperCard},{desktopCard,graphicsCard},{environmentCard},{fileCard},

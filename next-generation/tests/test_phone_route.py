@@ -132,3 +132,12 @@ class PhoneRoute(unittest.TestCase):
             f=Path(tmp)/"Harness.java"
             f.write_text("class Harness {"+logic+main+"}")
             subprocess.run(["java",str(f)],check=True,timeout=45)
+
+class UpdateGuard(unittest.TestCase):
+    def test_read_only_samples(self):
+        self.assertIn('CharoiteNextInAppInstaller.inspect(host,null,details)',SRC)
+        for phase in ('monitor before Settings','phone before Settings','phone after Settings',
+                      'monitor after Settings','monitor at finish'):
+            self.assertIn(phase,SRC)
+        self.assertNotIn('createSession(',SRC)
+        self.assertNotIn('updateWithConsent(',SRC)

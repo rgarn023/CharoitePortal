@@ -201,6 +201,13 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         boolean sent,ending;
         String outcome;
         final SettingsTrip trip=new SettingsTrip();
+        final StringBuilder checks=new StringBuilder();
+        boolean sampledReturn;
+        void checkBlock(Activity host,String phase){
+            StringBuilder details=new StringBuilder();
+            boolean allowed=CharoiteNextInAppInstaller.inspect(host,null,details);
+            checks.append("\nUpdate guard · ").append(phase).append(allowed?" · WOULD ALLOW · ":" · BLOCKED · ").append(details);
+        }
         final Focus window=new Focus();
         long eventAt=-1;
         Button response;
@@ -314,8 +321,9 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
                 outcome="Android App info on phone unconfirmed";result=outcome;
             }
             if(eventAt>=0) window.sample(elapsed(),focus);
+            if(mode==Mode.SETTINGS && live(owner))checkBlock(owner,"monitor at finish");
             last="Meteorite Alpha · DeX to phone · API "+Build.VERSION.SDK_INT
-                    +"\nScenario · "+mode.label+(mode==Mode.SETTINGS?trip.summary():"")
+                    +"\nScenario · "+mode.label+(mode==Mode.SETTINGS?trip.summary():"")+checks
                     +"\nRecovery · "+(recovered?"PASS · original Portal received the monitor click":"INCOMPLETE · "+result)
                     +"\nRouting · "+(pass?"PASS · phone closed, original Portal task and display":"INCOMPLETE · "+outcome)
                     +"\nObserved · "+(proof.observed==null?"none":proof.observed==Mode.INTERRUPT?"phone activity stopped":proof.observed.label)
@@ -364,6 +372,8 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
                 if(!ready(r.owner,r.proof.source) || !r.original() || screen(this)!=Display.DEFAULT_DISPLAY
                         || getTaskId()!=r.proof.childTask){r.end("Route changed");return;}
                 open.setEnabled(false);
+                r.checkBlock(r.owner,"monitor before Settings");
+                r.checkBlock(this,"phone before Settings");
                 r.trip.requested=SystemClock.elapsedRealtime();
                 main.removeCallbacks(r.timeout);
                 main.postDelayed(r.timeout,60000);
@@ -435,6 +445,11 @@ public final class CharoiteNextPhoneRouteActivity extends Activity {
         if(r==null || r.child!=this || r.ending || r.mode!=Mode.SETTINGS)return;
         r.trip.resume(SystemClock.elapsedRealtime());
         if(r.trip.returned() && answers!=null) {
+            if(!r.sampledReturn){
+                r.sampledReturn=true;
+                r.checkBlock(this,"phone after Settings");
+                if(live(r.owner))r.checkBlock(r.owner,"monitor after Settings");
+            }
             settingsTitle.setText("Where did Android App info appear?");
             settingsButton.setVisibility(android.view.View.GONE);
             answers.setVisibility(android.view.View.VISIBLE);

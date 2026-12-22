@@ -1,3 +1,9 @@
+## 2026-12-22 — Galaxy 1376 phone-only verified return PASS · DeX simulation pending
+
+API 37. Owner confirmed automatic boot. All display checks phone only. APK replacement status 0. Package and success callbacks +369 / +388 ms. Fresh shortcut posted and verified. Explicit return withheld +637 ms, boot +809 ms, focus +935 ms, Portal visible +7895 ms. No recovery used. Same task from approval through boot. Third consecutive confirmed unassisted startup under a verified hold, first with the ongoing device-specific policy.
+
+Neither main-process record matched either clock window. Closest timestamp was 16128 ms after boot. Startup initiator remains unknown. Next run only System → Test DeX to phone on the monitor with the phone awake and unlocked. No real updates with DeX. Blackout cause unresolved.
+
 ## 2026-12-22 — [Meteorite Alpha 1376](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1376) DeX to phone simulation and verified return · Galaxy pending
 
 [CI and release](https://github.com/rgarn023/CharoitePortal/actions/runs/51053407873) at cf790b79e90bdfde151e3027af2065943aa9fcae. Retain release flags. APK 17544712642, signed AAB 17543944889. 33 local tests passed including 4096 routing evidence combinations. GitHub static checks, Android build and publication passed.

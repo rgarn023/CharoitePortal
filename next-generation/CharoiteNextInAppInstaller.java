@@ -107,6 +107,7 @@ public final class CharoiteNextInAppInstaller {
         final long start;
         final StringBuilder first=new StringBuilder();
         String last="";
+        String firstHold;
         int added,removed,updated;
         Timeline(long start) {this.start=start;}
         long opening=-1, lost=-1, gained=-1, closing=-1, back=-1;
@@ -141,8 +142,16 @@ public final class CharoiteNextInAppInstaller {
             else updated++;
             String row="\n+"+(now-start)+" ms · "+type+" #"+id
                     +(blocks?" · hold":" · observed")+" · "+details;
+            if(blocks && firstHold==null)firstHold=row;
             if(added+removed+updated<=8) first.append(row);
             else last=row;
+        }
+        // A blocking event can otherwise disappear in the middle of a callback burst.
+        String windowReport(long now,String before,String after) {
+            return "\nDisplays at tap\n"+before
+                    +"\nDisplays at second sample\n"+after
+                    +"\nFirst blocking display event · "+(firstHold==null?"none":firstHold.trim())
+                    +"\n"+summary(now);
         }
         String summary(long now) {
             int omitted=added+removed+updated-9;
@@ -745,10 +754,13 @@ public final class CharoiteNextInAppInstaller {
                 .setNegativeButton("Back",null).setPositiveButton("Run test",null));
         ui.show(()->{
             if(BUSY.get() || simulating)return;
+            final long tapped=android.os.SystemClock.elapsedRealtime();
             final Watch probe;
             try{probe=new Watch(owner);}catch(RuntimeException ex){error(owner,"Display monitor unavailable.");return;}
             simulating=true;
+            probe.trace=new Timeline(tapped);
             ui.dialog.setOnDismissListener(d->{probe.close();simulating=false;});
+            String initialDisplays=probe.snapshot();
             StringBuilder report=new StringBuilder("Meteorite Alpha · Update window test · API "+Build.VERSION.SDK_INT);
             StringBuilder before=new StringBuilder();
             boolean first=sampleWindow(owner,ui,probe,before);
@@ -758,8 +770,11 @@ public final class CharoiteNextInAppInstaller {
                 if(!ui.dialog.isShowing() || !ownerAlive(owner)){ui.dialog.dismiss();return;}
                 StringBuilder after=new StringBuilder();
                 boolean second=sampleWindow(owner,ui,probe,after);
-                report.append("\nAfter 500 ms · ").append(second?"PHONE READY":"BLOCKED").append(" · ").append(after)
+                long sampled=android.os.SystemClock.elapsedRealtime();
+                report.append("\nAfter ").append(sampled-tapped).append(" ms · ").append(second?"PHONE READY":"BLOCKED").append(" · ").append(after)
+                        .append(probe.trace.windowReport(sampled,initialDisplays,probe.snapshot()))
                         .append("\nNo installer session, network request or approval.");
+                probe.trace=null;
                 ui.panel.setVisibility(android.view.View.GONE);
                 ui.dialog.setMessage(report.toString());
                 android.widget.Button close=ui.dialog.getButton(AlertDialog.BUTTON_NEGATIVE);

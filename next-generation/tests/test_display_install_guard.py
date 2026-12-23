@@ -69,6 +69,17 @@ class TraceTest {
         r=w.trace.summary(1500);
         check(r.contains("added 1, removed 1, changed 1002") && r.contains("995 intervening"));
         check(r.contains("+1103 ms") && r.length()<1200);
+        check(w.trace.windowReport(1500,"A","B").contains("First blocking display event · +101 ms · changed #8"));
+        Timeline burst=new Timeline(100);
+        for(int i=0;i<10;i++)burst.record(100+i,"changed",0,false,"primary");
+        check(burst.windowReport(115,"A","B").contains("First blocking display event · none"));
+        burst.record(120,"removed",195,true,"disconnected");
+        burst.record(125,"added",195,true,"reconnected");
+        for(int i=0;i<1000;i++)burst.record(130+i,"changed",0,false,"primary");
+        String report=burst.windowReport(1150,"#0 and #195","#0 and #195");
+        check(report.contains("First blocking display event · +20 ms · removed #195"));
+        check(report.contains("added 1, removed 1, changed 1010") && report.length()<1200);
+        check(report.contains("Displays at second sample\n#0 and #195"));
         w.close(); check(w.manager.closed);
         Watch install=new Watch(new Activity());
         install.onDisplayChanged(0);check(!install.changed && install.trace==null);
@@ -214,6 +225,9 @@ class UpdateWindowGuard(unittest.TestCase):
             cursor=live.index(token,cursor)+len(token)
         dry=INSTALLER.split('public static void testUpdateWindow',1)[1].split('private static void error',1)[0]
         self.assertEqual(dry.count("sampleWindow(owner,ui,probe,"),2)
+        self.assertIn("probe.trace=new Timeline(tapped)",dry)
+        self.assertIn("probe.trace.windowReport(sampled,initialDisplays,probe.snapshot())",dry)
+        self.assertIn("probe.close()",dry)
         for token in ('getPackageInstaller','updateWithConsent','openPinned','recordDisplay',
                       'startActivity','createSession','requireWindow('):
             self.assertNotIn(token,dry)

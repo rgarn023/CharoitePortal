@@ -1,3 +1,11 @@
+## 2026-12-23 — Galaxy 1384 → 1385 phone-only update PASS · post-install callbacks unobserved
+
+Owner confirmed automatic boot, API 37. All eight display checks phone-only. Progress, session and verified window each showed focused dialog on 0 and changed=false. APK verified to replacement 86160 ms. Approval callback +551 ms, launch request 504 ms later, focus loss 111 ms later. Remaining 84994 ms includes user wait. The receiver entry age check uses lastUpdateTime, so the pre-replacement interval alone does not explain the missing post-install entries.
+
+Post-replacement process +437 ms, boot +451 ms, focus +575 ms, Portal visible +7567 ms, same task. No package-replaced/session-success entry, return request, verified policy decision or recovery recorded. Startup source unknown. Android termination reason 13 status 0 at +186 ms. No evidence tying it to the earlier DeX blackout.
+
+Next collect only the 1385 offline Test update window report with DeX connected and Portal full screen on phone. Look for first blocking display event and start/end snapshots. No repeat installation. Keep real updates blocked with external displays.
+
 ## 2026-12-23 — [Meteorite Alpha 1385](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1385) published · first real update from 1384 pending
 
 [CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51386418890) Android and release succeeded. Tag 9aa453768ee0bce71da368d393cb6a505c332484. APK 17686865874, signed AAB 17686915348. All 13 focused local updater tests passed. Carry forward release flags. Diagnostic only. Test update window now includes initial/final display properties, elapsed time, event counts, first eight and last callback, plus the first blocking event even in a burst.

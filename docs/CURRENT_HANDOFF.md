@@ -1,3 +1,9 @@
+## 2026-12-23 — Galaxy 1384 update window test PASS on monitor and disconnected phone
+
+API 37. Monitor at tap and +500 ms BLOCKED, host/dialog 194, IDs [0,194], multi-window true. Disconnected phone at both samples PHONE READY, host/dialog 0, IDs [0], multi-window false. Both runs reported focus true, changed false, valid primary and both vendor/desk flags false. No network, installer session or approval. These results confirm the two tested window conditions only. No blackout root cause or installer safety conclusion.
+
+Next on 1384 keep DeX active and monitor connected while Portal runs full screen on the phone. Only System → Updates → Test update window → Run test. Expect BLOCKED at both samples with host/dialog 0, multi-window false and both display IDs. This isolates the external display count check. Real updates remain blocked until disconnected. The first real update FROM 1384 still needs separate phone-only verification.
+
 ## 2026-12-22 — [Meteorite Alpha 1384](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1384) published · update window checks pending
 
 Owner confirmed shortcuts work and both screens went black immediately on tapping Update in the original incident. No precise failure stage established. Copied phone report was 1381, not the 1383 App info guard log. Never reproduce the incident or attempt a real update with DeX/external displays. Only experimental com.charoitx.

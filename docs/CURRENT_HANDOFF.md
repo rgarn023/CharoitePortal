@@ -1,3 +1,9 @@
+## 2026-12-23 — Galaxy 1384 update window 3/3 PASS · phone with external DeX connected
+
+API 37. Host and dialog 0, full screen, focus true, primary valid, IDs [0,195], both desk flags false. BLOCKED at tap with changed=false confirms the extra display alone sufficed. BLOCKED at +500 ms with changed=true. Watch latches add/remove or non-default display change callbacks. Identical sampled IDs do not identify which event happened or prove a disconnect. This does not establish a blackout cause.
+
+No repeat needed. No network, session, approval or replacement in the probe. Keep actual updates phone-only, disconnected. Next verify the first real update FROM 1384 when a new build is available, checking progress, session and verified window in Last update report. Keep DeX installation blocked.
+
 ## 2026-12-23 — Galaxy 1384 update window test PASS on monitor and disconnected phone
 
 API 37. Monitor at tap and +500 ms BLOCKED, host/dialog 194, IDs [0,194], multi-window true. Disconnected phone at both samples PHONE READY, host/dialog 0, IDs [0], multi-window false. Both runs reported focus true, changed false, valid primary and both vendor/desk flags false. No network, installer session or approval. These results confirm the two tested window conditions only. No blackout root cause or installer safety conclusion.

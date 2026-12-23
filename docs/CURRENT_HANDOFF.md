@@ -1,3 +1,9 @@
+## 2026-12-23 — [Meteorite Alpha 1385](https://github.com/rgarn023/CharoitePortal/releases/tag/charoite-next-vc1385) published · first real update from 1384 pending
+
+[CI](https://github.com/rgarn023/CharoitePortal/actions/runs/51386418890) Android and release succeeded. Tag 9aa453768ee0bce71da368d393cb6a505c332484. APK 17686865874, signed AAB 17686915348. All 13 focused local updater tests passed. Carry forward release flags. Diagnostic only. Test update window now includes initial/final display properties, elapsed time, event counts, first eight and last callback, plus the first blocking event even in a burst.
+
+Update 1384 → 1385 through Portal on phone full screen only, notifications enabled, DeX off and external displays disconnected. Wait 20 seconds and copy Last update report. Review progress, session and verified window along with approval, return and startup. If stalled or held report exact message. Only after install and return reconnect DeX, keep Portal full screen on phone, run System → Updates → Test update window → Run test and copy report. Expect BLOCKED twice. This targets the previously observed changed=true. No need to repeat the other two conditions. The original blackout remains unexplained. Do not install with external screens or DeX.
+
 ## 2026-12-23 — Galaxy 1384 update window 3/3 PASS · phone with external DeX connected
 
 API 37. Host and dialog 0, full screen, focus true, primary valid, IDs [0,195], both desk flags false. BLOCKED at tap with changed=false confirms the extra display alone sufficed. BLOCKED at +500 ms with changed=true. Watch latches add/remove or non-default display change callbacks. Identical sampled IDs do not identify which event happened or prove a disconnect. This does not establish a blackout cause.
